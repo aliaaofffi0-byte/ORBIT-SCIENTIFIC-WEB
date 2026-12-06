@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أمان حساب الإدارة | Orbit</title>
+
+<style>
+body{
+  margin:0;
+  background:#f4f8fb;
+  color:#10233f;
+  font-family:Arial,sans-serif;
+}
+.wrap{
+  max-width:720px;
+  margin:50px auto;
+  padding:20px;
+}
+.card{
+  background:#fff;
+  border:1px solid rgba(16,35,63,.1);
+  border-radius:18px;
+  padding:28px;
+  box-shadow:0 10px 35px rgba(7,26,47,.08);
+}
+h1{margin-top:0;color:#071a2f}
+.muted{color:#617086;line-height:1.8}
+.qr{
+  text-align:center;
+  margin:25px 0;
+}
+.qr img{
+  width:220px;
+  max-width:100%;
+  padding:12px;
+  background:#fff;
+  border:1px solid #ddd;
+  border-radius:14px;
+}
+.secret{
+  direction:ltr;
+  text-align:center;
+  word-break:break-all;
+  padding:12px;
+  background:#f4f8fb;
+  border-radius:10px;
+  margin:15px 0;
+  font-family:monospace;
+}
+input{
+  width:100%;
+  box-sizing:border-box;
+  padding:14px;
+  font-size:20px;
+  text-align:center;
+  letter-spacing:5px;
+  border:1px solid #ccd6e0;
+  border-radius:10px;
+  margin:12px 0;
+}
+button{
+  border:0;
+  border-radius:10px;
+  padding:13px 18px;
+  cursor:pointer;
+  font-weight:700;
+  font-size:15px;
+}
+.primary{
+  width:100%;
+  background:#071a2f;
+  color:white;
+}
+.secondary{
+  background:#eef4ff;
+  color:#10233f;
+}
+.ok,.err{
+  display:none;
+  padding:12px;
+  border-radius:10px;
+  margin-top:14px;
+}
+.ok{background:#e9f8ef;color:#146c38}
+.err{background:#fff0f0;color:#a52121}
+.top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:20px;
+}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="top">
+      <h1>المصادقة الثنائية 2FA</h1>
+      <a class="secondary" href="admin.html">العودة للوحة الإدارة</a>
+    </div>
+
+    <p class="muted">
+      فعّل المصادقة الثنائية لحماية حساب الإدارة. بعد التفعيل، ستحتاج إلى
+      كلمة المرور ورمز مكوّن من 6 أرقام من تطبيق المصادقة عند كل تسجيل دخول.
+    </p>
+
+    <div id="statusBox" class="muted">جاري التحقق من الحساب...</div>
+
+    <div id="setupArea" class="hidden">
+      <button id="setupBtn" class="primary">إنشاء رمز QR</button>
+
+      <div id="qrArea" class="hidden">
+        <div class="qr">
+          <img id="qrImage" alt="QR Code">
+        </div>
+
+        <p class="muted">
+          امسح رمز QR باستخدام Google Authenticator أو Microsoft Authenticator.
+          وإذا تعذر المسح، استخدم المفتاح التالي يدوياً:
+        </p>
+
+        <div id="secretText" class="secret"></div>
+
+        <input
+          id="code"
+          inputmode="numeric"
+          maxlength="6"
+          pattern="[0-9]{6}"
+          placeholder="000000"
+          autocomplete="one-time-code"
+        >
+
+        <button id="enableBtn" class="primary">تأكيد وتفعيل 2FA</button>
+      </div>
+    </div>
+
+    <div id="enabledArea" class="hidden">
+      <p class="ok" style="display:block">
+        المصادقة الثنائية مفعّلة على حساب الإدارة.
+      </p>
+    </div>
+
+    <div id="ok" class="ok"></div>
+    <div id="err" class="err"></div>
+  </div>
+</div>
+
+<script src="/assets/api.js"></script>
+<script src="/assets/qa-security-inline-1.js"></script>
+
+<script src="/assets/qa-security-inline-2.js"></script>
+
+<section id="orbitRecoveryPanel" dir="rtl">
+  <h3>رموز استرداد الحساب</h3>
+  <p>توليد رموز جديدة يلغي الرموز السابقة.</p>
+  <label for="orbitRecoveryPassword">كلمة المرور الحالية</label>
+  <input id="orbitRecoveryPassword" type="password"
+         autocomplete="current-password">
+  <label for="orbitRecoveryTotp">رمز المصادقة الثنائية</label>
+  <input id="orbitRecoveryTotp" type="text"
+         inputmode="numeric" maxlength="6"
+         autocomplete="one-time-code">
+  <button id="orbitGenerateRecovery" type="button">
+    توليد رموز الاسترداد
+  </button>
+  <pre id="orbitRecoveryOutput" aria-live="polite"></pre>
+</section>
+<script src="orbit-recovery.js" defer></script>
+</body>
+</html>

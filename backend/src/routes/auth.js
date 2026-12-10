@@ -7,7 +7,7 @@ const { consumeTotpCode } = require('../utils/totpReplay');
 const qrcode = require('qrcode');
 const db = require('../db/connection');
 const { requireAuth } = require('../middleware/auth');
-const { createSession, revokeSession, revokeAllSessionsForUser, cookieOptions, COOKIE_NAME } = require('../utils/sessions');
+const { createSession, revokeSession, revokeAllSessionsForUser, revokeOtherSessionsForUser, cookieOptions, COOKIE_NAME } = require('../utils/sessions');
 const { generateToken, hashToken, generateReferralCode } = require('../utils/crypto');
 const { logAction } = require('../utils/audit');
 const { sendMail } = require('../utils/mailer');
@@ -678,6 +678,7 @@ router.post('/2fa/disable', requireAuth, twoFactorLimiter, (req, res) => {
       WHERE id = ? AND totp_enabled = 1`).run(user.id);
   })();
 
+  revokeOtherSessionsForUser(user.id, req.sessionToken); // review M-h
   logAction({ actorId: user.id, action: '2fa_disabled', targetType: 'user', targetId: user.id });
   return res.json({ ok: true });
 });
@@ -737,8 +738,10 @@ router.post('/change-password', requireAuth, (req, res) => {
   db.prepare("UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?")
     .run(passwordHash, user.id);
 
-  logAction({ actorId: user.id, action: 'password_changed', targetType: 'user', targetId: user.id });
-  return res.json({ ok: true, message: 'تم تغيير كلمة المرور بنجاح' });
+  // ORBIT_REVOKE_ON_CHANGE_V1 (review M-h): other devices are signed out.
+  const signedOut = revokeOtherSessionsForUser(user.id, req.sessionToken);
+  logAction({ actorId: user.id, action: 'password_changed', targetType: 'user', targetId: user.id, meta: { otherSessionsRevoked: signedOut } });
+  return res.json({ ok: true, message: 'تم تغيير كلمة المرور بنجاح وتسجيل الخروج من الأجهزة الأخرى' });
 });
 
 router.get('/sessions', requireAuth, (req, res) => {

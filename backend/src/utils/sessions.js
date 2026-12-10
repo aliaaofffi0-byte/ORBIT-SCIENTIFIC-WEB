@@ -3,6 +3,7 @@ const { generateToken, hashToken } = require('./crypto');
 
 const INACTIVITY_MINUTES = parseInt(process.env.SESSION_INACTIVITY_MINUTES || '60', 10);
 const COOKIE_NAME = 'orbit_session';
+const MAX_SESSION_DAYS = parseInt(process.env.SESSION_MAX_DAYS || '30', 10);
 
 // ORBIT_DEVICE_SESSION_LIMIT_V1
 // Student accounts: maximum 1 mobile session + 1 computer session.
@@ -109,6 +110,9 @@ function validateAndTouchSession(rawToken) {
   if (!session) return null;
   if (session.revoked_at) return null;
   if (new Date(session.expires_at).getTime() < Date.now()) return null;
+  // ORBIT_SESSION_MAX_AGE_V1 (review M-h): a session ends after 30 days even if it stays active.
+  const createdMs = new Date(String(session.created_at || '').replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(String(session.created_at || '')) ? '' : 'Z')).getTime();
+  if (Number.isFinite(createdMs) && Date.now() - createdMs > MAX_SESSION_DAYS * 24 * 60 * 60 * 1000) return null;
 
   const remainingMs = new Date(session.expires_at).getTime() - Date.now();
   const rememberedSession = remainingMs > (INACTIVITY_MINUTES + 5) * 60 * 1000;
@@ -125,6 +129,12 @@ function revokeSession(rawToken) {
 
 function revokeAllSessionsForUser(userId) {
   db.prepare(`UPDATE sessions SET revoked_at = datetime('now') WHERE user_id = ? AND revoked_at IS NULL`).run(userId);
+}
+
+// Signs out every other device and keeps the one making the request.
+function revokeOtherSessionsForUser(userId, currentRawToken) {
+  return db.prepare(`UPDATE sessions SET revoked_at = datetime('now') WHERE user_id = ? AND revoked_at IS NULL AND token_hash != ?`)
+    .run(userId, hashToken(String(currentRawToken || ''))).changes;
 }
 
 function cookieOptions(rememberMe = false) {
@@ -149,4 +159,5 @@ module.exports = {
   revokeSession,
   revokeAllSessionsForUser,
   cookieOptions,
+  revokeOtherSessionsForUser,
 };

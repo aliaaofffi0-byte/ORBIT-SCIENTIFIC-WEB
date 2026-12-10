@@ -9,7 +9,9 @@ function approveSubscription(subscriptionId, adminId) {
   if (!sub) { const e = new Error('not_found'); e.code = 'NOT_FOUND'; throw e; }
   if (sub.status === 'active') return sub; // idempotent
   // ORBIT_MANUAL_PROOF_GUARD_V2
-  if (!String(sub.proof_image_url || '').trim()) {
+  // A competition prize has nothing to pay, so it has no transfer proof (review H6).
+  const isPrize = sub.payment_method === 'competition_prize' && Number(sub.price_paid_cents || 0) === 0;
+  if (!isPrize && !String(sub.proof_image_url || '').trim()) {
     const e = new Error('payment_proof_required');
     e.code = 'CONFLICT';
     throw e;
@@ -47,7 +49,7 @@ function approveSubscription(subscriptionId, adminId) {
   const otherCourse = db.prepare(`
     SELECT id FROM courses WHERE status = 'active' AND id != ? ORDER BY RANDOM() LIMIT 1
   `).get(sub.course_id);
-  maybeOpenCompetitionForUser(sub.user_id, otherCourse ? otherCourse.id : null);
+  if (!isPrize) maybeOpenCompetitionForUser(sub.user_id, otherCourse ? otherCourse.id : null); // a prize does not start another competition
 
   return db.prepare('SELECT * FROM subscriptions WHERE id = ?').get(subscriptionId);
 

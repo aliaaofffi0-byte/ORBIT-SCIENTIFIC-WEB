@@ -95,9 +95,23 @@ function disqualifyAttempt(attemptId, reason) {
   logAction({ actorId: attempt.user_id, action: 'competition_disqualified', targetType: 'competition_attempt', targetId: attemptId, meta: { reason } });
 }
 
+// ORBIT_COMPETITION_SERVER_TIMER_V1 (review H6): the time limit is checked on the server,
+// from the attempt's start time, not trusted from the browser.
+const COMPETITION_GRACE_SECONDS = 5;
+function attemptTimeUp(attempt) {
+  const comp = db.prepare('SELECT time_limit_seconds FROM competitions WHERE id = ?').get(attempt.competition_id);
+  const limit = Number(comp && comp.time_limit_seconds) || 600;
+  const started = new Date(String(attempt.started_at).replace(' ', 'T') + 'Z').getTime();
+  return Number.isFinite(started) && Date.now() - started > (limit + COMPETITION_GRACE_SECONDS) * 1000;
+}
+
 function submitAnswer(attemptId, questionId, selectedIndex) {
   const attempt = db.prepare('SELECT * FROM competition_attempts WHERE id = ?').get(attemptId);
   if (!attempt || attempt.status !== 'in_progress') { const e = new Error('invalid_attempt'); e.code = 'INVALID'; throw e; }
+  if (attemptTimeUp(attempt)) {
+    finishAttempt(attemptId);
+    const e = new Error('time_up'); e.code = 'INVALID'; throw e;
+  }
 
   const question = db.prepare('SELECT * FROM competition_questions WHERE id = ? AND competition_id = ?').get(questionId, attempt.competition_id);
   if (!question) { const e = new Error('invalid_question'); e.code = 'INVALID'; throw e; }
@@ -122,7 +136,7 @@ function finishAttempt(attemptId) {
   if (!attempt || attempt.status !== 'in_progress') return attempt;
 
   const totalQuestions = db.prepare('SELECT COUNT(*) c FROM competition_questions WHERE competition_id = ?').get(attempt.competition_id).c;
-  const won = attempt.score === totalQuestions && totalQuestions > 0;
+  const won = attempt.score === totalQuestions && totalQuestions > 0 && !attemptTimeUp(attempt);
 
   const tx = db.transaction(() => {
     db.prepare(`UPDATE competition_attempts SET status = 'completed', finished_at = datetime('now') WHERE id = ?`).run(attemptId);
@@ -133,10 +147,14 @@ function finishAttempt(attemptId) {
         db.prepare(`UPDATE competitions SET status = 'closed', winner_user_id = ?, closed_at = datetime('now') WHERE id = ?`)
           .run(attempt.user_id, comp.id);
         if (comp.prize_course_id) {
+          // ORBIT_PRIZE_NEEDS_APPROVAL_V1 (review H6): the prize waits in the pending
+          // subscriptions list until an admin approves it; an active course is never touched.
           db.prepare(`
-            INSERT INTO subscriptions (user_id, course_id, status, payment_method, price_paid_cents, discount_percent_applied, reviewed_at)
-            VALUES (?, ?, 'active', 'free_grant', 0, 100, datetime('now'))
-            ON CONFLICT(user_id, course_id) DO UPDATE SET status = 'active', payment_method = 'free_grant', price_paid_cents = 0
+            INSERT INTO subscriptions (user_id, course_id, status, payment_method, price_paid_cents, discount_percent_applied, purchase_source)
+            VALUES (?, ?, 'pending', 'competition_prize', 0, 100, 'competition')
+            ON CONFLICT(user_id, course_id) DO UPDATE SET status = 'pending', payment_method = 'competition_prize', price_paid_cents = 0,
+              purchase_source = 'competition', updated_at = datetime('now')
+            WHERE subscriptions.status <> 'active'
           `).run(attempt.user_id, comp.prize_course_id);
         }
       }

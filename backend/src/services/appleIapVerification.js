@@ -76,6 +76,21 @@ async function verifyAppleTransaction(
     throw err;
   }
 
+  // ORBIT_APPLE_NO_SANDBOX_IN_PROD_V1 (review H5): in production only real App Store
+  // purchases count; TestFlight/Sandbox receipts are accepted only when
+  // ORBIT_APPLE_ALLOW_SANDBOX=1 (staging and testing).
+  const allowSandbox = process.env.NODE_ENV !== 'production' || process.env.ORBIT_APPLE_ALLOW_SANDBOX === '1';
+  if (!allowSandbox) {
+    try {
+      const transaction = await productionVerifier.verifyAndDecodeTransaction(jws);
+      return { transaction, environment: 'Production' };
+    } catch (productionError) {
+      const err = new Error('Apple transaction verification failed (sandbox purchases are not accepted).');
+      err.code = 'apple_verification_failed';
+      throw err;
+    }
+  }
+
   // TestFlight / sandbox first.
   try {
 

@@ -35,3 +35,9 @@
 - `Cache-Control: no-store` on every /api/auth answer.
 - Payment-proof dedupe uses the app database, claims atomically, releases failed uploads, fails closed; PNG proofs must end at IEND.
 - A conversation can only be opened with an active, not suspended expert.
+
+## fix51 — review H5, H6, H7, M-h (2026-12-10)
+- Apple purchases: production accepts only App Store receipts (Sandbox only with ORBIT_APPLE_ALLOW_SANDBOX=1).
+- Competitions: time limit checked on the server; a prize course is created pending and needs admin approval (no proof needed, no new competition).
+- Lesson delete: archived to `orbit_deleted_records` (migration 037), then deleted following foreign keys only; one implementation for both admin routes.
+- Sessions: 30-day maximum age; changing the password or turning off 2FA signs out the other devices.

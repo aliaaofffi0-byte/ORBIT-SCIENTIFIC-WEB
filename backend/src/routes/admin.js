@@ -257,9 +257,16 @@ router.post('/courses/:courseId/lectures', (req, res) => {
 });
 
 router.delete('/lectures/:id', (req, res) => {
-  db.prepare('DELETE FROM lectures WHERE id = ?').run(req.params.id);
-  logAction({ actorId: req.user.id, action: 'lecture_deleted', targetType: 'lecture', targetId: Number(req.params.id) });
-  res.json({ ok: true });
+  // review H7: same archived delete as /api/content/admin/lessons/:id
+  try {
+    const r = require('../utils/lessonArchive').archiveAndDeleteLesson(Number(req.params.id), req.user.id);
+    logAction({ actorId: req.user.id, action: 'lecture_deleted', targetType: 'lecture', targetId: Number(req.params.id), meta: { related_rows: r.related, archived: true } });
+    res.json({ ok: true, archived: true });
+  } catch (e) {
+    if (e.code === 'not_found') return res.status(404).json({ error: 'not_found' });
+    if (e.code === 'blocked') return res.status(409).json({ error: 'lesson_in_use', tables: e.tables });
+    throw e;
+  }
 });
 
 // ---- Articles (scientific journal) ----

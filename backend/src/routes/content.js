@@ -726,45 +726,19 @@ router.post('/admin/course-cover', orbitAdminOnly, express.raw({ type: 'multipar
   } catch (e) { console.error('[course-cover]', e); res.status(500).json({ error: 'upload_failed', message: 'تعذر رفع الصورة' }); }
 });
 
-function orbitDeleteCascade(table, col, ids, depth) {
-  if (!ids.length || depth > 5) return 0;
-  let n = 0;
-  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all().map(r => r.name);
-  for (const t of tables) {
-    if (t === table) continue;
-    for (const fk of db.prepare(`PRAGMA foreign_key_list("${t}")`).all()) {
-      if (fk.table !== table || (fk.to && fk.to !== col)) continue;
-      const ph = ids.map(() => '?').join(',');
-      const hasId = db.prepare(`PRAGMA table_info("${t}")`).all().some(c => c.name === 'id');
-      if (hasId) {
-        const childIds = db.prepare(`SELECT id FROM "${t}" WHERE "${fk.from}" IN (${ph})`).all(...ids).map(r => r.id);
-        n += orbitDeleteCascade(t, 'id', childIds, depth + 1);
-      }
-      n += db.prepare(`DELETE FROM "${t}" WHERE "${fk.from}" IN (${ph})`).run(...ids).changes;
-    }
-  }
-  return n;
-}
-
+// ORBIT_LESSON_ARCHIVE_V1 (review H7): archive first, then delete following the foreign keys only.
+const { archiveAndDeleteLesson } = require('../utils/lessonArchive');
 router.delete('/admin/lessons/:id', orbitAdminOnly, (req, res) => {
   try {
     const id = Number(req.params.id);
-    const lesson = db.prepare('SELECT id, course_id, title_ar FROM lectures WHERE id = ?').get(id);
-    if (!lesson) return res.status(404).json({ error: 'not_found', message: 'الحلقة غير موجودة' });
-    let removed = 0;
-    db.transaction(() => {
-      removed += orbitDeleteCascade('lectures', 'id', [id], 0);
-      const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all().map(r => r.name);
-      for (const t of tables) {
-        if (t === 'lectures') continue;
-        const cols = db.prepare(`PRAGMA table_info("${t}")`).all().map(c => c.name);
-        if (cols.includes('lecture_id')) removed += db.prepare(`DELETE FROM "${t}" WHERE lecture_id = ?`).run(id).changes;
-      }
-      db.prepare('DELETE FROM lectures WHERE id = ?').run(id);
-    })();
-    try { logAction({ actorId: req.user.id, action: 'lesson_deleted', targetType: 'lecture', targetId: id, meta: { title: lesson.title_ar, course_id: lesson.course_id, related_rows: removed } }); } catch (e) {}
-    res.json({ ok: true, related_rows: removed });
-  } catch (e) { console.error('[lesson delete]', e); res.status(500).json({ error: 'delete_failed', message: 'تعذر حذف الحلقة' }); }
+    const r = archiveAndDeleteLesson(id, req.user.id);
+    try { logAction({ actorId: req.user.id, action: 'lesson_deleted', targetType: 'lecture', targetId: id, meta: { title: r.lesson.title_ar, course_id: r.lesson.course_id, related_rows: r.related, archived: true } }); } catch (e) {}
+    res.json({ ok: true, related_rows: r.related, archived: true });
+  } catch (e) {
+    if (e.code === 'not_found') return res.status(404).json({ error: 'not_found', message: 'الحلقة غير موجودة' });
+    if (e.code === 'blocked') return res.status(409).json({ error: 'lesson_in_use', tables: e.tables, message: 'الحلقة مرتبطة بسجلات أخرى. أخفِها (إلغاء النشر) بدل الحذف.' });
+    console.error('[lesson delete]', e); res.status(500).json({ error: 'delete_failed', message: 'تعذر حذف الحلقة' });
+  }
 });
 
 

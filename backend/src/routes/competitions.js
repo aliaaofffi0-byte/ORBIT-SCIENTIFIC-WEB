@@ -42,6 +42,7 @@ router.post('/attempts/:attemptId/answer', requireAuth, (req, res) => {
     const result = engine.submitAnswer(Number(req.params.attemptId), Number(questionId), Number(selectedIndex));
     res.json(result);
   } catch (e) {
+    if (e.message === 'time_up') return res.status(409).json({ error: 'time_up', message: 'انتهى وقت المسابقة' });
     res.status(400).json({ error: e.code || 'error', message: 'تعذر تسجيل الإجابة' });
   }
 });

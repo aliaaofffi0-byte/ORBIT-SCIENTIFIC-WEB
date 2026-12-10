@@ -41,3 +41,4 @@
 - Competitions: time limit checked on the server; a prize course is created pending and needs admin approval (no proof needed, no new competition).
 - Lesson delete: archived to `orbit_deleted_records` (migration 037), then deleted following foreign keys only; one implementation for both admin routes.
 - Sessions: 30-day maximum age; changing the password or turning off 2FA signs out the other devices.
+- P2P (Binance-style) is the payment method: open by default (ORBIT_P2P_ENABLED=0 closes it); paying from balance activates the course at once, approved by the system, never by the buyer.

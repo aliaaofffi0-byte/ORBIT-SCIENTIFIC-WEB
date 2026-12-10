@@ -57,14 +57,21 @@ test('C3: automatic payment routes are closed whatever the letter case, encoding
   assert.equal(ok.status, 200, 'manual policy still readable');
 });
 
-test('C4: P2P market is closed; paying a course from balance cannot self-approve', async () => {
-  const r = await api(srv.base, 'POST', '/api/content/p2p/pay-course', { slug: courseSlug || 'x' }, studentCookie);
-  assert.equal(r.status, 503);
-  assert.equal(r.json.error, 'p2p_closed');
-  const r2 = await api(srv.base, 'POST', '/api/content/P2P/agent/apply', {}, studentCookie);
-  assert.equal(r2.status, 503, 'upper-case path also closed');
+test('C4: paying a course from P2P balance activates it as the system, never as the buyer', async () => {
+  assert.ok(courseSlug, 'test course exists');
+  ctx.db = new (require('better-sqlite3'))(ctx.file);
+  const uid = ctx.db.prepare("SELECT id FROM users WHERE email = 'student@test.local'").get().id;
+  ctx.db.prepare("INSERT INTO p2p_balances (user_id, balance_cents) VALUES (?, 5000) ON CONFLICT(user_id) DO UPDATE SET balance_cents = 5000").run(uid);
+  const r = await api(srv.base, 'POST', '/api/content/p2p/pay-course', { slug: courseSlug }, studentCookie);
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  const sub = ctx.db.prepare('SELECT s.status, s.reviewed_by FROM subscriptions s JOIN courses c ON c.id = s.course_id WHERE s.user_id = ? AND c.slug = ?').get(uid, courseSlug);
+  assert.equal(sub.status, 'active');
+  assert.equal(sub.reviewed_by, null, 'not approved by the buyer');
+  assert.equal(ctx.db.prepare('SELECT balance_cents FROM p2p_balances WHERE user_id = ?').get(uid).balance_cents, 4000, 'balance deducted once');
+  const again = await api(srv.base, 'POST', '/api/content/p2p/pay-course', { slug: courseSlug }, studentCookie);
+  assert.equal(again.status, 409, 'cannot pay twice');
   const ads = await api(srv.base, 'GET', '/api/content/p2p/ads');
-  assert.equal(ads.status, 200, 'reading ads still works');
+  assert.equal(ads.status, 200);
 });
 
 test('H3: the public expert profile hides private data', async () => {

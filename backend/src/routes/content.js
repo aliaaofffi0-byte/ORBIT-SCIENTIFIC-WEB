@@ -873,12 +873,12 @@ router.get('/p2p/ledger', requireAuth, (req, res) => {
 });
 
 // ---- orders ----
-// ORBIT_P2P_KILL_SWITCH_V1: the P2P market is closed at launch. Every change
-// (orders, agent sign-up, ads, paying a course from balance) is refused unless
-// ORBIT_P2P_ENABLED=1. Reading stays open so pages and checks still load. Admin
-// routes (/admin/p2p/...) are not affected.
+// ORBIT_P2P_KILL_SWITCH_V2: P2P (Binance-style) is Orbit's payment method, so it is
+// OPEN by default. ORBIT_P2P_ENABLED=0 in .env closes every change (orders, agent
+// sign-up, ads, paying from balance) in an emergency; reading stays open. Admin
+// routes (/admin/p2p/...) are never affected.
 router.use((req, res, next) => {
-  if (process.env.ORBIT_P2P_ENABLED === '1') return next();
+  if (process.env.ORBIT_P2P_ENABLED !== '0') return next();
   const p = String(req.path || '').toLowerCase();
   if (!/^\/p2p(\/|$)/.test(p) || ['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   return res.status(503).json({ error: 'p2p_closed', message: 'سوق P2P مغلق حاليًا.' });
@@ -1097,12 +1097,16 @@ router.post('/p2p/pay-course', requireAuth, (req, res) => {
       let subId;
       if (sub) { db.prepare("UPDATE subscriptions SET status = 'pending', proof_image_url = ?, price_paid_cents = ?, rejection_reason = NULL, updated_at = datetime('now') WHERE id = ?").run(proof, price, sub.id); subId = sub.id; }
       else subId = Number(db.prepare("INSERT INTO subscriptions (user_id, course_id, status, proof_image_url, price_paid_cents) VALUES (?, ?, 'pending', ?, ?)").run(req.user.id, c.id, proof, price).lastInsertRowid);
-      // ORBIT_P2P_NO_SELF_APPROVE_V1: the buyer never approves their own course.
-      // The subscription stays 'pending' until an admin reviews it like any other payment.
-      return { price, slug: c.slug, subscriptionId: subId, status: 'pending' };
+      // ORBIT_P2P_BALANCE_ACTIVATION_V2 (review C4): like Binance, paying from balance
+      // activates the course at once, because the balance was already deducted in this
+      // same transaction. The approval is recorded as the system (reviewed_by NULL),
+      // never as the buyer.
+      db.prepare("UPDATE subscriptions SET purchase_source = 'orbit_balance' WHERE id = ?").run(subId);
+      require('../utils/subscriptionService').approveSubscription(subId, null);
+      return { price, slug: c.slug, subscriptionId: subId, status: 'active' };
     })();
     try { logAction({ actorId: req.user.id, action: 'course_paid_orbit_balance', targetType: 'course', targetId: null, meta: out }); } catch (e) {}
-    res.json({ ok: true, status: 'pending', message: 'تم خصم المبلغ من رصيدك، والكورس يتفعّل بعد مراجعة الإدارة.', paid_cents: out.price, balance_cents: p2pBalance(req.user.id) });
+    res.json({ ok: true, status: 'active', message: 'تم الدفع من رصيدك وتفعيل الكورس.', paid_cents: out.price, balance_cents: p2pBalance(req.user.id) });
   } catch (e) { p2pErr(res, e, 'pay-course'); }
 });
 

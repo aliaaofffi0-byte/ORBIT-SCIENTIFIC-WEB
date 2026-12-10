@@ -26,7 +26,7 @@ const anasMessageLimiter = rateLimit({
     message: 'تم إرسال عدد كبير من الرسائل، حاول بعد قليل'
   }
 });
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY || 'not-configured' }); // review P3: the server starts without an OpenAI key; AI answers fail until it is set
 
 
 // Anas schema is verified centrally and prepared only by an explicit command.

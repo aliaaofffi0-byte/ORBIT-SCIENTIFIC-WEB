@@ -2,6 +2,17 @@ const express = require('express');
 const db = require('../db/connection');
 const { requireAdmin } = require('../middleware/auth');
 const { normalizePaymentMethodCode } = require('../utils/paymentMethods');
+const { logAction } = require('../utils/audit');
+// review P3: every change to the bank/transfer details students pay to is recorded in the audit log.
+function orbitAuditPaymentMethod(action) {
+  return (req, res, next) => {
+    res.on('finish', () => {
+      if (res.statusCode >= 400) return;
+      try { logAction({ actorId: req.user && req.user.id, action, targetType: 'payment_method', targetId: Number(req.params.id) || null, meta: { body: req.body ? Object.keys(req.body) : [], ip: req.ip } }); } catch (e) {}
+    });
+    next();
+  };
+}
 
 const router = express.Router();
 
@@ -63,7 +74,7 @@ router.get('/admin', requireAdmin, (_req, res) => {
   });
 });
 
-router.post('/admin', requireAdmin, (req,res) => {
+router.post('/admin', requireAdmin, orbitAuditPaymentMethod('payment_method_created'), (req,res) => {
   const code = normalizePaymentMethodCode(req.body?.code);
   const nameAr = clean(req.body?.name_ar,150);
   const nameEn = clean(req.body?.name_en,150);
@@ -116,7 +127,7 @@ router.post('/admin', requireAdmin, (req,res) => {
   });
 });
 
-router.patch('/admin/:id', requireAdmin, (req,res) => {
+router.patch('/admin/:id', requireAdmin, orbitAuditPaymentMethod('payment_method_changed'), (req,res) => {
   const current = db.prepare(
     'SELECT * FROM payment_methods WHERE id=?'
   ).get(Number(req.params.id));
@@ -182,7 +193,7 @@ router.patch('/admin/:id', requireAdmin, (req,res) => {
   res.json({ok:true});
 });
 
-router.delete('/admin/:id', requireAdmin, (req,res) => {
+router.delete('/admin/:id', requireAdmin, orbitAuditPaymentMethod('payment_method_deleted'), (req,res) => {
   const row = db.prepare(
     'SELECT * FROM payment_methods WHERE id=?'
   ).get(Number(req.params.id));

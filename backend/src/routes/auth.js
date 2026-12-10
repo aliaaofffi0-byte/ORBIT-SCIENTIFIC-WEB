@@ -462,31 +462,10 @@ router.delete('/account', requireAuth, (req, res, next) => {
 });
 
 // ---- Password reset: request ----
-router.post('/password-reset/request', loginLimiter, async (req, res) => {
-  const { email } = req.body || {};
-  // Always respond success to avoid leaking which emails exist.
-  if (isValidEmail(email)) {
-    const user = orbitFindUserByEmail(email);
-    if (user) {
-      const rawToken = generateToken(32);
-      const tokenHash = hashToken(rawToken);
-      const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // 1 hour, single use
-      db.prepare('UPDATE users SET password_reset_token_hash = ?, password_reset_expires_at = ? WHERE id = ?')
-        .run(tokenHash, expiresAt, user.id);
-      const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password?token=${rawToken}&uid=${user.id}`;
-      try { // ORBIT_RESET_MAIL_SAFE_V1: a mail failure must not stop the server or reveal whether the email exists
-        await sendMail({
-          to: user.email,
-          subject: 'إعادة تعيين كلمة المرور - Orbit',
-          html: `<p>اضغط على الرابط التالي لإعادة تعيين كلمة المرور (صالح لمدة ساعة واحدة، ولمرة واحدة فقط):</p><p><a href="${resetUrl}">${resetUrl}</a></p>`,
-        });
-        logAction({ actorId: user.id, action: 'password_reset_requested', targetType: 'user', targetId: user.id });
-      } catch (e) {
-        console.error('Password reset mail failed:', e.message);
-      }
-    }
-  }
-  res.json({ ok: true, message: 'إذا كان البريد مسجّلاً، سيصلك رابط إعادة التعيين' });
+router.post('/password-reset/request', (req, res) => {
+  // review P3: the old e-mail link carried the reset token in the URL. The request now goes to
+  // the 6-digit code flow (same body, same answer); the token is only ever sent in a POST body.
+  res.redirect(307, req.baseUrl + '/password-reset/otp/request');
 });
 
 // ---- Password reset: confirm ----

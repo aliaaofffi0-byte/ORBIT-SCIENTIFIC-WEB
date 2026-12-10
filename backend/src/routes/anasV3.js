@@ -9,7 +9,7 @@ const { loadMemory, learnMemory } = require('../anas-v3/memory');
 const { needsWebSearch, titleFrom } = require('../anas-v3/router');
 
 const router = express.Router();
-const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY || 'not-configured' }); // review P3: the server starts without an OpenAI key; AI answers fail until it is set
 const MODEL = process.env.ANAS_V3_MODEL || 'gpt-5-mini';
 const DAILY_LIMIT = Number(process.env.ANAS_V3_DAILY_LIMIT || 80);
 

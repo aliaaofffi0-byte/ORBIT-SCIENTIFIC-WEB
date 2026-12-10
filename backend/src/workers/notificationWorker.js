@@ -4,8 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const PROD_ROOT = '/root/backend';
-const PROD_DB = '/root/backend/data/orbit.db';
+// review H9/H12: no hardcoded /root path; the app folder is found from this file.
+const PROD_ROOT = process.env.ORBIT_APP_ROOT || path.resolve(__dirname, '..', '..');
+const PROD_DB = path.join(PROD_ROOT, 'data', 'orbit.db');
 
 function assertSafeRuntime() {
   const enabled = process.env.ORBIT_NOTIFICATIONS_ENABLED === '1';

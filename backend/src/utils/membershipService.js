@@ -47,6 +47,8 @@ function approveMembership(membershipId, adminId) {
   if (um.status === 'active') {
     return um;
   }
+  // review P3: nobody approves their own payment.
+  if (adminId != null && Number(adminId) === Number(um.user_id)) { const e = new Error('self_approval_forbidden'); e.code = 'CONFLICT'; throw e; }
 
   // ORBIT_MANUAL_PROOF_GUARD_V2
   if (!String(um.proof_image_url || '').trim()) {

@@ -1,6 +1,6 @@
 {
   "name": "orbit-backend",
-  "version": "1.0.0",
+  "version": "1.18.0",
   "description": "Orbit - Medical Education Platform Backend",
   "main": "server.js",
   "type": "commonjs",

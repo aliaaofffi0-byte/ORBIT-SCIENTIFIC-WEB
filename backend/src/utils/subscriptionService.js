@@ -8,6 +8,8 @@ function approveSubscription(subscriptionId, adminId) {
   const sub = db.prepare('SELECT * FROM subscriptions WHERE id = ?').get(subscriptionId);
   if (!sub) { const e = new Error('not_found'); e.code = 'NOT_FOUND'; throw e; }
   if (sub.status === 'active') return sub; // idempotent
+  // review P3: nobody approves their own payment (system approvals pass adminId = null).
+  if (adminId != null && Number(adminId) === Number(sub.user_id)) { const e = new Error('self_approval_forbidden'); e.code = 'CONFLICT'; throw e; }
   // ORBIT_MANUAL_PROOF_GUARD_V2
   // A competition prize has nothing to pay, so it has no transfer proof (review H6).
   const isPrize = sub.payment_method === 'competition_prize' && Number(sub.price_paid_cents || 0) === 0;

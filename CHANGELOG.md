@@ -47,3 +47,9 @@
 - 2FA recovery: the e-mailed code is removed; ten printed one-time codes (hashed, migration 038) are shown when 2FA is turned on and can be renewed from security.html with password + app code.
 - Payments are P2P (Binance-style) and manual proof only: the ZainCash API, card gateway, recurring charging and Apple in-app purchase routes and services are deleted; old PHASE8 test scripts and test-openai.js removed.
 - Off-site backup: encrypted daily copy to Google Drive with rclone (server-config/offsite/).
+
+## fix53 (2026-12-10) — review H9 + low items
+- ALLOWED_ORIGINS and PUBLIC_BASE_URL from .env; staging runs the same files as production; no hardcoded /root paths.
+- /api/health returns the package version and the deployed Git commit (REVISION file written by the deploy).
+- Server starts without an OpenAI key; anas-v4 style examples optional; /auth/me reports emailVerified; nobody approves their own payment; bank/transfer detail changes are audited; reset token never in a URL; old ../frontend mount removed; dashboard loads its own copies of scripts (no cross-origin scripts); .env.example cleaned (NODE_ENV=production); server IP removed from STAGING.md; nginx gzip config.
+- M-i: payment proofs never served by /uploads, however the path is encoded.

@@ -74,7 +74,7 @@ router.get('/consultations/mine', requireAuth, (req, res) => {
 
 // ===== ORBIT LIVE AUTO BILINGUAL v5.0.0 =====
 const OpenAI = require('openai');
-const orbitI18nOpenAI = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const orbitI18nOpenAI = new OpenAI({ apiKey: process.env.OPENAI_API_KEY || 'not-configured' }); // review P3: the server starts without an OpenAI key; AI answers fail until it is set
 const orbitI18nModel = process.env.ORBIT_TRANSLATION_MODEL || process.env.ANAS_OPENAI_MODEL || process.env.OPENAI_MODEL || 'gpt-5-mini';
 
 // i18n_runtime_cache schema is prepared explicitly outside runtime startup.
@@ -720,7 +720,7 @@ router.post('/admin/course-cover', orbitAdminOnly, express.raw({ type: 'multipar
     fs.mkdirSync(dir, { recursive: true });
     const name = Date.now() + '-' + crypto.randomBytes(6).toString('hex') + '.' + ext;
     fs.writeFileSync(dir + '/' + name, buf, { mode: 0o644 });
-    const url = 'https://orbitiraq.com/uploads/course-covers/' + name;
+    const url = String(process.env.PUBLIC_BASE_URL || 'https://orbitiraq.com').replace(/\/+$/, '') + '/uploads/course-covers/' + name; // review H9
     try { logAction({ actorId: req.user.id, action: 'course_cover_uploaded', targetType: 'file', targetId: null, meta: { url, bytes: buf.length } }); } catch (e) {}
     res.json({ ok: true, url });
   } catch (e) { console.error('[course-cover]', e); res.status(500).json({ error: 'upload_failed', message: 'تعذر رفع الصورة' }); }
@@ -746,7 +746,7 @@ router.delete('/admin/lessons/:id', orbitAdminOnly, (req, res) => {
 const P2P_PAY_MINUTES = 15;      // buyer must pay and press "paid" within this window
 const P2P_RELEASE_MINUTES = 60;  // after "paid", buyer may appeal if the agent has not released
 const P2P_METHODS = { zaincash: 'زين كاش', asiahawala: 'آسيا حوالة', qicard: 'كي كارد', fastpay: 'FastPay', superqi: 'سوبر كي', bank: 'تحويل بنكي' };
-const P2P_DOCS = '/root/backend/data/p2p-files';
+const P2P_DOCS = require('path').join(__dirname, '..', '..', 'data', 'p2p-files'); // review H9/H12: no hardcoded /root path
 (function p2pSchema() {
   db.exec(`
     CREATE TABLE IF NOT EXISTS p2p_agents (

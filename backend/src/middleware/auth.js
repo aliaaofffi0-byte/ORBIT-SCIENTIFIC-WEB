@@ -6,7 +6,7 @@ function attachUser(req, res, next) {
   const rawToken = req.cookies ? req.cookies[COOKIE_NAME] : null;
   const session = validateAndTouchSession(rawToken);
   if (session) {
-    const user = db.prepare(`SELECT id, email, first_name, last_name, role, status, locale, referral_code, totp_enabled FROM users WHERE id = ?`).get(session.user_id);
+    const user = db.prepare(`SELECT id, email, first_name, last_name, role, status, locale, referral_code, totp_enabled, email_verified FROM users WHERE id = ?`).get(session.user_id);
     if (user && user.status === 'active') {
       req.user = user;
       req.sessionToken = rawToken;

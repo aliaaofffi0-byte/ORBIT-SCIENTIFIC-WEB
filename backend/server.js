@@ -17,6 +17,10 @@ const { attachUser } = require('./src/middleware/auth');
 const app = express();
 app.set('trust proxy', 1); // needed behind Nginx/IIS reverse proxy for correct req.ip
 
+// ORBIT_ALLOWED_ORIGINS_V1 (review H9): the site and dashboard addresses come from
+// ALLOWED_ORIGINS in .env (comma-separated), so staging runs the same code as production.
+const ORBIT_ALLOWED_ORIGINS = String(process.env.ALLOWED_ORIGINS || 'https://orbitiraq.com,https://www.orbitiraq.com,https://dashboard.orbitiraq.com')
+  .split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean);
 const configuredOrigin = process.env.FRONTEND_URL || 'http://127.0.0.1:4000';
 const localOrigins = new Set([
   configuredOrigin,
@@ -24,9 +28,7 @@ const localOrigins = new Set([
   'http://localhost:4000',
   'http://127.0.0.1:5500',
   'http://localhost:5500',
-  'https://orbitiraq.com',
-  'https://www.orbitiraq.com',
-  'https://dashboard.orbitiraq.com',
+  ...ORBIT_ALLOWED_ORIGINS,
 ]);
 app.use(cors({
   origin(origin, callback) {
@@ -77,11 +79,7 @@ app.use('/api', orbitApiLimiter);
 // Blocks browser-based cross-site modification attempts while preserving
 // Orbit public GET requests, multipart uploads and trusted dashboard requests.
 
-const orbitTrustedOrigins = new Set([
-  'https://orbitiraq.com',
-  'https://www.orbitiraq.com',
-  'https://dashboard.orbitiraq.com'
-]);
+const orbitTrustedOrigins = new Set(ORBIT_ALLOWED_ORIGINS);
 
 app.use('/api', (req, res, next) => {
   const method = String(req.method || 'GET').toUpperCase();
@@ -136,6 +134,15 @@ if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
 
 // ORBIT_PROTECTED_PAYMENT_PROOFS_V1
 // Payment proofs must never be publicly served.
+// ORBIT_PROOFS_BLOCK_V2 (review M-i): payment proofs are never served as static files,
+// however the path is written (%70roofs, //proofs, Proofs, ..).
+app.use('/uploads', (req, res, next) => {
+  let p = String(req.path || '');
+  for (let i = 0; i < 3; i++) { try { const d = decodeURIComponent(p); if (d === p) break; p = d; } catch (e) { return res.status(400).end(); } }
+  p = p.toLowerCase().replace(/\\/g, '/').replace(/\/{2,}/g, '/');
+  if (/(^|\/)proofs(\/|$)/.test(p) || /(^|\/)\.\.?(\/|$)/.test(p) || /(^|\/)\./.test(p)) return res.status(403).json({ error: 'protected_file', message: 'هذا الملف محمي' });
+  next();
+});
 app.use('/uploads/proofs', (_req, res) => {
   return res.status(403).json({
     error: 'protected_file',
@@ -188,24 +195,13 @@ const expertConversationsRouter = require('./src/routes/expertConversations');
 app.use('/api/expert-conversations', expertConversationsRouter);
 
 
-app.get('/api/health', (req, res) => res.json({ ok: true, version: '1.17.5', time: new Date().toISOString() }));
+// ORBIT_HEALTH_REVISION_V1 (review H9): version from package.json and the deployed Git commit
+// (REVISION file written by the deploy script), so anyone can check which code is running.
+const ORBIT_VERSION = (() => { try { return require('./package.json').version; } catch (e) { return 'unknown'; } })();
+const ORBIT_REVISION = (() => { try { return fs.readFileSync(path.join(__dirname, 'REVISION'), 'utf8').trim().slice(0, 40); } catch (e) { return process.env.ORBIT_COMMIT || 'unknown'; } })();
+app.get('/api/health', (req, res) => res.json({ ok: true, version: ORBIT_VERSION, commit: ORBIT_REVISION, time: new Date().toISOString() }));
 
-// Serve the frontend from the SAME server as the API.
-// This removes local CORS/port conflicts and makes Orbit run with one command.
-const frontendDir = path.resolve(__dirname, '..', 'frontend');
-if (fs.existsSync(frontendDir)) {
-  app.use((req, res, next) => {
-    if (req.path.endsWith('.html') || req.path.endsWith('.js')) {
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-      res.setHeader('Pragma', 'no-cache');
-      res.setHeader('Expires', '0');
-    }
-    next();
-  });
-  app.use(express.static(frontendDir));
-  app.get('/', (req, res) => res.sendFile(path.join(frontendDir, 'index.html')));
-  app.get('/register', (req, res) => res.redirect('/login.html#register'));
-}
+// (review P3) The old ../frontend static mount was removed: nginx serves the pages.
 
 // Centralized error handler - never leaks stack traces to the client, always logs server-side.
 app.use((err, req, res, next) => {

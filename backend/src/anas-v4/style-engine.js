@@ -7,7 +7,8 @@ let examplesCache = null;
 function loadExamples() {
   if (examplesCache) return examplesCache;
   const file = path.join(__dirname, "data", "style-examples.jsonl");
-  examplesCache = fs.readFileSync(file, "utf8").split(/\r?\n/).filter(Boolean).map(JSON.parse);
+  // review P3: the examples file is optional
+  examplesCache = fs.existsSync(file) ? fs.readFileSync(file, "utf8").split(/\r?\n/).filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean) : [];
   return examplesCache;
 }
 

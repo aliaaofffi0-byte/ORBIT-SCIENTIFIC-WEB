@@ -9,3 +9,4 @@ uploads/
 storage/
 logs/
 backups/
+!.env.example

@@ -1,0 +1,8 @@
+@media screen and (max-width:900px){
+html{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;position:static!important}
+body{height:auto!important;min-height:100%!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;position:static!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important}
+main{display:block!important;position:relative!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;opacity:1!important;visibility:visible!important}
+.orbit-cover{position:relative!important;height:auto!important;max-height:none!important;overflow:hidden!important;flex:none!important}
+main>section:not(.orbit-cover),#courses,#services,#career-hub,#plans,#trainers,#journal,#about{display:block!important;position:relative!important;height:auto!important;max-height:none!important;overflow:visible!important;opacity:1!important;visibility:visible!important;transform:none!important;content-visibility:visible!important}
+#courses{scroll-margin-top:12px!important}
+}

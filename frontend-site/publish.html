@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="/assets/orbit-monitor.js?v=20261209-182615"></script>
+  <script src="/assets/i18n.js?v=7.0.0"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#071a2f">
+  <title>Orbit Publish | النشر العلمي</title>
+  <link rel="stylesheet" href="/assets/orbit-publish.css?v=2.5.0">
+  <link rel="stylesheet" href="/assets/orbit-brand-v616.css?v=6.1.6">
+<meta name="description" content="Orbit — منصة عراقية للتعليم الطبي والعلمي.">
+<style id="orbit-mobile-fix-v1">@media (max-width:820px){#anas-fab{bottom:20px!important;transform:scale(.85);transform-origin:bottom left}#floatingLoginBtn{display:none!important}}</style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a class="brand" href="/">
+      <span class="brand-mark"><span class="brand-core"></span></span>
+      <span class="brand-text"><strong>ORBIT</strong><small>Scientific Platform</small></span>
+    </a>
+    <div class="nav-actions">
+      <a class="btn btn-outline" href="/">الرئيسية</a>
+      <a class="btn btn-outline" id="accountBtn" href="/login.html">تسجيل الدخول</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="eyebrow">ORBIT PUBLISH · Publication Intelligence</span>
+      <h1>من اختيار المجلة<br><span class="gradient">إلى قرار النشر.</span></h1>
+      <p>محرك بحث وفحص المجلات، تاريخ التصنيف، خيارات Q1–Q4، المجلات المحلية، إدارة رحلة البحث، وتسجيل قرارات القبول والرفض وأسبابها.</p>
+      <div class="nav-actions" style="margin-top:24px">
+        <button class="btn btn-primary" id="startBtn">ابدأ الآن</button>
+        <a class="btn btn-outline" href="#how">شلون يشتغل؟</a>
+      </div>
+    </div>
+    <aside class="hero-card">
+      <div class="muted">Journal Explorer Access</div>
+      <div class="price">$5 <small>/ 30 يوم</small></div>
+      <div class="feature">✓ البحث باسم المجلة أو ISSN</div>
+      <div class="feature">✓ Q1 · Q2 · Q3 · Q4</div>
+      <div class="feature">✓ Journal History & Indexing</div>
+      <div class="feature">✓ APC / No-APC / Open Access</div>
+      <div class="feature">✓ International + Local Journals</div>
+      <p class="muted" style="font-size:12px;margin-bottom:0">خدمة دعم النشر منفصلة عن اشتراك البحث وعن رسوم المجلة نفسها.</p>
+    </aside>
+  </div>
+</section>
+
+<main>
+  <section class="container section" id="how">
+    <div class="lock-grid">
+      <article class="lock-card"><b>🔒 Journal Search</b><span>البحث مقفول قبل تفعيل الوصول.</span></article>
+      <article class="lock-card"><b>🔒 Q1–Q4 Explorer</b><span>ترتيب النتائج حسب الربع والتخصص.</span></article>
+      <article class="lock-card"><b>🔒 Journal History</b><span>تاريخ التصنيف والمقاييس المتوفرة.</span></article>
+      <article class="lock-card"><b>🔒 Local Journals</b><span>خيارات محلية حسب بلد الباحث.</span></article>
+      <article class="lock-card"><b>🔒 Compare Journals</b><span>مقارنة المجلات قبل القرار.</span></article>
+      <article class="lock-card"><b>🔒 Publication Case</b><span>سجل كامل للبحث حتى القبول أو الرفض.</span></article>
+    </div>
+  </section>
+
+  <section class="container section" id="gate">
+    <div class="section-title"><h2>حالة وصولك</h2><span id="gateBadge" class="status-pill">...</span></div>
+    <div id="guestBox" class="panel hidden">
+      <h3>سجّل دخولك بحساب Orbit</h3>
+      <p class="muted">نستخدم نفس حساب Orbit الحالي. لا تحتاج إلى حساب جديد.</p>
+      <a class="btn btn-primary" href="/login.html?next=/publish.html">تسجيل الدخول</a>
+    </div>
+
+    <div id="payBox" class="panel hidden">
+      <h3>فعّل Journal Explorer بـ $5</h3>
+      <p class="muted">بعد التفعيل تحصل على 30 يوم من البحث الكامل. طرق الدفع تُقرأ مباشرة من وسائل الدفع المفعلة في Orbit.</p>
+      <form id="accessForm" class="grid2">
+        <div class="field"><label>طريقة الدفع</label><select class="input" name="paymentMethod" id="accessPayment" required></select></div>
+        <div class="field"><label>إثبات التحويل</label><input class="input" type="file" name="proof" accept="image/*,.pdf" required></div>
+        <div><button class="btn btn-primary" type="submit">إرسال طلب التفعيل</button></div>
+      </form>
+      <div id="accessMsg" style="margin-top:12px"></div>
+    </div>
+
+    <div id="pendingBox" class="notice hidden">
+      طلب التفعيل قيد مراجعة فريق Orbit. بعد الموافقة يفتح Journal Explorer تلقائيًا.
+    </div>
+
+    <div id="activeBox" class="notice success hidden">
+      Journal Explorer مفعّل. <b id="accessExpiry"></b>
+    </div>
+  </section>
+
+  <section class="container section hidden" id="explorer">
+    <div class="section-title">
+      <div><h2>Journal Explorer</h2><div class="muted">عندي مجلة بذهني أو أريد Orbit يساعدني ألقى مجلة.</div></div>
+    </div>
+    <div class="panel">
+      <div class="searchbar">
+        <input class="input wide" id="journalQuery" placeholder="اسم المجلة، ISSN، الناشر أو التخصص">
+        <select class="input" id="quartileFilter"><option value="">كل SCImago SJR Quartiles (2025)</option><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option></select>
+        <select class="input" id="indexFilter"><option value="">كل الفهارس</option><option value="scopus">Scopus Active</option><option value="doaj">DOAJ</option></select>
+        <button class="btn btn-primary" id="searchBtn">بحث</button>
+      </div>
+      <div class="grid3" style="margin-top:12px">
+        <div class="field"><label>البلد</label><input class="input" id="countryFilter" placeholder="Iraq, Germany..."></div>
+        <label class="field"><span>بدون APC</span><select class="input" id="noApcFilter"><option value="0">الكل</option><option value="1">No APC فقط</option></select></label>
+        <label class="field"><span>Open Access</span><select class="input" id="oaFilter"><option value="0">الكل</option><option value="1">Open Access فقط</option></select></label>
+      </div>
+      <div id="searchMeta" class="muted" style="margin-top:14px"></div>
+
+      <div class="journal-tools" id="journalTools">
+        <button class="btn btn-outline" id="savedJournalsBtn" type="button">★ Saved Journals <span id="savedCount">0</span></button>
+        <button class="btn btn-outline" id="compareSelectedBtn" type="button" disabled>Compare Selected <span id="compareCount">0</span>/4</button>
+        <button class="btn btn-outline hidden" id="clearCompareBtn" type="button">Clear Compare</button>
+      </div>
+
+      <div id="compareTray" class="compare-tray hidden">
+        <div><b>Selected for comparison:</b> <span id="compareTrayText">0 journals</span></div>
+      </div>
+
+      <div id="savedJournalsPanel" class="saved-journals-panel hidden"></div>
+
+      <div class="results" id="journalResults"></div>
+
+      <div id="journalPagination"
+           class="journal-tools hidden"
+           style="justify-content:center;align-items:center;gap:12px;margin-top:20px">
+
+        <button class="btn btn-outline"
+                id="journalPrevPage"
+                type="button">
+          ← السابق
+        </button>
+
+        <span id="journalPageInfo"
+              class="muted"
+              style="min-width:120px;text-align:center">
+          صفحة 1 من 1
+        </span>
+
+        <button class="btn btn-outline"
+                id="journalNextPage"
+                type="button">
+          التالي →
+        </button>
+
+      </div>
+
+      <!-- ORBIT_PUBLISH_COMPARE_SAVE_UI_2_5 -->
+    </div>
+  </section>
+
+  <section class="container section" id="publication">
+    <div class="section-title">
+      <div><h2>Publication Support</h2><div class="muted">خدمة منفصلة عن $5 وعن رسوم APC الخاصة بالمجلة.</div></div>
+      <span class="status-pill">$49 / Manuscript</span>
+    </div>
+
+    <div class="panel">
+      <details>
+        <summary style="cursor:pointer;font-weight:900">فتح ملف نشر جديد</summary>
+        <form id="publicationForm" style="margin-top:18px">
+          <div class="grid2">
+            <div class="field"><label>الاسم الكامل *</label><input class="input" name="researcherName" required></div>
+            <div class="field"><label>البريد الإلكتروني *</label><input class="input" name="email" type="email" required></div>
+            <div class="field"><label>الهاتف / WhatsApp</label><input class="input" name="phone"></div>
+            <div class="field"><label>الدولة</label><input class="input" name="country"></div>
+            <div class="field"><label>الجامعة / المؤسسة</label><input class="input" name="university"></div>
+            <div class="field"><label>الكلية</label><input class="input" name="college"></div>
+            <div class="field"><label>القسم</label><input class="input" name="department"></div>
+            <div class="field"><label>الدرجة الأكاديمية</label><input class="input" name="academicDegree" placeholder="MSc / PhD / Researcher"></div>
+            <div class="field"><label>ORCID</label><input class="input" name="orcid"></div>
+            <div class="field"><label>عنوان البحث *</label><input class="input" name="manuscriptTitle" required></div>
+            <div class="field"><label>المجال</label><input class="input" name="researchField"></div>
+            <div class="field"><label>الاختصاص الدقيق</label><input class="input" name="specialization"></div>
+            <div class="field"><label>نوع المقال</label><input class="input" name="articleType" placeholder="Original / Review / Case report..."></div>
+            <div class="field"><label>نوع الدراسة</label><input class="input" name="studyType"></div>
+            <div class="field"><label>Quartile المفضل</label><select class="input" name="preferredQuartile"><option value="">Any</option><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option></select></div>
+            <div class="field"><label>أعلى APC بالدولار</label><input class="input" name="maxApcUsd" type="number" min="0"></div>
+            <div class="field"><label>المجلة المستهدفة إن وجدت</label><input class="input" name="targetJournalName"></div>
+            <div class="field"><label>هل قُدّم البحث سابقًا؟</label><select class="input" name="priorSubmission"><option value="0">لا</option><option value="1">نعم</option></select></div>
+            <div class="field"><label>المجلة السابقة</label><input class="input" name="priorJournal"></div>
+            <div class="field"><label>Manuscript ID السابق</label><input class="input" name="priorManuscriptId"></div>
+            <div class="field"><label>القرار السابق</label><input class="input" name="priorDecision" placeholder="Rejected / Revision..."></div>
+            <div class="field"><label>طريقة الدفع *</label><select class="input" name="paymentMethod" id="publicationPayment" required></select></div>
+            <div class="field"><label>إثبات دفع خدمة النشر *</label><input class="input" type="file" name="proof" accept="image/*,.pdf" required></div>
+          </div>
+          <button class="btn btn-primary" style="margin-top:16px" type="submit">إنشاء Publication Case</button>
+        </form>
+        <div id="publicationMsg" style="margin-top:12px"></div>
+      </details>
+    </div>
+
+    <div class="section-title" style="margin-top:28px"><h2>أبحاثي</h2></div>
+    <div id="caseList" class="results"></div>
+  </section>
+</main>
+
+<div id="journalModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:start">
+      <div><h2 id="modalTitle" style="margin-top:0"></h2><div id="modalMeta" class="muted"></div></div>
+      <button class="btn btn-outline" id="closeModal">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<footer><div class="container">Orbit Scientific · Orbit Publish</div></footer>
+
+<script src="/assets/api.js"></script>
+<script src="/assets/orbit-publish.js?v=2.8.0"></script>
+<script src="/assets/anas.js?v=1786872674"></script>
+</body>
+</html>

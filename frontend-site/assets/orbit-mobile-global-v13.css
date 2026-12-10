@@ -1,0 +1,24 @@
+/* ORBIT MOBILE ISOLATED v11 */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+img,video,iframe,canvas,svg{max-width:100%}
+@media(max-width:1180px){
+html,body{width:100%!important;min-width:0!important;height:auto!important;min-height:100%!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
+body{position:relative!important;opacity:1!important;visibility:visible!important}
+main{display:block!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important}
+main>section,section[id],footer{position:relative!important;float:none!important;clear:both!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;opacity:1!important;visibility:visible!important}
+.container{width:calc(100% - 24px)!important;max-width:1180px!important;margin-inline:auto!important}
+.course-grid,.trainer-grid,.services-grid,.job-grid,.plans-grid,.video-grid,.split,.footer-grid,.smart-contest{width:100%!important;max-width:100%!important;height:auto!important;grid-template-columns:1fr!important}
+form,.form-card,.auth-card,.dashboard-card,.card,.panel,.ore-box{max-width:100%!important}
+input,select,textarea,button{max-width:100%}
+.table-wrap,.table-responsive,.comparison-scroll{width:100%!important;max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch!important}
+.video-wrap iframe{display:block!important;width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:16/9!important;transform:none!important}
+body:not(.modal-open){overflow-y:auto!important}
+}
+
+@media(max-width:1180px){
+  [style*="min-width"]{min-width:0!important}
+  [style*="max-height"]{max-height:none!important}
+  iframe,video{max-width:100%!important}
+  body:not(.modal-open){overflow-y:auto!important}
+}

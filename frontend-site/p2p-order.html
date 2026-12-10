@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="/assets/orbit-monitor.js?v=20261209-182615"></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>طلب P2P | Orbit</title><meta name="robots" content="noindex">
+<link rel="icon" href="/assets/pwa/orbit-192.png">
+<link rel="stylesheet" href="/assets/p2p/p2p.css?v=20261209-142145">
+<style>
+.od{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px}
+.od-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.od-top h1{margin:0;font-size:21px}.od-timer{font-size:15px}.od-timer b{display:inline-block;background:#fcd535;color:#181a20;border-radius:6px;padding:4px 10px;font-size:18px;font-variant-numeric:tabular-nums;margin-inline-start:6px}
+.od-steps{display:flex;gap:6px;margin-bottom:16px}.od-steps div{flex:1;border-top:4px solid #eaecef;padding-top:8px;color:#707a8a;font-size:12px}.od-steps div.on{border-color:#fcd535;color:#1e2329;font-weight:800}.od-steps div.done{border-color:#2ebd85}
+.od-big{font-size:28px;font-weight:900;color:#2ebd85}
+.od-pay{border:1px dashed #d0d4da;border-radius:10px;padding:14px;margin:12px 0}
+.od-pay .ln{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}.od-pay .ln span{color:#707a8a}.od-copy{border:0;background:#fff6dc;color:#9a6d00;border-radius:6px;padding:3px 8px;cursor:pointer;font-weight:800;font-size:12px;margin-inline-start:6px}
+.od-act{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.od-act .op-btn{padding:12px 20px}
+.chat{display:flex;flex-direction:column;height:560px;padding:0;overflow:hidden}
+.chat-h{padding:14px 16px;border-bottom:1px solid #eaecef;font-weight:800}.chat-h small{display:block;color:#707a8a;font-weight:400;margin-top:3px}
+.chat-b{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:#fafafa}
+.msg{max-width:85%;padding:9px 12px;border-radius:12px;line-height:1.7;white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid #eaecef;align-self:flex-start}
+.msg.me{align-self:flex-end;background:#fff6dc;border-color:#f3e2a3}.msg.sys{align-self:center;max-width:95%;background:#eef0f2;border:0;color:#474d57;font-size:12px;text-align:center}.msg small{display:block;color:#9aa1ab;font-size:11px;margin-top:3px}
+.chat-f{display:flex;gap:8px;padding:10px;border-top:1px solid #eaecef}.chat-f input{flex:1;height:42px;border:1px solid #d0d4da;border-radius:8px;padding:0 12px}
+@media(max-width:900px){.od{grid-template-columns:1fr}.chat{height:440px}}
+</style>
+</head>
+<body>
+<header id="opHead"></header>
+<div class="op-wrap">
+  <div id="root"><div class="op-empty">جاري التحميل...</div></div>
+</div>
+
+<div class="op-modal" id="mPaid"><div class="op-box">
+  <h3>تأكيد إنك حوّلت المبلغ</h3>
+  <div class="op-note">اضغط تأكيد <b>بس إذا حوّلت فعلًا</b> المبلغ كامل للوكيل. الضغط بدون تحويل يعتبر احتيال ويوقف حسابك.</div>
+  <div class="op-f" style="margin-top:14px"><label>صورة إثبات التحويل (مستحسن جدًا)</label><input type="file" id="pFile" accept="image/*,application/pdf" class="op-in" style="padding:8px"></div>
+  <label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 14px"><input type="checkbox" id="pChk"> <span>حوّلت المبلغ للحساب المكتوب بالطلب</span></label>
+  <p id="pErr" style="color:#c9283e;min-height:18px;margin:0 0 10px"></p>
+  <div class="op-row"><button class="op-btn op-ghost" type="button" data-close>رجوع</button><button class="op-btn op-buy" type="button" id="pGo">تأكيد التحويل</button></div>
+</div></div>
+
+<div class="op-modal" id="mRel"><div class="op-box">
+  <h3>تحرير الرصيد للمشتري</h3>
+  <div class="op-note" style="background:#fde8ea;color:#8f1d2d"><b>افتح تطبيق زين كاش أو حسابك وتأكد بنفسك إن المبلغ وصل.</b> لا تعتمد على صورة يرسلها المشتري. التحرير نهائي وما يرجع.</div>
+  <label style="display:flex;gap:8px;align-items:flex-start;margin:14px 0"><input type="checkbox" id="rChk"> <span>تأكدت إن المبلغ <b id="rAmt"></b> وصل لحسابي</span></label>
+  <p id="rErr" style="color:#c9283e;min-height:18px;margin:0 0 10px"></p>
+  <div class="op-row"><button class="op-btn op-ghost" type="button" data-close>رجوع</button><button class="op-btn op-yellow" type="button" id="rGo">تأكيد وتحرير</button></div>
+</div></div>
+
+<div class="op-modal" id="mApp"><div class="op-box">
+  <h3>فتح اعتراض</h3>
+  <div class="op-note">الرصيد يبقى محجوز، وفريق أوربت يراجع المحادثة وصورة التحويل ويقرر. ارفع كل الإثباتات بالمحادثة.</div>
+  <div class="op-f" style="margin-top:14px"><label>سبب الاعتراض</label><textarea id="aTxt" placeholder="مثلًا: حوّلت المبلغ الساعة 3:10 والوكيل ما يرد"></textarea></div>
+  <p id="aErr" style="color:#c9283e;min-height:18px;margin:0 0 10px"></p>
+  <div class="op-row"><button class="op-btn op-ghost" type="button" data-close>رجوع</button><button class="op-btn op-red" type="button" id="aGo">فتح الاعتراض</button></div>
+</div></div>
+
+<script src="/assets/p2p/p2p-common.js?v=20261209-142145"></script>
+<script>
+(function(){
+  OP.header('orders');
+  var id=Number(new URLSearchParams(location.search).get('id')), D=null, skew=0, lastMsg=0, built=false;
+  function $(x){return document.getElementById(x)}
+  [].forEach.call(document.querySelectorAll('[data-close]'),function(b){b.onclick=function(){b.closest('.op-modal').classList.remove('on')}});
+  function left(t){ if(!t) return 0; return Math.max(0, Math.floor((new Date(t.replace(' ','T')+'Z').getTime() - (Date.now()+skew))/1000)); }
+  function fmt(s){ var m=Math.floor(s/60), x=s%60; return (m<10?'0':'')+m+':'+(x<10?'0':'')+x; }
+  function copy(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){OP.toast('انتسخ ✓')}).catch(function(){prompt('انسخ:',t)}); }
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-copy]'); if(b) copy(b.getAttribute('data-copy'));});
+  function build(){
+    $('root').innerHTML='<div class="od-top"><h1 id="oTitle"></h1><div class="od-timer" id="oTimer"></div></div><div class="od-steps" id="oSteps"></div>'+
+      '<div class="od"><div><div class="op-card" id="oMain"></div></div><div class="op-card chat"><div class="chat-h" id="cHead"></div><div class="chat-b" id="cBody"></div><form class="chat-f" id="cForm"><input id="cIn" maxlength="1000" placeholder="اكتب رسالة..." autocomplete="off"><button class="op-btn op-yellow" type="submit">إرسال</button></form></div></div>';
+    $('cForm').onsubmit=function(e){ e.preventDefault(); var v=$('cIn').value.trim(); if(!v) return; $('cIn').value=''; OP.req('/p2p/orders/'+id+'/messages',{method:'POST',body:{body:v}}).then(load).catch(function(er){OP.toast(er.message,true)}); };
+    built=true;
+  }
+  function render(){
+    var o=D.order, r=D.role; if(!built) build();
+    var buyer=r==='buyer';
+    $('oTitle').innerHTML=(buyer?'شراء ':'بيع ')+OP.usd(o.usd_cents)+' رصيد أوربت '+OP.badge(o.status)+' <small style="color:#707a8a;font-weight:400;font-size:13px">#'+o.id+'</small>';
+    var st=o.status, s1=st==='pending_payment', s2=st==='paid'||st==='appeal', s3=['released','resolved_buyer'].indexOf(st)>=0;
+    $('oSteps').innerHTML='<div class="'+(s1?'on':(s2||s3?'done':''))+'">1. حوّل المبلغ</div><div class="'+(s2?'on':(s3?'done':''))+'">2. انتظار تأكيد الوكيل</div><div class="'+(s3?'done on':'')+'">3. استلام الرصيد</div>';
+    var h='';
+    h+='<dl class="op-kv"><dt>'+(buyer?'المبلغ اللي تحوّله':'المبلغ اللي يوصلك')+'</dt><dd class="od-big">'+OP.iqd(o.iqd_amount)+' <button class="od-copy" type="button" data-copy="'+o.iqd_amount+'">نسخ</button></dd>'+
+      '<dt>السعر</dt><dd>'+o.price_iqd.toLocaleString('en-US')+' د.ع / $</dd><dt>الرصيد</dt><dd>'+OP.usd(o.usd_cents)+'</dd><dt>وسيلة الدفع</dt><dd>'+OP.esc(o.method_name)+'</dd>'+
+      '<dt>'+(buyer?'الوكيل':'المشتري')+'</dt><dd>'+OP.esc(buyer?o.agent_name:o.buyer_name)+(buyer?' <small style="color:#707a8a;font-weight:400">('+o.agent_stats.completion+'% إنجاز، '+o.agent_stats.total_orders+' طلب)</small>':'')+'</dd><dt>تاريخ الطلب</dt><dd>'+OP.time(o.created_at)+'</dd></dl>';
+    if(buyer && (s1||s2)){
+      h+='<div class="od-pay"><b>حوّل على هذا الحساب بالضبط:</b>'+(o.pay_to.length?o.pay_to.map(function(p){return '<div class="ln"><span>'+OP.esc(o.method_name)+'</span><b>'+OP.esc(p.account)+' <button class="od-copy" type="button" data-copy="'+OP.esc(p.account)+'">نسخ</button></b></div>'+(p.holder?'<div class="ln"><span>باسم</span><b>'+OP.esc(p.holder)+'</b></div>':'')}).join(''):'<div class="ln">اطلب رقم الحساب من الوكيل بالمحادثة</div>')+
+        '<div style="color:#9a6d00;font-size:12px;margin-top:8px">⚠️ لا تكتب "أوربت" أو "P2P" بملاحظة التحويل. حوّل من حساب باسمك.</div></div>';
+    }
+    if(o.has_proof) h+='<p><a href="/api/content/p2p/orders/'+o.id+'/proof" target="_blank" style="color:#2a5bd7;font-weight:800">📎 عرض صورة إثبات التحويل</a></p>';
+    if(st==='appeal') h+='<div class="op-note" style="background:#fde8ea;color:#8f1d2d;margin-top:12px"><b>الاعتراض مفتوح من '+(o.appeal_by==='buyer'?'المشتري':'الوكيل')+':</b> '+OP.esc(o.appeal_reason||'')+'<br>الرصيد محجوز لحد ما الإدارة تقرر. ارفع إثباتاتك بالمحادثة.</div>';
+    if(o.resolution) h+='<div class="op-note" style="margin-top:12px"><b>قرار الإدارة:</b> '+(o.resolution==='buyer'?'تحرر الرصيد للمشتري':'رجع الرصيد للوكيل')+' — '+OP.esc(o.resolution_note||'')+'</div>';
+    if(s3 && buyer) h+='<div class="op-note" style="background:#e6f8f0;color:#1a6b4a;margin-top:12px">✅ انضاف '+OP.usd(o.usd_cents)+' لرصيد أوربت مالك. <a href="/courses.html" style="font-weight:800;text-decoration:underline">اختار كورس وادفع بيه ←</a></div>';
+    h+='<div class="od-act">';
+    if(buyer && s1) h+='<button class="op-btn op-buy" id="bPaid">تم التحويل، أبلغ الوكيل</button><button class="op-btn op-ghost" id="bCancel">إلغاء الطلب</button>';
+    if(buyer && st==='paid') h+='<button class="op-btn op-ghost" id="bApp">فتح اعتراض</button><button class="op-btn op-ghost" id="bCancel">إلغاء (ما حوّلت)</button>';
+    if(!buyer && (s1||st==='paid')) h+='<button class="op-btn op-yellow" id="bRel">تأكيد الاستلام وتحرير الرصيد</button>';
+    if(!buyer && st==='paid') h+='<button class="op-btn op-ghost" id="bApp">فتح اعتراض</button>';
+    h+='</div>';
+    if(!buyer && s1) h+='<p style="color:#707a8a;font-size:12px;margin:10px 0 0">لا تحرر قبل ما تتأكد بنفسك إن الفلوس وصلت لحسابك.</p>';
+    $('oMain').innerHTML=h;
+    var on=function(i,f){var e=$(i); if(e) e.onclick=f;};
+    on('bPaid',function(){$('pErr').textContent='';$('mPaid').classList.add('on')});
+    on('bRel',function(){$('rAmt').textContent=OP.iqd(o.iqd_amount);$('rErr').textContent='';$('mRel').classList.add('on')});
+    on('bApp',function(){$('aErr').textContent='';$('mApp').classList.add('on')});
+    on('bCancel',function(){ if(!confirm('متأكد تريد تلغي الطلب؟ إذا حوّلت فلوس لا تلغي، افتح اعتراض.')) return; OP.req('/p2p/orders/'+id+'/cancel',{method:'POST',body:{}}).then(load).catch(function(e){OP.toast(e.message,true)}); });
+    $('cHead').innerHTML='محادثة مع '+OP.esc(buyer?o.agent_name:o.buyer_name)+'<small>لا تشارك كلمات سر أو رموز تحقق. المحادثة تشوفها الإدارة عند الاعتراض.</small>';
+    var closed=['released','cancelled','expired','resolved_buyer','resolved_agent'].indexOf(st)>=0; $('cIn').disabled=closed; $('cIn').placeholder=closed?'الطلب مسكّر':'اكتب رسالة...';
+    var b=$('cBody'), atBottom=b.scrollHeight-b.scrollTop-b.clientHeight<60;
+    if(D.messages.length!==lastMsg){
+      b.innerHTML=D.messages.map(function(m){ return '<div class="msg'+(m.system?' sys':(m.mine?' me':''))+'">'+(m.system||m.mine?'':'<b style="font-size:12px;color:#707a8a">'+(m.from==='admin'?'الإدارة':(m.from==='agent'?'الوكيل':'المشتري'))+'</b><br>')+OP.esc(m.body)+'<small>'+OP.time(m.created_at)+'</small></div>'; }).join('');
+      if(atBottom||!lastMsg) b.scrollTop=b.scrollHeight; lastMsg=D.messages.length;
+    }
+    tick();
+  }
+  function tick(){
+    if(!D) return; var o=D.order, el=$('oTimer'); if(!el) return;
+    if(o.status==='pending_payment'){ var s=left(o.pay_deadline); el.innerHTML=(D.role==='buyer'?'حوّل خلال':'وقت دفع المشتري')+'<b>'+fmt(s)+'</b>'; if(s===0) setTimeout(load,1500); }
+    else if(o.status==='paid'){ var r=left(o.release_after); el.innerHTML=r>0?(D.role==='buyer'?'الاعتراض يتاح بعد':'حرر الرصيد خلال')+'<b>'+fmt(r)+'</b>':'<span class="op-b op-bad">تكدر تفتح اعتراض هسه</span>'; }
+    else el.innerHTML='';
+  }
+  function load(){ return OP.req('/p2p/orders/'+id).then(function(d){ D=d; skew=new Date(d.server_time.replace(' ','T')+'Z').getTime()-Date.now(); render(); }).catch(function(e){ if(!built) $('root').innerHTML='<div class="op-empty">'+OP.esc(e.message)+'</div>'; }); }
+  $('pGo').onclick=function(){
+    var b=this; if(!$('pChk').checked){$('pErr').textContent='أشّر إنك حوّلت المبلغ';return;}
+    b.disabled=true; var f=$('pFile').files[0];
+    (f?OP.upload('/p2p/orders/'+id+'/proof',f):Promise.resolve()).then(function(){return OP.req('/p2p/orders/'+id+'/paid',{method:'POST',body:{}})})
+      .then(function(){$('mPaid').classList.remove('on');OP.toast('تم إبلاغ الوكيل ✓');return load();}).catch(function(e){$('pErr').textContent=e.message}).then(function(){b.disabled=false});
+  };
+  $('rGo').onclick=function(){
+    var b=this; if(!$('rChk').checked){$('rErr').textContent='لازم تأكد إن المبلغ وصل';return;}
+    b.disabled=true; OP.req('/p2p/orders/'+id+'/release',{method:'POST',body:{}}).then(function(){$('mRel').classList.remove('on');OP.toast('تحرر الرصيد ✓');return load();}).catch(function(e){$('rErr').textContent=e.message}).then(function(){b.disabled=false});
+  };
+  $('aGo').onclick=function(){
+    var b=this, t=$('aTxt').value.trim(); if(!t){$('aErr').textContent='اكتب السبب';return;}
+    b.disabled=true; OP.req('/p2p/orders/'+id+'/appeal',{method:'POST',body:{reason:t}}).then(function(){$('mApp').classList.remove('on');return load();}).catch(function(e){$('aErr').textContent=e.message}).then(function(){b.disabled=false});
+  };
+  if(!id){$('root').innerHTML='<div class="op-empty">رقم الطلب غير صحيح</div>';return;}
+  load(); setInterval(tick,1000); setInterval(function(){ if(!document.hidden) load(); },5000);
+})();
+</script>
+</body>
+</html>

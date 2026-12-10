@@ -1,0 +1,2375 @@
+/* ORBIT_ACCOUNT_CENTER_UI_V1 */
+
+#sidebar.orbit-account-sidebar{
+  width:min(390px,92vw);
+}
+
+.account-center-profile{
+  padding:20px 18px 14px;
+  text-align:center;
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+
+.account-center-avatar{
+  width:76px;
+  height:76px;
+  margin:0 auto 10px;
+  border-radius:50%;
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+  background:linear-gradient(145deg,#0d3552,#0a253c);
+  border:2px solid rgba(76,222,232,.58);
+  box-shadow:0 0 24px rgba(50,215,226,.18);
+  font-size:28px;
+  font-weight:900;
+}
+
+.account-center-avatar img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.account-center-profile b{
+  display:block;
+  color:white;
+  font-size:18px;
+}
+
+.account-center-profile small{
+  display:block;
+  margin-top:4px;
+  color:#94b6c8;
+  direction:ltr;
+}
+
+.account-center-list{
+  padding:12px;
+}
+
+.account-center-item{
+  width:100%;
+  border:0;
+  background:transparent;
+  color:#edfaff;
+  padding:14px;
+  border-radius:14px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  font:inherit;
+  text-align:right;
+  transition:.18s ease;
+}
+
+.account-center-item:hover{
+  background:rgba(62,217,227,.08);
+}
+
+.account-center-item-main{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.account-center-icon{
+  width:39px;
+  height:39px;
+  border-radius:12px;
+  display:grid;
+  place-items:center;
+  background:rgba(56,216,228,.09);
+  color:#72eef3;
+  font-size:18px;
+}
+
+.account-center-item b{
+  display:block;
+  font-size:14px;
+}
+
+.account-center-item small{
+  display:block;
+  color:#83a7b9;
+  margin-top:3px;
+  font-size:11px;
+}
+
+.account-center-chevron{
+  color:#658c9e;
+  font-size:20px;
+}
+
+.orbit-ac-modal{
+  position:fixed;
+  inset:0;
+  z-index:200000;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  background:rgba(0,9,18,.72);
+  backdrop-filter:blur(8px);
+  padding:18px;
+}
+
+.orbit-ac-modal.open{
+  display:flex;
+}
+
+.orbit-ac-card{
+  width:min(620px,100%);
+  max-height:88svh;
+  overflow:auto;
+  border-radius:24px;
+  background:#fff;
+  color:#10233f;
+  box-shadow:0 30px 100px rgba(0,0,0,.34);
+  direction:rtl;
+}
+
+.orbit-ac-head{
+  position:sticky;
+  top:0;
+  z-index:3;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  padding:18px 20px;
+  background:#fff;
+  border-bottom:1px solid #e7edf3;
+}
+
+.orbit-ac-head h2{
+  margin:0;
+  font-size:20px;
+}
+
+.orbit-ac-close{
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  border:1px solid #dfe7ef;
+  background:white;
+  cursor:pointer;
+  font-size:22px;
+}
+
+.orbit-ac-body{
+  padding:20px;
+}
+
+.orbit-ac-section{
+  margin-bottom:18px;
+  padding:18px;
+  border:1px solid #e3ebf2;
+  border-radius:18px;
+  background:#fbfdff;
+}
+
+.orbit-ac-section h3{
+  margin:0 0 6px;
+  font-size:16px;
+}
+
+.orbit-ac-section>p{
+  margin:0 0 15px;
+  color:#66788b;
+  font-size:13px;
+  line-height:1.7;
+}
+
+.orbit-ac-field{
+  margin:12px 0;
+}
+
+.orbit-ac-field label{
+  display:block;
+  margin-bottom:6px;
+  font-size:13px;
+  font-weight:800;
+}
+
+.orbit-ac-field input,
+.orbit-ac-field select,
+.orbit-ac-field textarea{
+  width:100%;
+  box-sizing:border-box;
+  border:1px solid #ced9e3;
+  border-radius:12px;
+  background:white;
+  padding:12px 13px;
+  font:inherit;
+  outline:none;
+}
+
+.orbit-ac-field input:focus,
+.orbit-ac-field select:focus,
+.orbit-ac-field textarea:focus{
+  border-color:#19b9c8;
+  box-shadow:0 0 0 3px rgba(25,185,200,.08);
+}
+
+.orbit-ac-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+
+.orbit-ac-btn{
+  border:0;
+  border-radius:12px;
+  padding:12px 16px;
+  font:inherit;
+  font-weight:800;
+  cursor:pointer;
+}
+
+.orbit-ac-btn.primary{
+  background:#082944;
+  color:#fff;
+}
+
+.orbit-ac-btn.soft{
+  background:#e9f6f8;
+  color:#075c68;
+}
+
+.orbit-ac-btn.danger{
+  background:#a32020;
+  color:white;
+}
+
+.orbit-ac-btn.outline{
+  background:white;
+  color:#10233f;
+  border:1px solid #d4dfe8;
+}
+
+.orbit-ac-message{
+  min-height:20px;
+  margin-top:10px;
+  font-size:13px;
+}
+
+.orbit-ac-message.ok{
+  color:#117749;
+}
+
+.orbit-ac-message.error{
+  color:#a32020;
+}
+
+.orbit-ac-toggle-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  padding:15px 0;
+  border-bottom:1px solid #e8eef3;
+}
+
+.orbit-ac-toggle-row:last-child{
+  border-bottom:0;
+}
+
+.orbit-ac-toggle{
+  width:48px;
+  height:27px;
+  position:relative;
+  flex:0 0 auto;
+}
+
+.orbit-ac-toggle input{
+  display:none;
+}
+
+.orbit-ac-toggle span{
+  position:absolute;
+  inset:0;
+  border-radius:50px;
+  background:#cad5de;
+  cursor:pointer;
+  transition:.2s;
+}
+
+.orbit-ac-toggle span:before{
+  content:"";
+  position:absolute;
+  width:21px;
+  height:21px;
+  top:3px;
+  right:3px;
+  background:white;
+  border-radius:50%;
+  transition:.2s;
+  box-shadow:0 2px 6px rgba(0,0,0,.2);
+}
+
+.orbit-ac-toggle input:checked + span{
+  background:#13aebd;
+}
+
+.orbit-ac-toggle input:checked + span:before{
+  transform:translateX(-21px);
+}
+
+.orbit-ac-referral{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  background:#eef8fa;
+  border:1px dashed #7acbd3;
+  border-radius:14px;
+  padding:13px;
+}
+
+.orbit-ac-referral code{
+  direction:ltr;
+  font-weight:900;
+  font-size:16px;
+  flex:1;
+}
+
+.orbit-ac-danger-zone{
+  border-color:#efd0d0;
+  background:#fff8f8;
+}
+
+.orbit-ac-support-number{
+  direction:ltr;
+  font-size:21px;
+  font-weight:900;
+  letter-spacing:.3px;
+  margin:12px 0;
+}
+
+.orbit-ac-avatar-preview{
+  width:82px;
+  height:82px;
+  border-radius:50%;
+  overflow:hidden;
+  background:#0a2b45;
+  color:white;
+  display:grid;
+  place-items:center;
+  font-size:28px;
+  margin-bottom:10px;
+}
+
+.orbit-ac-avatar-preview img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+@media(max-width:600px){
+  .orbit-ac-grid{
+    grid-template-columns:1fr;
+  }
+
+  .orbit-ac-card{
+    max-height:92svh;
+    border-radius:20px;
+  }
+
+  .orbit-ac-body{
+    padding:14px;
+  }
+
+  .orbit-ac-section{
+    padding:15px;
+  }
+}
+
+
+/* ==========================================================
+   ORBIT ACCOUNT CENTER — PREMIUM HUB V1
+   Visual enhancement only
+   ========================================================== */
+
+#orbitAccountHub {
+  padding: 28px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background:
+    radial-gradient(circle at 50% 18%,
+      rgba(29, 200, 224, .16),
+      transparent 34%),
+    rgba(2, 16, 29, .82) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+#orbitAccountHub .orbit-ac-card {
+  width: min(1080px, 94vw) !important;
+  max-width: 1080px !important;
+  max-height: 90vh !important;
+  border-radius: 30px !important;
+  overflow: hidden !important;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255,255,255,.99),
+      rgba(244,250,253,.99)
+    ) !important;
+
+  border: 1px solid rgba(255,255,255,.78) !important;
+
+  box-shadow:
+    0 34px 100px rgba(0,0,0,.38),
+    0 0 0 1px rgba(38,199,225,.08) !important;
+}
+
+
+/* ---------- HEADER ---------- */
+
+#orbitAccountHub .orbit-ac-head {
+  min-height: 150px !important;
+  padding: 30px 36px !important;
+
+  background:
+    radial-gradient(circle at 90% 0%,
+      rgba(45,204,226,.17),
+      transparent 38%),
+    linear-gradient(
+      135deg,
+      #f8fdff 0%,
+      #eef9fd 100%
+    ) !important;
+
+  border-bottom:
+    1px solid rgba(11,72,105,.09) !important;
+}
+
+#orbitAccountHub .orbit-ac-head h2 {
+  margin: 0 !important;
+  font-size: clamp(27px, 3vw, 38px) !important;
+  line-height: 1.25 !important;
+  font-weight: 900 !important;
+  letter-spacing: -.5px !important;
+  color: #071d32 !important;
+}
+
+#orbitAccountHub .orbit-ac-head h2::before {
+  content: "ORBIT";
+  display: block;
+  margin-bottom: 8px;
+
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 4px;
+
+  color: #16bcd7;
+}
+
+#orbitAccountHub .orbit-ac-head h2 + div {
+  margin-top: 9px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #61798b !important;
+}
+
+
+/* ---------- CLOSE ---------- */
+
+#orbitAccountHub .orbit-ac-close {
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+
+  display: grid !important;
+  place-items: center !important;
+
+  border-radius: 15px !important;
+  border: 1px solid rgba(9,68,102,.12) !important;
+
+  background: rgba(255,255,255,.86) !important;
+  color: #173a51 !important;
+
+  font-size: 28px !important;
+  line-height: 1 !important;
+
+  cursor: pointer !important;
+
+  box-shadow:
+    0 8px 22px rgba(8,45,67,.08) !important;
+
+  transition:
+    transform .18s ease,
+    box-shadow .18s ease,
+    background .18s ease !important;
+}
+
+#orbitAccountHub .orbit-ac-close:hover {
+  transform: translateY(-2px);
+  background: #fff !important;
+
+  box-shadow:
+    0 12px 28px rgba(8,45,67,.13) !important;
+}
+
+
+/* ---------- BODY ---------- */
+
+#orbitAccountHub .orbit-ac-body {
+  padding: 34px 36px 40px !important;
+  overflow-y: auto !important;
+}
+
+
+/* ---------- GRID ---------- */
+
+#orbitAccountHub .account-center-list {
+  display: grid !important;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr)) !important;
+
+  gap: 20px !important;
+  padding: 0 !important;
+}
+
+
+/* ---------- MAIN CARDS ---------- */
+
+#orbitAccountHub .account-center-item {
+  position: relative !important;
+
+  min-height: 170px !important;
+  width: 100% !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+
+  padding: 25px 26px !important;
+
+  border-radius: 24px !important;
+  border:
+    1px solid rgba(15,104,142,.11) !important;
+
+  background:
+    linear-gradient(
+      145deg,
+      #ffffff,
+      #f5fbfd
+    ) !important;
+
+  box-shadow:
+    0 12px 34px rgba(5,48,73,.075) !important;
+
+  cursor: pointer !important;
+  text-align: right !important;
+
+  overflow: hidden !important;
+
+  transition:
+    transform .2s ease,
+    box-shadow .2s ease,
+    border-color .2s ease !important;
+}
+
+#orbitAccountHub .account-center-item::after {
+  content: "";
+  position: absolute;
+
+  width: 150px;
+  height: 150px;
+
+  left: -60px;
+  bottom: -80px;
+
+  border-radius: 50%;
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(37,197,223,.12),
+      transparent 68%
+    );
+
+  pointer-events: none;
+}
+
+#orbitAccountHub .account-center-item:hover {
+  transform: translateY(-4px) !important;
+
+  border-color:
+    rgba(25,189,218,.30) !important;
+
+  box-shadow:
+    0 20px 42px rgba(5,48,73,.13) !important;
+}
+
+
+/* ---------- CARD CONTENT ---------- */
+
+#orbitAccountHub .account-center-item-main {
+  display: flex !important;
+  align-items: center !important;
+  gap: 19px !important;
+
+  position: relative;
+  z-index: 2;
+}
+
+#orbitAccountHub .account-center-icon {
+  width: 66px !important;
+  height: 66px !important;
+  min-width: 66px !important;
+
+  display: grid !important;
+  place-items: center !important;
+
+  border-radius: 20px !important;
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(29,204,225,.16),
+      rgba(63,120,255,.10)
+    ) !important;
+
+  border:
+    1px solid rgba(27,193,219,.15) !important;
+
+  color: #0bb8d3 !important;
+
+  font-size: 27px !important;
+  font-weight: 900 !important;
+
+  box-shadow:
+    inset 0 0 24px rgba(255,255,255,.6) !important;
+}
+
+#orbitAccountHub .account-center-item b {
+  display: block !important;
+
+  margin-bottom: 8px !important;
+
+  color: #09243a !important;
+
+  font-size: 19px !important;
+  font-weight: 900 !important;
+  line-height: 1.35 !important;
+}
+
+#orbitAccountHub .account-center-item small {
+  display: block !important;
+
+  max-width: 300px !important;
+
+  color: #698092 !important;
+
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.8 !important;
+}
+
+
+/* ---------- ARROW ---------- */
+
+#orbitAccountHub .account-center-chevron {
+  position: relative;
+  z-index: 2;
+
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+
+  display: grid !important;
+  place-items: center !important;
+
+  border-radius: 12px !important;
+
+  background: #edf9fc !important;
+  color: #14b9d2 !important;
+
+  font-size: 25px !important;
+  font-weight: 700 !important;
+
+  transition:
+    transform .2s ease,
+    background .2s ease !important;
+}
+
+#orbitAccountHub .account-center-item:hover
+.account-center-chevron {
+  transform: translateX(-3px);
+  background: #dff6fa !important;
+}
+
+
+/* ==========================================================
+   TABLET
+   ========================================================== */
+
+@media (max-width: 850px) {
+
+  #orbitAccountHub {
+    padding: 18px !important;
+  }
+
+  #orbitAccountHub .orbit-ac-card {
+    width: min(680px, 96vw) !important;
+    max-height: 92vh !important;
+    border-radius: 26px !important;
+  }
+
+  #orbitAccountHub .orbit-ac-head {
+    min-height: 120px !important;
+    padding: 25px 24px !important;
+  }
+
+  #orbitAccountHub .orbit-ac-body {
+    padding: 24px !important;
+  }
+
+  #orbitAccountHub .account-center-list {
+    grid-template-columns: 1fr !important;
+    gap: 15px !important;
+  }
+
+  #orbitAccountHub .account-center-item {
+    min-height: 130px !important;
+  }
+}
+
+
+/* ==========================================================
+   MOBILE — NEAR FULL SCREEN
+   ========================================================== */
+
+@media (max-width: 560px) {
+
+  #orbitAccountHub {
+    padding:
+      max(10px, env(safe-area-inset-top))
+      10px
+      max(10px, env(safe-area-inset-bottom))
+      10px !important;
+
+    align-items: stretch !important;
+  }
+
+  #orbitAccountHub .orbit-ac-card {
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: 96vh !important;
+
+    margin: auto !important;
+
+    border-radius: 25px !important;
+  }
+
+  #orbitAccountHub .orbit-ac-head {
+    min-height: 112px !important;
+
+    padding:
+      23px 20px
+      20px !important;
+  }
+
+  #orbitAccountHub .orbit-ac-head h2 {
+    font-size: 27px !important;
+  }
+
+  #orbitAccountHub .orbit-ac-close {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+  }
+
+  #orbitAccountHub .orbit-ac-body {
+    padding: 18px 16px 22px !important;
+  }
+
+  #orbitAccountHub .account-center-list {
+    gap: 12px !important;
+  }
+
+  #orbitAccountHub .account-center-item {
+    min-height: 112px !important;
+
+    padding: 18px 16px !important;
+
+    border-radius: 19px !important;
+  }
+
+  #orbitAccountHub .account-center-item-main {
+    gap: 13px !important;
+  }
+
+  #orbitAccountHub .account-center-icon {
+    width: 54px !important;
+    height: 54px !important;
+    min-width: 54px !important;
+
+    border-radius: 16px !important;
+
+    font-size: 22px !important;
+  }
+
+  #orbitAccountHub .account-center-item b {
+    margin-bottom: 5px !important;
+    font-size: 16px !important;
+  }
+
+  #orbitAccountHub .account-center-item small {
+    font-size: 11.5px !important;
+    line-height: 1.6 !important;
+  }
+
+  #orbitAccountHub .account-center-chevron {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+
+    font-size: 21px !important;
+  }
+}
+
+
+/* ==========================================================
+   VERY SMALL PHONES
+   ========================================================== */
+
+@media (max-width: 380px) {
+
+  #orbitAccountHub .account-center-item {
+    padding: 15px 13px !important;
+  }
+
+  #orbitAccountHub .account-center-icon {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+  }
+
+  #orbitAccountHub .account-center-item small {
+    max-width: 190px !important;
+  }
+}
+
+
+/* ==========================================================
+   ORBIT ACCOUNT CENTER — BRAND FRAME V2
+   ========================================================== */
+
+#orbitAccountHub{
+  background:
+    radial-gradient(circle at 50% 22%,
+      rgba(0,201,235,.18),
+      transparent 32%),
+    rgba(0,12,25,.88) !important;
+
+  backdrop-filter:blur(14px) !important;
+  -webkit-backdrop-filter:blur(14px) !important;
+}
+
+
+#orbitAccountHub .orbit-brand-frame{
+  width:min(1180px,96vw) !important;
+  max-width:1180px !important;
+
+  border-radius:28px !important;
+
+  border:
+    1px solid rgba(22,207,240,.75) !important;
+
+  overflow:hidden !important;
+
+  background:#f5fbfe !important;
+
+  box-shadow:
+    0 40px 120px rgba(0,0,0,.48),
+    0 0 0 1px rgba(0,190,235,.12),
+    0 0 45px rgba(0,190,235,.11) !important;
+}
+
+
+/* =========================
+   HEADER
+========================= */
+
+.orbit-brand-hero{
+  min-height:210px;
+
+  position:relative;
+
+  display:grid;
+
+  grid-template-columns:
+    minmax(170px,.75fr)
+    minmax(340px,1.6fr)
+    minmax(200px,.85fr);
+
+  align-items:center;
+
+  gap:25px;
+
+  padding:28px 38px;
+
+  direction:ltr;
+
+  overflow:hidden;
+
+  color:white;
+
+  background:
+    radial-gradient(circle at 49% 88%,
+      rgba(0,209,255,.23),
+      transparent 20%),
+
+    radial-gradient(circle at 15% 0%,
+      rgba(23,109,255,.18),
+      transparent 35%),
+
+    linear-gradient(
+      120deg,
+      #061629 0%,
+      #062440 47%,
+      #031427 100%
+    );
+}
+
+
+.orbit-brand-space-art{
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+}
+
+
+.orbit-line{
+  position:absolute;
+
+  width:580px;
+  height:130px;
+
+  border:
+    1px solid rgba(33,192,245,.21);
+
+  border-radius:50%;
+
+  transform:rotate(-8deg);
+}
+
+
+.orbit-line-1{
+  left:260px;
+  top:28px;
+}
+
+.orbit-line-2{
+  left:320px;
+  top:55px;
+
+  width:480px;
+}
+
+.orbit-line-3{
+  left:390px;
+  top:86px;
+
+  width:370px;
+  height:90px;
+}
+
+
+.orbit-star{
+  position:absolute;
+
+  width:5px;
+  height:5px;
+
+  border-radius:50%;
+
+  background:#23d8ff;
+
+  box-shadow:
+    0 0 9px #23d8ff,
+    0 0 20px rgba(35,216,255,.7);
+}
+
+
+.orbit-star-1{
+  left:32%;
+  top:33%;
+}
+
+.orbit-star-2{
+  left:46%;
+  top:59%;
+}
+
+.orbit-star-3{
+  left:64%;
+  top:25%;
+}
+
+
+/* CLOSE */
+
+#orbitAccountHub .orbit-brand-close{
+  position:absolute !important;
+
+  top:24px;
+  left:24px;
+
+  z-index:10;
+
+  width:50px !important;
+  height:50px !important;
+
+  border:
+    1px solid rgba(114,211,255,.28) !important;
+
+  background:
+    rgba(13,42,68,.68) !important;
+
+  color:#fff !important;
+
+  box-shadow:
+    0 8px 25px rgba(0,0,0,.25) !important;
+}
+
+
+/* LOGO */
+
+.orbit-brand-logo-block{
+  position:relative;
+  z-index:2;
+
+  display:flex;
+  align-items:center;
+  gap:15px;
+
+  direction:ltr;
+
+  margin-left:72px;
+}
+
+
+.orbit-brand-word{
+  color:#fff;
+
+  font-family:
+    Georgia,
+    "Times New Roman",
+    serif;
+
+  letter-spacing:4px;
+
+  font-size:34px;
+}
+
+
+.orbit-brand-mark{
+  position:relative;
+
+  width:64px;
+  height:64px;
+
+  flex:0 0 64px;
+
+  border-radius:50%;
+
+  border:
+    6px solid transparent;
+
+  background:
+    linear-gradient(
+      135deg,
+      #21d5e7,
+      #3675ff
+    ) border-box;
+
+  mask:
+    linear-gradient(#000 0 0) padding-box,
+    linear-gradient(#000 0 0);
+
+  -webkit-mask:
+    linear-gradient(#000 0 0) padding-box,
+    linear-gradient(#000 0 0);
+
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+}
+
+
+.orbit-brand-core{
+  position:absolute;
+
+  width:20px;
+  height:20px;
+
+  border-radius:50%;
+
+  background:
+    linear-gradient(
+      135deg,
+      #4de8ef,
+      #2b79ff
+    );
+
+  top:50%;
+  left:50%;
+
+  transform:
+    translate(-50%,-50%);
+}
+
+
+.orbit-brand-dot{
+  position:absolute;
+
+  width:9px;
+  height:9px;
+
+  border-radius:50%;
+
+  background:#45ebd5;
+
+  top:-4px;
+  right:7px;
+
+  box-shadow:
+    0 0 12px rgba(69,235,213,.8);
+}
+
+
+/* TITLE */
+
+.orbit-brand-title{
+  position:relative;
+  z-index:2;
+
+  direction:rtl;
+
+  text-align:right;
+
+  padding-right:10px;
+}
+
+
+.orbit-brand-eyebrow{
+  display:block;
+
+  color:#26d6ff;
+
+  font-size:12px;
+  font-weight:900;
+
+  letter-spacing:5px;
+
+  margin-bottom:10px;
+}
+
+
+.orbit-brand-title h2{
+  margin:0 !important;
+
+  color:#fff !important;
+
+  font-size:
+    clamp(33px,4vw,50px) !important;
+
+  font-weight:900 !important;
+
+  line-height:1.15 !important;
+}
+
+
+.orbit-brand-title p{
+  margin:
+    12px 0 0;
+
+  color:#c0d4e4;
+
+  font-size:16px;
+
+  font-weight:500;
+}
+
+
+.orbit-brand-title p b{
+  color:#22d2ff;
+}
+
+
+/* USER */
+
+.orbit-brand-user{
+  position:relative;
+  z-index:2;
+
+  display:flex;
+
+  align-items:center;
+
+  gap:13px;
+
+  direction:rtl;
+
+  padding-right:8px;
+
+  border-right:
+    1px solid rgba(150,215,255,.23);
+}
+
+
+.orbit-brand-user-avatar{
+  width:70px;
+  height:70px;
+
+  flex:0 0 70px;
+
+  overflow:hidden;
+
+  display:grid;
+
+  place-items:center;
+
+  border-radius:50%;
+
+  background:
+    linear-gradient(
+      145deg,
+      #0c3d64,
+      #071f3a
+    );
+
+  border:
+    2px solid #24cce9;
+
+  color:#fff;
+
+  font-size:25px;
+  font-weight:900;
+
+  box-shadow:
+    0 0 24px rgba(36,204,233,.18);
+}
+
+
+.orbit-brand-user-avatar img{
+  width:100%;
+  height:100%;
+
+  object-fit:cover;
+}
+
+
+.orbit-brand-user b{
+  display:block;
+
+  color:white;
+
+  font-size:15px;
+
+  margin-bottom:5px;
+}
+
+
+.orbit-brand-user small{
+  color:#9bb5c8;
+
+  font-size:11px;
+
+  direction:ltr;
+
+  display:block;
+}
+
+
+/* =========================
+   BODY
+========================= */
+
+#orbitAccountHub .orbit-brand-body{
+  padding:
+    32px 38px 34px !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      #f8fcfe,
+      #eef7fb
+    ) !important;
+}
+
+
+#orbitAccountHub .orbit-brand-grid{
+  display:grid !important;
+
+  grid-template-columns:
+    repeat(2,minmax(0,1fr)) !important;
+
+  gap:20px !important;
+}
+
+
+/* CARDS */
+
+#orbitAccountHub .orbit-brand-card{
+  min-height:
+    184px !important;
+
+  padding:
+    27px 28px !important;
+
+  border-radius:
+    24px !important;
+
+  border:
+    1px solid rgba(26,187,228,.32) !important;
+
+  background:
+    linear-gradient(
+      145deg,
+      #fff 0%,
+      #f4fbff 100%
+    ) !important;
+
+  box-shadow:
+    0 13px 34px rgba(3,49,74,.075) !important;
+}
+
+
+#orbitAccountHub .orbit-brand-card:hover{
+  transform:
+    translateY(-4px) !important;
+
+  border-color:
+    rgba(21,191,231,.62) !important;
+
+  box-shadow:
+    0 20px 42px rgba(3,49,74,.14),
+    0 0 25px rgba(21,191,231,.08) !important;
+}
+
+
+#orbitAccountHub
+.orbit-brand-feature-icon{
+  width:82px !important;
+  height:82px !important;
+
+  min-width:82px !important;
+
+  border-radius:50% !important;
+
+  color:#119fd0 !important;
+
+  background:
+    radial-gradient(
+      circle,
+      #fff 5%,
+      #edf9ff 100%
+    ) !important;
+
+  border:
+    1px solid rgba(26,183,233,.55) !important;
+
+  box-shadow:
+    inset 0 0 25px rgba(45,192,237,.07),
+    0 0 0 8px rgba(45,192,237,.025) !important;
+}
+
+
+#orbitAccountHub
+.orbit-support-icon{
+  color:#071a2c !important;
+}
+
+
+#orbitAccountHub
+.orbit-brand-card b{
+  color:#071b32 !important;
+
+  font-size:21px !important;
+
+  font-weight:900 !important;
+}
+
+
+#orbitAccountHub
+.orbit-brand-card small{
+  margin-top:7px !important;
+
+  color:#627687 !important;
+
+  font-size:13px !important;
+
+  line-height:1.7 !important;
+}
+
+
+#orbitAccountHub
+.orbit-brand-card em{
+  display:block;
+
+  margin-top:9px;
+
+  color:#069ddb;
+
+  font-size:13px;
+
+  font-style:normal;
+
+  font-weight:700;
+}
+
+
+/* =========================
+   FOOTER
+========================= */
+
+.orbit-brand-footer{
+  min-height:92px;
+
+  display:flex;
+
+  align-items:center;
+
+  justify-content:space-between;
+
+  gap:25px;
+
+  padding:
+    18px 35px;
+
+  color:#fff;
+
+  direction:rtl;
+
+  background:
+    linear-gradient(
+      110deg,
+      #04182c,
+      #052540,
+      #04182c
+    );
+
+  border-top:
+    1px solid rgba(27,206,240,.32);
+}
+
+
+.orbit-brand-footer-logo{
+  display:flex;
+
+  align-items:center;
+
+  gap:11px;
+
+  direction:ltr;
+}
+
+
+.orbit-brand-mark-small{
+  width:42px;
+  height:42px;
+
+  flex-basis:42px;
+
+  border-width:4px;
+}
+
+
+.orbit-brand-footer-logo>strong{
+  color:white;
+
+  font-family:
+    Georgia,
+    "Times New Roman",
+    serif;
+
+  letter-spacing:3px;
+
+  font-size:23px;
+}
+
+
+.orbit-brand-divider{
+  width:1px;
+  height:34px;
+
+  margin-inline:7px;
+
+  background:
+    rgba(118,192,228,.34);
+}
+
+
+.orbit-brand-footer-logo p{
+  margin:0;
+
+  color:#d7e6ef;
+
+  font-size:14px;
+}
+
+
+.orbit-brand-footer-logo p b{
+  color:#17caef;
+}
+
+
+.orbit-brand-trust{
+  display:flex;
+
+  align-items:center;
+
+  gap:18px;
+}
+
+
+.orbit-brand-trust span{
+  display:flex;
+
+  align-items:center;
+
+  gap:7px;
+
+  color:#c9dbe6;
+
+  font-size:12px;
+
+  white-space:nowrap;
+}
+
+
+.orbit-brand-trust span b{
+  display:grid;
+
+  place-items:center;
+
+  width:27px;
+  height:27px;
+
+  border-radius:50%;
+
+  color:#18c9ef;
+
+  border:
+    1px solid rgba(24,201,239,.38);
+}
+
+
+/* =========================
+   TABLET
+========================= */
+
+@media(max-width:900px){
+
+  .orbit-brand-hero{
+    min-height:auto;
+
+    grid-template-columns:
+      1fr 1.35fr;
+
+    padding:
+      28px 24px;
+  }
+
+
+  .orbit-brand-logo-block{
+    display:none;
+  }
+
+
+  .orbit-brand-user{
+    border:0;
+
+    justify-self:start;
+  }
+
+
+  .orbit-brand-footer{
+    flex-direction:column;
+
+    align-items:stretch;
+
+    text-align:center;
+
+    padding:
+      18px 22px;
+  }
+
+
+  .orbit-brand-footer-logo{
+    justify-content:center;
+  }
+
+
+  .orbit-brand-trust{
+    justify-content:center;
+
+    flex-wrap:wrap;
+  }
+}
+
+
+/* =========================
+   MOBILE
+========================= */
+
+@media(max-width:600px){
+
+  #orbitAccountHub{
+    padding:
+      max(7px,env(safe-area-inset-top))
+      7px
+      max(7px,env(safe-area-inset-bottom))
+      7px !important;
+  }
+
+
+  #orbitAccountHub
+  .orbit-brand-frame{
+    width:100% !important;
+
+    max-height:97svh !important;
+
+    border-radius:
+      23px !important;
+  }
+
+
+  .orbit-brand-hero{
+    display:block;
+
+    min-height:
+      170px;
+
+    padding:
+      25px 20px 20px;
+
+    text-align:right;
+  }
+
+
+  #orbitAccountHub
+  .orbit-brand-close{
+    top:16px;
+    left:16px;
+
+    width:43px !important;
+    height:43px !important;
+  }
+
+
+  .orbit-brand-title{
+    padding:
+      6px 0 0;
+
+    max-width:
+      calc(100% - 55px);
+  }
+
+
+  .orbit-brand-title h2{
+    font-size:
+      31px !important;
+  }
+
+
+  .orbit-brand-user{
+    margin-top:
+      20px;
+
+    padding:0;
+
+    display:flex;
+
+    justify-content:flex-start;
+  }
+
+
+  .orbit-brand-user-avatar{
+    width:52px;
+    height:52px;
+
+    flex-basis:52px;
+  }
+
+
+  #orbitAccountHub
+  .orbit-brand-body{
+    padding:
+      15px 13px 17px !important;
+  }
+
+
+  #orbitAccountHub
+  .orbit-brand-grid{
+    grid-template-columns:
+      1fr !important;
+
+    gap:11px !important;
+  }
+
+
+  #orbitAccountHub
+  .orbit-brand-card{
+    min-height:
+      112px !important;
+
+    padding:
+      16px 14px !important;
+
+    border-radius:
+      18px !important;
+  }
+
+
+  #orbitAccountHub
+  .orbit-brand-feature-icon{
+    width:55px !important;
+    height:55px !important;
+
+    min-width:55px !important;
+  }
+
+
+  #orbitAccountHub
+  .orbit-brand-feature-icon svg{
+    width:30px !important;
+    height:30px !important;
+  }
+
+
+  #orbitAccountHub
+  .orbit-brand-card b{
+    font-size:
+      16px !important;
+  }
+
+
+  #orbitAccountHub
+  .orbit-brand-card small{
+    font-size:
+      11.5px !important;
+  }
+
+
+  #orbitAccountHub
+  .orbit-brand-card em{
+    display:none;
+  }
+
+
+  .orbit-brand-footer{
+    min-height:auto;
+
+    padding:
+      14px 12px;
+  }
+
+
+  .orbit-brand-footer-logo{
+    flex-wrap:wrap;
+  }
+
+
+  .orbit-brand-divider,
+  .orbit-brand-footer-logo p{
+    display:none;
+  }
+
+
+  .orbit-brand-trust{
+    gap:7px;
+  }
+
+
+  .orbit-brand-trust span{
+    font-size:10px;
+  }
+
+
+  .orbit-brand-trust span b{
+    width:23px;
+    height:23px;
+  }
+
+}
+
+
+
+/* ==========================================================
+   ORBIT ACCOUNT CENTER — FULL VIEW V3
+   Large readable Account Center / full-screen workspace
+   ========================================================== */
+
+.orbit-ac-modal,
+#orbitAccountHub {
+  padding:
+    clamp(8px, 1.5vw, 22px)
+    !important;
+}
+
+
+/* ----------------------------------------------------------
+   FULL ACCOUNT WORKSPACE
+---------------------------------------------------------- */
+
+.orbit-ac-modal .orbit-ac-card,
+#orbitAccountHub .orbit-ac-card {
+  width:
+    min(1440px, 97vw)
+    !important;
+
+  max-width:
+    1440px
+    !important;
+
+  height:
+    min(93dvh, 980px)
+    !important;
+
+  min-height:
+    72dvh
+    !important;
+
+  max-height:
+    96dvh
+    !important;
+
+  border-radius:
+    26px
+    !important;
+}
+
+
+/* ----------------------------------------------------------
+   LARGE HEADER
+---------------------------------------------------------- */
+
+.orbit-ac-modal .orbit-ac-head,
+#orbitAccountHub .orbit-ac-head {
+  min-height:
+    105px
+    !important;
+
+  padding:
+    22px 28px
+    !important;
+}
+
+
+.orbit-ac-modal .orbit-ac-head h2 {
+  font-size:
+    clamp(25px, 2.5vw, 34px)
+    !important;
+
+  line-height:
+    1.35
+    !important;
+}
+
+
+/* ----------------------------------------------------------
+   LARGE BODY TYPOGRAPHY
+---------------------------------------------------------- */
+
+.orbit-ac-modal .orbit-ac-body,
+#orbitAccountHub .orbit-ac-body {
+  padding:
+    clamp(20px, 3vw, 38px)
+    !important;
+
+  font-size:
+    18px
+    !important;
+
+  line-height:
+    1.8
+    !important;
+}
+
+
+.orbit-ac-modal .orbit-ac-section h3 {
+  font-size:
+    23px
+    !important;
+
+  line-height:
+    1.5
+    !important;
+}
+
+
+.orbit-ac-modal .orbit-ac-section > p {
+  font-size:
+    17px
+    !important;
+
+  line-height:
+    1.9
+    !important;
+}
+
+
+.orbit-ac-modal .orbit-ac-field label {
+  font-size:
+    17px
+    !important;
+
+  font-weight:
+    800
+    !important;
+}
+
+
+.orbit-ac-modal input,
+.orbit-ac-modal select,
+.orbit-ac-modal textarea {
+  min-height:
+    54px
+    !important;
+
+  font-size:
+    18px
+    !important;
+
+  line-height:
+    1.5
+    !important;
+
+  padding:
+    13px 16px
+    !important;
+}
+
+
+.orbit-ac-modal textarea {
+  min-height:
+    120px
+    !important;
+}
+
+
+.orbit-ac-modal .orbit-ac-btn {
+  min-height:
+    50px
+    !important;
+
+  padding:
+    12px 20px
+    !important;
+
+  font-size:
+    17px
+    !important;
+
+  font-weight:
+    800
+    !important;
+}
+
+
+.orbit-ac-modal .orbit-ac-message {
+  font-size:
+    16px
+    !important;
+}
+
+
+.orbit-ac-modal .orbit-ac-toggle-row {
+  font-size:
+    17px
+    !important;
+}
+
+
+.orbit-ac-modal .orbit-ac-support-number {
+  font-size:
+    28px
+    !important;
+}
+
+
+.orbit-ac-modal .orbit-ac-referral code {
+  font-size:
+    22px
+    !important;
+}
+
+
+/* ----------------------------------------------------------
+   DELETE ACCOUNT SELECT:
+   NEVER TRANSPARENT / ALWAYS BLACK READABLE TEXT
+---------------------------------------------------------- */
+
+#orbitDeleteReason {
+  color:
+    #111827
+    !important;
+
+  background:
+    #ffffff
+    !important;
+
+  -webkit-text-fill-color:
+    #111827
+    !important;
+
+  opacity:
+    1
+    !important;
+
+  font-weight:
+    700
+    !important;
+}
+
+
+#orbitDeleteReason option {
+  color:
+    #000000
+    !important;
+
+  background:
+    #ffffff
+    !important;
+
+  -webkit-text-fill-color:
+    #000000
+    !important;
+
+  opacity:
+    1
+    !important;
+
+  font-size:
+    18px
+    !important;
+}
+
+
+/* ----------------------------------------------------------
+   REAL BACK BUTTON
+---------------------------------------------------------- */
+
+.orbit-ac-back {
+  appearance:
+    none;
+
+  -webkit-appearance:
+    none;
+
+  min-height:
+    46px;
+
+  padding:
+    9px 16px;
+
+  display:
+    inline-flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    center;
+
+  gap:
+    7px;
+
+  border:
+    1px solid
+    rgba(21, 190, 215, .36);
+
+  border-radius:
+    14px;
+
+  background:
+    rgba(255,255,255,.94);
+
+  color:
+    #082438;
+
+  font-family:
+    inherit;
+
+  font-size:
+    16px;
+
+  font-weight:
+    900;
+
+  cursor:
+    pointer;
+
+  flex:
+    0 0 auto;
+
+  transition:
+    transform .18s ease,
+    box-shadow .18s ease,
+    border-color .18s ease;
+}
+
+
+.orbit-ac-back:hover {
+  transform:
+    translateY(-1px);
+
+  border-color:
+    rgba(21,190,215,.8);
+
+  box-shadow:
+    0 8px 24px
+    rgba(5,42,63,.12);
+}
+
+
+.orbit-ac-back span {
+  font-size:
+    23px;
+
+  line-height:
+    1;
+}
+
+
+/* ----------------------------------------------------------
+   ACCOUNT HUB TYPOGRAPHY
+---------------------------------------------------------- */
+
+#orbitAccountHub .account-center-item b {
+  font-size:
+    clamp(18px, 1.7vw, 22px)
+    !important;
+}
+
+
+#orbitAccountHub .account-center-item small {
+  font-size:
+    clamp(14px, 1.2vw, 17px)
+    !important;
+
+  line-height:
+    1.75
+    !important;
+}
+
+
+/* ----------------------------------------------------------
+   MOBILE
+---------------------------------------------------------- */
+
+@media (max-width: 600px) {
+
+  .orbit-ac-modal,
+  #orbitAccountHub {
+    padding:
+      5px
+      !important;
+  }
+
+
+  .orbit-ac-modal .orbit-ac-card,
+  #orbitAccountHub .orbit-ac-card {
+    width:
+      100%
+      !important;
+
+    max-width:
+      none
+      !important;
+
+    height:
+      97dvh
+      !important;
+
+    min-height:
+      97dvh
+      !important;
+
+    max-height:
+      97dvh
+      !important;
+
+    border-radius:
+      18px
+      !important;
+  }
+
+
+  .orbit-ac-modal .orbit-ac-head,
+  #orbitAccountHub .orbit-ac-head {
+    min-height:
+      86px
+      !important;
+
+    padding:
+      14px
+      !important;
+
+    gap:
+      8px
+      !important;
+  }
+
+
+  .orbit-ac-modal .orbit-ac-head h2 {
+    font-size:
+      23px
+      !important;
+  }
+
+
+  .orbit-ac-modal .orbit-ac-body,
+  #orbitAccountHub .orbit-ac-body {
+    padding:
+      18px 14px 26px
+      !important;
+
+    font-size:
+      17px
+      !important;
+  }
+
+
+  .orbit-ac-modal .orbit-ac-section h3 {
+    font-size:
+      21px
+      !important;
+  }
+
+
+  .orbit-ac-modal .orbit-ac-section > p,
+  .orbit-ac-modal .orbit-ac-field label,
+  .orbit-ac-modal input,
+  .orbit-ac-modal select,
+  .orbit-ac-modal textarea,
+  .orbit-ac-modal .orbit-ac-btn {
+    font-size:
+      16px
+      !important;
+  }
+
+
+  .orbit-ac-back {
+    min-height:
+      42px;
+
+    padding:
+      8px 11px;
+
+    font-size:
+      15px;
+  }
+}
+
+
+
+/* ==========================================================
+   ORBIT REFERRAL DISPLAY V4
+   ========================================================== */
+
+#orbitReferralCode {
+  display: block !important;
+  width: 100% !important;
+  min-height: 62px !important;
+  padding: 16px 20px !important;
+
+  border-radius: 16px !important;
+
+  font-family:
+    inherit !important;
+
+  text-align: center !important;
+
+  white-space: normal !important;
+  word-break: break-word !important;
+
+  opacity: 1 !important;
+}
+
+
+/* ACTIVE SUBSCRIBER — REFERRAL CODE */
+
+#orbitReferralCode.orbit-referral-active {
+  color: #000000 !important;
+
+  -webkit-text-fill-color:
+    #000000 !important;
+
+  background:
+    #ffffff !important;
+
+  font-size:
+    clamp(22px, 2.6vw, 34px)
+    !important;
+
+  font-weight:
+    900 !important;
+
+  letter-spacing:
+    1.5px !important;
+
+  border:
+    2px solid
+    rgba(15, 180, 205, .55)
+    !important;
+}
+
+
+/* NON-SUBSCRIBER MESSAGE */
+
+#orbitReferralCode.orbit-referral-inactive {
+  color:
+    #111827 !important;
+
+  -webkit-text-fill-color:
+    #111827 !important;
+
+  background:
+    #f8fafc !important;
+
+  font-size:
+    clamp(17px, 1.8vw, 22px)
+    !important;
+
+  font-weight:
+    800 !important;
+
+  line-height:
+    1.8 !important;
+
+  border:
+    1px dashed
+    rgba(15, 180, 205, .48)
+    !important;
+}
+
+
+#orbitCopyReferralCode:disabled {
+  display: none !important;
+}
+
+
+@media (max-width: 600px) {
+
+  #orbitReferralCode.orbit-referral-active {
+    font-size:
+      24px !important;
+  }
+
+  #orbitReferralCode.orbit-referral-inactive {
+    font-size:
+      17px !important;
+  }
+
+}
+

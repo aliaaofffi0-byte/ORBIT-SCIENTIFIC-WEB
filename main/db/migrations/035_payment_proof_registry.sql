@@ -1,8 +1,0 @@
-CREATE TABLE IF NOT EXISTS payment_proof_registry (
-  sha256 TEXT PRIMARY KEY NOT NULL
-    CHECK(length(sha256)=64),
-  user_id INTEGER NOT NULL REFERENCES users(id),
-  route TEXT NOT NULL,
-  filename TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);

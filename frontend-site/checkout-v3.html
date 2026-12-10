@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="/assets/orbit-monitor.js?v=20261209-182615"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <title>إتمام الدفع | Orbit Scientific</title>
+
+  <link
+    rel="stylesheet"
+    href="/assets/orbit-checkout-v3.css"
+  >
+<meta name="description" content="إتمام الدفع على منصة Orbit.">
+<style id="orbit-mobile-fix-v1">@media (max-width:820px){#anas-fab{bottom:20px!important;transform:scale(.85);transform-origin:bottom left}#floatingLoginBtn{display:none!important}}</style>
+</head>
+
+<body>
+
+<header class="orbit-checkout-header">
+
+  <div class="orbit-checkout-brand">
+    ORBIT
+  </div>
+
+  <button
+    id="orbitLang"
+    class="orbit-checkout-lang"
+    type="button"
+  >
+    EN
+  </button>
+
+</header>
+
+
+<main class="orbit-checkout-wrap">
+
+  <section
+    class="orbit-panel orbit-main"
+    id="checkoutMain"
+  >
+
+    <h1 id="checkoutTitle">
+      إتمام عملية الشراء
+    </h1>
+
+    <div
+      class="orbit-subtitle"
+      id="checkoutSubtitle"
+    >
+      اختر وسيلة الدفع المناسبة وأكمل التحويل ثم ارفع إثبات الدفع.
+    </div>
+
+
+    <div class="orbit-section-title" id="paymentTitle">
+      طريقة الدفع
+    </div>
+
+
+    <div
+      class="orbit-methods"
+      id="paymentMethods"
+    >
+      <div>جاري تحميل وسائل الدفع...</div>
+    </div>
+
+
+    <div
+      id="paymentDetails"
+      class="orbit-details"
+      hidden
+    ></div>
+
+
+    <div class="orbit-proof">
+
+      <div
+        class="orbit-section-title"
+        id="proofTitle"
+      >
+        إثبات التحويل
+      </div>
+
+      <label
+        class="orbit-upload"
+        for="proofFileV3"
+      >
+
+        <input
+          id="proofFileV3"
+          type="file"
+          accept="image/*,.pdf"
+        >
+
+        <div
+          class="orbit-upload-title"
+          id="uploadTitle"
+        >
+          اضغط هنا لرفع صورة إثبات التحويل
+        </div>
+
+        <div
+          class="orbit-upload-note"
+          id="uploadNote"
+        >
+          JPG، PNG أو PDF
+        </div>
+
+        <div
+          class="orbit-file-name"
+          id="proofFileName"
+        ></div>
+
+      </label>
+
+    </div>
+
+
+    <div
+      class="orbit-warning"
+      id="reviewNotice"
+    >
+      بعد إرسال الطلب سيبقى الدفع قيد المراجعة إلى أن تتم مطابقة إثبات التحويل من الإدارة.
+    </div>
+
+
+    <div
+      id="checkoutError"
+      class="orbit-error"
+    ></div>
+
+  </section>
+
+
+  <aside class="orbit-panel orbit-summary">
+
+    <div class="orbit-product">
+
+      <div class="orbit-product-icon">
+        🎓
+      </div>
+
+      <div>
+
+        <div
+          class="orbit-product-title"
+          id="productTitle"
+        >
+          جاري تحميل الطلب...
+        </div>
+
+        <div
+          class="orbit-product-type"
+          id="productType"
+        ></div>
+
+      </div>
+
+    </div>
+
+
+    <div class="orbit-price-row">
+
+      <span id="priceLabel">
+        السعر
+      </span>
+
+      <strong id="productPrice">
+        —
+      </strong>
+
+    </div>
+
+
+    <div class="orbit-total">
+
+      <span id="totalLabel">
+        الإجمالي
+      </span>
+
+      <span id="totalPrice">
+        —
+      </span>
+
+    </div>
+
+
+    <button
+      type="button"
+      id="submitPayment"
+      class="orbit-submit"
+    >
+      إرسال طلب الدفع
+    </button>
+
+
+    <div
+      class="orbit-secure"
+      id="secureNote"
+    >
+      لا نقوم بحفظ رقم بطاقتك أو CVV. التحويل يتم من خلال تطبيق أو حساب الدفع الخاص بك.
+    </div>
+
+  </aside>
+
+</main>
+
+
+<script src="/assets/orbit-checkout-v3.js?v=20261209-193427"></script>
+
+<script id="orbit-launch-fixes-v3b">
+(function(){
+  var done=false;
+  function sync(){
+    var err=document.getElementById('checkoutError'), btn=document.getElementById('submitPayment');
+    if(err&&btn){
+      var t=(err.textContent||'').trim(), box=document.getElementById('orbitErrNearBtn');
+      if(t){
+        if(!box){box=document.createElement('div');box.id='orbitErrNearBtn';box.style.cssText='margin-top:10px;color:#a32020;background:#fde3e3;border-radius:10px;padding:8px 10px;font-size:13px';btn.parentNode.insertBefore(box,btn.nextSibling);}
+        if(box.textContent!==t) box.textContent=t;
+      } else if(box){ box.parentNode.removeChild(box); }
+    }
+    var main=document.getElementById('checkoutMain');
+    if(!done&&main&&(main.textContent||'').indexOf('\u062a\u0645 \u0625\u0631\u0633\u0627\u0644')>-1){
+      done=true;
+      var a=document.createElement('p');a.style.cssText='text-align:center;margin-top:16px';
+      a.innerHTML='<a href="/student.html" style="display:inline-block;background:#071a2f;color:#fff;text-decoration:none;padding:11px 20px;border-radius:12px;font-weight:700">\u0645\u062a\u0627\u0628\u0639\u0629 \u0637\u0644\u0628\u0627\u062a\u064a \u0641\u064a \u0628\u0648\u0627\u0628\u0629 \u0627\u0644\u0637\u0627\u0644\u0628</a>';
+      main.appendChild(a);
+    }
+  }
+  setInterval(sync,700);
+})();
+</script>
+<script id="orbit-iqd-amount-v1">
+(function(){
+  var rate=null, last='';
+  function fmt(n){return Math.round(n).toLocaleString('ar-IQ')}
+  function tick(){
+    var t=document.getElementById('totalPrice'); if(!t||!rate) return;
+    var txt=t.textContent; if(txt===last) return; last=txt;
+    var m=txt.replace(/,/g,'').match(/\$\s*([0-9.]+)/); var box=document.getElementById('orbitIqdBox');
+    if(!m){ if(box) box.remove(); return; }
+    var iqd=Math.ceil(Number(m[1])*rate.iqd_per_usd/250)*250;
+    if(!box){ box=document.createElement('div'); box.id='orbitIqdBox';
+      box.style.cssText='margin-top:8px;background:#e9f3ff;color:#173f73;border-radius:10px;padding:10px;font-size:14px;line-height:1.8';
+      (t.closest('.orbit-total')||t.parentElement).insertAdjacentElement('afterend',box); }
+    var d=new Date(String(rate.updated_at).replace(' ','T')+'Z');
+    box.innerHTML='المبلغ بالدينار العراقي: <b>'+fmt(iqd)+' د.ع</b><br><small>حسب سعر الصرف المعتمد '+fmt(rate.iqd_per_usd)+' د.ع لكل دولار (تحديث '+d.toLocaleDateString('ar-IQ',{timeZone:'Asia/Baghdad'})+'). حوّل هذا المبلغ إذا تدفع بزين كاش.</small>';
+  }
+  fetch('/api/content/exchange-rate').then(function(r){return r.json()}).then(function(x){ if(x&&x.rate){ rate=x.rate; setInterval(tick,800); tick(); } }).catch(function(){});
+})();
+</script>
+<script src="/assets/orbit-pay-balance.js?v=20261209-193427" defer></script>
+<script id="orbit-fix28-checkout">(function(){var q=new URLSearchParams(location.search);if(q.get('purpose')!=='membership')return;
+fetch('/api/membership/mine',{credentials:'include'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d)return;
+var p=(d.history||[]).filter(function(h){return h.status==='pending'})[0];var a=d.active;if(!p&&!(a&&String(a.tier_code||a.code)===q.get('tier')))return;
+var go=function(){var cm=document.getElementById('checkoutMain');if(!cm)return setTimeout(go,300);
+cm.innerHTML='<div style="padding:24px;text-align:center;line-height:1.9;font-family:Tahoma,Arial,sans-serif"><div style="font-size:40px">'+(p?'⏳':'✅')+'</div><b style="font-size:18px">'+(p?'عندك طلب اشتراك قيد المراجعة':'هذه باقتك الحالية وهي فعالة')+'</b><p>'+(p?'طلبك ('+(p.name_ar||'')+') وصل للإدارة. ما تحتاج ترسل مرة ثانية، راح نبلغك بعد المراجعة.':'ما تحتاج تدفع مرة ثانية.')+'</p><a href="/student.html" style="display:inline-block;margin-top:8px;padding:12px 22px;border-radius:10px;background:#6b4bd1;color:#fff;font-weight:900;text-decoration:none">لوحتي</a></div>';};go();}).catch(function(){});})();</script>
+</body>
+</html>

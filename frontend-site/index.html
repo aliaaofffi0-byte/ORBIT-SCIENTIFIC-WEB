@@ -1,0 +1,3821 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="/assets/orbit-monitor.js?v=20261209-182615"></script>
+<script src="/assets/i18n.js?v=7.0.0"></script>
+
+
+<meta name="ORBIT_HOME_FORCED_STABLE_V1" content="1">
+<style id="ORBIT_HOME_FORCED_STABLE_STYLE_V1">
+html,body{
+  scroll-behavior:auto !important;
+}
+*,*::before,*::after{
+  animation:none !important;
+  transition:none !important;
+}
+img,video,iframe{
+  max-width:100%;
+}
+</style>
+
+  <meta name="description" content="Orbit Scientific منصة علمية متخصصة بالتدريب والكورسات والخدمات البحثية والتطوير المهني للطلاب والباحثين والخريجين.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Orbit Scientific">
+<meta property="og:title" content="Orbit | المنصة الطبية التعليمية">
+<meta property="og:description" content="كورسات طبية وعلمية، خدمات بحثية، وأدوات النشر العلمي للطلاب والباحثين.">
+<meta property="og:url" content="https://orbitiraq.com/">
+<meta property="og:image" content="https://orbitiraq.com/assets/pwa/orbit-512.png">
+<meta name="twitter:card" content="summary">
+<meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#071a2f" />
+  <title>Orbit | المنصة الطبية التعليمية</title>
+  <style>
+    :root {
+      --navy: #071a2f;
+      --navy-2: #0b2545;
+      --cyan: #15c5d8;
+      --cyan-soft: #dff9fb;
+      --blue: #4d7cff;
+      --white: #ffffff;
+      --surface: #f5f9fc;
+      --text: #10233f;
+      --muted: #617086;
+      --border: rgba(16, 35, 63, 0.10);
+      --shadow: 0 24px 70px rgba(7, 26, 47, 0.12);
+      --radius: 24px;
+      --max: 1180px;
+      --header-bg: rgba(245,249,252,.88);
+      --hero-bg:
+        radial-gradient(circle at 15% 25%, rgba(21,197,216,.15), transparent 25%),
+        radial-gradient(circle at 85% 18%, rgba(77,124,255,.15), transparent 28%),
+        linear-gradient(180deg, #f7fbfd 0%, #edf6fb 100%);
+      --card: #ffffff;
+      --soft-card: rgba(255,255,255,.72);
+      --input-bg: #ffffff;
+    }
+
+    html[data-theme="dark"] {
+      --surface: #071421;
+      --text: #edf6ff;
+      --muted: #a8b8ca;
+      --border: rgba(207,231,255,.13);
+      --shadow: 0 24px 70px rgba(0,0,0,.34);
+      --header-bg: rgba(7,20,33,.88);
+      --hero-bg:
+        radial-gradient(circle at 15% 25%, rgba(21,197,216,.12), transparent 26%),
+        radial-gradient(circle at 85% 18%, rgba(77,124,255,.15), transparent 29%),
+        linear-gradient(180deg, #071421 0%, #0a1b2c 100%);
+      --card: #0d2134;
+      --soft-card: rgba(13,33,52,.78);
+      --input-bg: #0d2134;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Times New Roman", Times, serif;
+      background: var(--surface);
+      color: var(--text);
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+    img, video { max-width: 100%; display: block; }
+
+    .container {
+      width: min(var(--max), calc(100% - 32px));
+      margin-inline: auto;
+    }
+
+    .topbar {
+      background: var(--navy);
+      color: rgba(255,255,255,.78);
+      text-align: center;
+      padding: 9px 16px;
+      font-size: 13px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(16px);
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+    .brand-mark::before,
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      border: 2px solid var(--cyan);
+      border-radius: 50%;
+      inset: 6px 1px;
+      transform: rotate(-28deg);
+    }
+    .brand-mark::after {
+      inset: 1px 6px;
+      border-color: var(--blue);
+      transform: rotate(28deg);
+    }
+    .brand-core {
+      width: 12px;
+      height: 12px;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      border-radius: 50%;
+      box-shadow: 0 0 24px var(--cyan);
+    }
+    .brand-text strong { display: block; font-size: 25px; letter-spacing: 2px; line-height: 1; }
+    .brand-text small { color: var(--muted); font-size: 11px; }
+
+    .nav-links { display: flex; align-items: center; gap: 26px; font-size: 14px; font-weight: 700; }
+    .nav-links a:hover { color: var(--blue); }
+    .nav-actions { display: flex; gap: 10px; align-items: center; }
+
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 20px;
+      cursor: pointer;
+      font-weight: 800;
+      transition: .25s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      color: white;
+      box-shadow: 0 12px 30px rgba(77,124,255,.25);
+    }
+    .btn-outline { background: var(--card); border: 1px solid var(--border); color: var(--text); }
+
+    .menu-btn { display: none; width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+
+    .theme-toggle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 18px;
+      box-shadow: 0 8px 24px rgba(7,26,47,.08);
+      transition: transform .25s ease, background .25s ease, color .25s ease;
+    }
+    .theme-toggle:hover { transform: translateY(-2px) rotate(8deg); }
+    .theme-toggle .sun { display: none; }
+    html[data-theme="dark"] .theme-toggle .moon { display: none; }
+    html[data-theme="dark"] .theme-toggle .sun { display: inline; }
+
+    .hero {
+      position: relative;
+      min-height: 760px;
+      display: flex;
+      align-items: center;
+      padding: 72px 0 100px;
+      background: var(--hero-bg);
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      width: 560px;
+      height: 560px;
+      border: 1px solid rgba(77,124,255,.16);
+      border-radius: 50%;
+      left: -170px;
+      top: 100px;
+      box-shadow: 0 0 0 80px rgba(21,197,216,.04), 0 0 0 160px rgba(77,124,255,.03);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 62px;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--soft-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    h1 {
+      margin: 22px 0 8px;
+      font-size: clamp(54px, 7vw, 94px);
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+    h1 .gradient-title {
+      color: transparent;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    .hero-tagline {
+      margin: 0 0 14px;
+      color: var(--navy-2);
+      font-size: clamp(23px, 3vw, 36px);
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .hero-copy p { color: var(--muted); font-size: clamp(17px, 2vw, 21px); max-width: 680px; margin: 0; }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
+    .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 36px; }
+    .stat { background: var(--soft-card); border: 1px solid var(--border); padding: 17px; border-radius: 18px; }
+    .stat strong { display: block; font-size: 24px; }
+    .stat span { color: var(--muted); font-size: 12px; }
+
+    .visual {
+      position: relative;
+      min-height: 510px;
+      display: grid;
+      place-items: center;
+      isolation: isolate;
+    }
+    .planet-glow {
+      position: absolute;
+      width: 360px;
+      height: 360px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(21,197,216,.24) 0%, rgba(77,124,255,.12) 42%, transparent 72%);
+      filter: blur(8px);
+      animation: glowPulse 4.5s ease-in-out infinite;
+      z-index: 0;
+    }
+    .orbit-planet {
+      position: relative;
+      width: 270px;
+      height: 270px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--soft-card);
+      border: 1px solid rgba(255,255,255,.9);
+      box-shadow: 0 28px 75px rgba(7,26,47,.16), inset 0 0 55px rgba(21,197,216,.08);
+      backdrop-filter: blur(12px);
+      z-index: 3;
+    }
+    .hero-brand-mark {
+      width: 180px;
+      height: 180px;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+    .hero-brand-mark::before,
+    .hero-brand-mark::after {
+      content: "";
+      position: absolute;
+      border: 7px solid var(--cyan);
+      border-radius: 50%;
+      inset: 23px 5px;
+      transform: rotate(-28deg);
+      box-shadow: 0 0 24px rgba(21,197,216,.14);
+    }
+    .hero-brand-mark::after {
+      inset: 5px 23px;
+      border-color: var(--blue);
+      transform: rotate(28deg);
+    }
+    .hero-brand-core {
+      width: 46px;
+      height: 46px;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      border-radius: 50%;
+      box-shadow: 0 0 38px rgba(21,197,216,.8);
+    }
+    .orbit-track {
+      position: absolute;
+      width: 470px;
+      height: 245px;
+      border: 2px solid rgba(21,197,216,.28);
+      border-radius: 50%;
+      transform: rotate(-16deg);
+      z-index: 2;
+    }
+    .orbit-track.back { z-index: 1; clip-path: inset(0 0 50% 0); opacity: .7; }
+    .orbit-track.front { z-index: 5; clip-path: inset(50% 0 0 0); border-color: rgba(77,124,255,.34); }
+    .satellite-path {
+      position: absolute;
+      width: 470px;
+      height: 245px;
+      border-radius: 50%;
+      transform: rotate(-16deg);
+      animation: orbitSpin 10s linear infinite;
+      z-index: 6;
+    }
+    .satellite {
+      position: absolute;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      top: 8px;
+      left: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 14px 5px rgba(21,197,216,.38), 0 0 36px var(--cyan);
+      animation: satellitePulse 2.2s ease-in-out infinite;
+    }
+    .small-orbit {
+      position: absolute;
+      width: 330px;
+      height: 330px;
+      border: 1px solid rgba(77,124,255,.18);
+      border-radius: 50%;
+      animation: reverseSpin 22s linear infinite;
+      z-index: 0;
+    }
+    .small-orbit::after {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      right: 40px;
+      bottom: 48px;
+      background: var(--blue);
+      box-shadow: 0 0 20px rgba(77,124,255,.7);
+    }
+    @keyframes orbitSpin { to { transform: rotate(344deg); } }
+    @keyframes reverseSpin { to { transform: rotate(-360deg); } }
+    @keyframes glowPulse { 50% { transform: scale(1.08); opacity: .72; } }
+    @keyframes satellitePulse { 50% { opacity: .55; transform: scale(.78); } }
+
+    section { padding: 90px 0; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 34px; }
+    .section-head h2 { font-size: clamp(30px, 4vw, 48px); margin: 8px 0 0; line-height: 1.2; }
+    .section-head p { color: var(--muted); max-width: 540px; margin: 0; }
+
+    .course-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .course-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 18px 48px rgba(7,26,47,.07);
+      transition: .25s ease;
+    }
+    .course-card:hover { transform: translateY(-7px); box-shadow: var(--shadow); }
+    .course-cover { height: 210px; position: relative; overflow: hidden; }
+    .course-cover img { width: 100%; height: 100%; object-fit: cover; }
+    .badge { position: absolute; top: 14px; right: 14px; background: rgba(7,26,47,.8); color: white; border-radius: 999px; padding: 7px 12px; font-size: 12px; backdrop-filter: blur(8px); }
+    .course-body { padding: 22px; }
+    .course-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+    .course-body h3 { margin: 12px 0 8px; font-size: 20px; }
+    .course-body p { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+    .course-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .price { font-size: 22px; font-weight: 900; color: var(--navy-2); }
+    html[data-theme="dark"] .price, html[data-theme="dark"] .hero-tagline { color: #d9eaff; }
+    html[data-theme="dark"] .course-card, html[data-theme="dark"] .panel, html[data-theme="dark"] .trainer { box-shadow: 0 18px 48px rgba(0,0,0,.18); }
+    html[data-theme="dark"] .mini-icon { background: rgba(21,197,216,.13); }
+
+
+
+    .services-section {
+      position: relative;
+      background:
+        radial-gradient(circle at 10% 20%, rgba(21,197,216,.09), transparent 28%),
+        radial-gradient(circle at 90% 80%, rgba(77,124,255,.10), transparent 28%),
+        var(--surface);
+    }
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+    .service-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      min-height: 245px;
+      box-shadow: 0 18px 48px rgba(7,26,47,.07);
+      transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    }
+    .service-card::before {
+      content: "";
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      left: -45px;
+      bottom: -50px;
+      background: linear-gradient(135deg, rgba(21,197,216,.16), rgba(77,124,255,.08));
+      pointer-events: none;
+    }
+    .service-card:hover {
+      transform: translateY(-7px);
+      box-shadow: var(--shadow);
+      border-color: rgba(21,197,216,.42);
+    }
+    .service-icon {
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      border-radius: 18px;
+      margin-bottom: 20px;
+      font-size: 27px;
+      background: linear-gradient(135deg, rgba(21,197,216,.16), rgba(77,124,255,.16));
+      border: 1px solid rgba(21,197,216,.22);
+    }
+    .service-card h3 { margin: 0 0 12px; font-size: 21px; line-height: 1.45; }
+    .service-card p { margin: 0; color: var(--muted); line-height: 1.9; font-size: 14px; }
+    .service-number {
+      position: absolute;
+      top: 20px;
+      left: 22px;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--blue);
+      opacity: .7;
+    }
+    @media (max-width: 960px) { .services-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) {
+      .services-grid { grid-template-columns: 1fr; }
+      .service-card { min-height: auto; padding: 24px; }
+    }
+
+    .career-locked-card {
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px;
+      background: var(--card); border: 1px dashed var(--border); border-radius: var(--radius);
+      padding: 48px 28px; max-width: 620px; margin: 0 auto;
+    }
+    .career-locked-card .lock-icon { font-size: 44px; }
+    .career-locked-card h3 { margin: 0; font-size: 22px; }
+    .career-locked-card p { color: var(--muted); margin: 0; max-width: 460px; }
+
+    .job-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .job-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 24px; box-shadow: 0 18px 48px rgba(7,26,47,.06); position: relative;
+    }
+    .job-card.featured { border-color: var(--cyan); }
+    .job-card .featured-tag { position: absolute; top: -10px; right: 20px; background: linear-gradient(135deg, var(--cyan), var(--blue)); color: white; font-size: 11px; font-weight: 800; padding: 5px 12px; border-radius: 999px; }
+    .job-card h4 { margin: 0 0 4px; font-size: 19px; }
+    .job-card .company { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+    .job-meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .job-meta-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 12px; color: var(--muted); }
+    .job-card .desc { font-size: 14px; color: var(--muted); margin-bottom: 16px; line-height: 1.7; }
+    .job-card .job-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .job-deadline { font-size: 12px; color: var(--muted); }
+    @media (max-width: 900px) { .job-grid { grid-template-columns: 1fr; } }
+
+
+
+    .plans-section {
+      position: relative;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(21,197,216,.10), transparent 24%),
+        radial-gradient(circle at 88% 22%, rgba(77,124,255,.12), transparent 26%),
+        var(--surface);
+    }
+    .plans-intro { text-align: center; max-width: 760px; margin: 0 auto 38px; }
+    .plans-intro h2 { font-size: clamp(34px, 5vw, 54px); margin: 10px 0 12px; line-height: 1.15; }
+    .plans-intro p { color: var(--muted); margin: 0; }
+    .billing-note {
+      width: fit-content;
+      margin: 18px auto 0;
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--soft-card);
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .plans-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: stretch; perspective: 1400px; }
+    .plan-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+      padding: 30px;
+      border-radius: 30px;
+      overflow: hidden;
+      isolation: isolate;
+      transform: translateY(0) scale(1);
+      transform-origin: center;
+      transition: transform .38s cubic-bezier(.2,.75,.25,1), box-shadow .38s ease, border-color .38s ease, filter .38s ease;
+      cursor: pointer;
+      will-change: transform;
+    }
+    .plan-card::after {
+      content: "";
+      position: absolute;
+      inset: -40% -70%;
+      background: linear-gradient(115deg, transparent 36%, rgba(255,255,255,.08) 44%, rgba(255,255,255,.42) 50%, rgba(255,255,255,.08) 56%, transparent 64%);
+      transform: translateX(-56%) rotate(8deg);
+      opacity: 0;
+      pointer-events: none;
+      z-index: -1;
+    }
+    .plan-card:hover,
+    .plan-card:focus-within {
+      transform: translateY(-14px) scale(1.055);
+      z-index: 5;
+    }
+    .plan-card:hover::after,
+    .plan-card:focus-within::after {
+      opacity: 1;
+      animation: planShine 1.05s ease both;
+    }
+    .plan-card.featured { transform: translateY(-10px); }
+    .plan-card.featured:hover,
+    .plan-card.featured:focus-within { transform: translateY(-18px) scale(1.065); }
+    .plan-card.featured::before {
+      content: "الأكثر اختيارًا";
+      position: absolute;
+      top: 18px;
+      left: -39px;
+      transform: rotate(-38deg);
+      width: 150px;
+      text-align: center;
+      padding: 5px 0;
+      background: linear-gradient(135deg, #ffe08a, #d9a520 52%, #fff1ad);
+      color: #2e2100;
+      font-size: 11px;
+      font-weight: 900;
+      z-index: 3;
+      box-shadow: 0 7px 22px rgba(214,164,32,.28);
+    }
+
+    .plan-card.bronze {
+      color: #fff8ef;
+      border: 1px solid rgba(218,153,92,.72);
+      background:
+        radial-gradient(circle at 17% 5%, rgba(255,221,175,.24), transparent 27%),
+        linear-gradient(145deg, #3d2417 0%, #6d3f24 44%, #9a6337 72%, #3a2115 100%);
+      box-shadow: 0 24px 60px rgba(85,47,27,.38), inset 0 1px 0 rgba(255,255,255,.18);
+    }
+    .plan-card.bronze::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(118deg, rgba(255,255,255,.035) 0 1px, transparent 1px 7px);
+      opacity: .35;
+      pointer-events: none;
+      z-index: -2;
+    }
+    .plan-card.bronze:hover { box-shadow: 0 34px 80px rgba(176,101,48,.46), 0 0 0 1px rgba(255,202,145,.22), inset 0 1px 0 rgba(255,255,255,.22); }
+    .plan-card.bronze .plan-icon {
+      background: linear-gradient(145deg, #ffd19b, #b76e3e 46%, #6f3d22 76%);
+      color: #2b160b;
+      box-shadow: inset 0 2px 4px rgba(255,255,255,.35), 0 12px 28px rgba(33,15,7,.28);
+    }
+    .plan-card.bronze .mark { background: rgba(255,227,192,.16); color: #ffd1a0; }
+    .plan-card.bronze .plan-action { background: linear-gradient(135deg, #d59a63, #8f542f); border-color: rgba(255,224,190,.34); color: #fff; }
+
+    .plan-card.gold {
+      color: #fff9df;
+      border: 1px solid rgba(255,218,92,.85);
+      background:
+        radial-gradient(circle at 20% 7%, rgba(255,252,208,.30), transparent 26%),
+        linear-gradient(145deg, #2a2105 0%, #70540b 37%, #c39520 68%, #3b2c05 100%);
+      box-shadow: 0 27px 72px rgba(183,134,16,.34), 0 0 30px rgba(255,209,71,.12), inset 0 1px 0 rgba(255,255,255,.23);
+    }
+    .plan-card.gold:hover { box-shadow: 0 38px 95px rgba(213,164,35,.46), 0 0 54px rgba(255,214,83,.24), inset 0 1px 0 rgba(255,255,255,.26); }
+    .plan-card.gold .plan-icon {
+      background: linear-gradient(145deg, #fff4ad, #f2c343 42%, #9d6d08 78%);
+      color: #392800;
+      box-shadow: inset 0 2px 5px rgba(255,255,255,.55), 0 0 30px rgba(255,205,57,.30), 0 12px 28px rgba(38,25,0,.30);
+    }
+    .plan-card.gold .mark { background: rgba(255,236,151,.16); color: #ffe480; }
+    .plan-card.gold .plan-action { background: linear-gradient(135deg, #fff1a5, #d5a41e 53%, #8e6407); color: #271b00; box-shadow: 0 14px 35px rgba(236,189,58,.28); }
+
+    .plan-card.diamond {
+      color: #eefcff;
+      border: 1px solid rgba(178,242,255,.84);
+      background:
+        radial-gradient(circle at 16% 6%, rgba(255,255,255,.28), transparent 23%),
+        radial-gradient(circle at 92% 18%, rgba(99,229,255,.22), transparent 26%),
+        linear-gradient(145deg, rgba(8,31,48,.98), rgba(16,74,98,.94) 48%, rgba(8,33,53,.99));
+      box-shadow: 0 28px 75px rgba(6,91,119,.38), 0 0 34px rgba(120,233,255,.14), inset 0 1px 0 rgba(255,255,255,.28);
+      backdrop-filter: blur(16px);
+    }
+    .plan-card.diamond::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 18% 24%, rgba(255,255,255,.85) 0 1px, transparent 2px),
+        radial-gradient(circle at 78% 15%, rgba(133,239,255,.75) 0 1.5px, transparent 2.5px),
+        radial-gradient(circle at 87% 62%, rgba(255,255,255,.70) 0 1px, transparent 2px),
+        radial-gradient(circle at 33% 82%, rgba(117,228,255,.65) 0 1.5px, transparent 2.5px);
+      animation: diamondSparkle 5.5s ease-in-out infinite;
+      pointer-events: none;
+      z-index: -2;
+    }
+    .plan-card.diamond:hover,
+    .plan-card.diamond:focus-within { transform: translateY(-16px) scale(1.075); box-shadow: 0 42px 105px rgba(52,184,219,.45), 0 0 70px rgba(135,238,255,.27), inset 0 1px 0 rgba(255,255,255,.34); }
+    .plan-card.diamond .plan-icon {
+      background: linear-gradient(145deg, #ffffff, #aeefff 38%, #5ec6e4 68%, #e9fdff);
+      color: #0a3c4e;
+      box-shadow: inset 0 2px 6px rgba(255,255,255,.8), 0 0 38px rgba(135,238,255,.34), 0 12px 30px rgba(2,31,45,.34);
+      animation: diamondIconGlow 5.5s ease-in-out infinite;
+    }
+    .plan-card.diamond .mark { background: rgba(151,238,255,.15); color: #bdf5ff; }
+    .plan-card.diamond .plan-action { background: linear-gradient(135deg, #efffff, #93eaff 43%, #3ca8d3 76%, #d9fbff); color: #06394d; box-shadow: 0 14px 38px rgba(96,218,245,.30); }
+
+    .plan-card .plan-name,
+    .plan-card .plan-price strong,
+    .plan-card .plan-features li { color: inherit; }
+    .plan-card .plan-tagline,
+    .plan-card .plan-price span { color: rgba(255,255,255,.74); }
+    .plan-card .plan-features li.unavailable { color: rgba(255,255,255,.52); opacity: .72; }
+    .plan-card .plan-features li.unavailable .mark { background: rgba(255,255,255,.08); color: rgba(255,255,255,.58); }
+    .plan-top { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }
+    .plan-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 21px;
+      display: grid;
+      place-items: center;
+      font-size: 34px;
+      line-height: 1;
+      margin-bottom: 15px;
+    }
+    .plan-name { margin: 0; font-size: 27px; }
+    .plan-price { margin: 18px 0 6px; display: flex; align-items: end; gap: 6px; direction: ltr; justify-content: flex-end; }
+    .plan-price strong { font-size: 48px; line-height: 1; }
+    .plan-price span { font-size: 14px; padding-bottom: 5px; }
+    .plan-tagline { min-height: 54px; margin: 12px 0 20px; }
+    .plan-features { display: grid; gap: 12px; margin: 0 0 24px; padding: 0; list-style: none; }
+    .plan-features li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; }
+    .plan-features .mark {
+      width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+      font-size: 12px; font-weight: 900;
+    }
+    .plan-action { margin-top: auto; width: 100%; border: 1px solid transparent; }
+
+
+    .annual-promo {
+      max-width: 860px;
+      margin: 22px auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 18px;
+      border: 1px solid rgba(70, 211, 140, .34);
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(28, 157, 101, .16), rgba(21, 197, 216, .09));
+      color: #86f3bd;
+      font-weight: 800;
+      box-shadow: 0 14px 34px rgba(15, 115, 76, .12);
+    }
+    html[data-theme="light"] .annual-promo { color: #106a48; background: linear-gradient(135deg, rgba(37, 185, 120, .13), rgba(21, 197, 216, .08)); }
+    .billing-switch-wrap { display: grid; place-items: center; gap: 8px; margin: 0 auto 30px; }
+    .billing-switch-label { color: var(--muted); font-weight: 700; }
+    .billing-switch {
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      padding: 5px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--soft-card);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+    }
+    .billing-option {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 24px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      transition: .25s ease;
+    }
+    .billing-option.active {
+      color: #fff;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      box-shadow: 0 10px 26px rgba(77,124,255,.28);
+    }
+    .price-stack { margin: 18px 0 8px; min-height: 105px; }
+    .plan-price { margin: 0; }
+    .price-save {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 11px;
+      min-height: 28px;
+      opacity: 0;
+      transform: translateY(5px);
+      transition: .25s ease;
+    }
+    .price-save.visible { opacity: 1; transform: translateY(0); }
+    .save-badge, .free-months-badge, .best-value-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .save-badge { background: rgba(48, 214, 131, .16); color: #91f4bf; border: 1px solid rgba(48,214,131,.28); }
+    .free-months-badge { background: rgba(255,255,255,.10); color: rgba(255,255,255,.9); border: 1px solid rgba(255,255,255,.14); }
+    .best-value-badge { background: rgba(255, 210, 80, .15); color: #ffe783; border: 1px solid rgba(255,210,80,.25); }
+    .price-changing { animation: priceChange .38s ease; }
+    @keyframes priceChange {
+      0% { opacity: .2; transform: translateY(9px) scale(.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .plan-actions { margin-top: auto; display: grid; gap: 9px; }
+    .plan-actions .plan-action { margin-top: 0; }
+    .compare-plan-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(255,255,255,.18);
+      color: rgba(255,255,255,.86);
+      background: rgba(255,255,255,.07);
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: .22s ease;
+    }
+    .compare-plan-btn:hover { background: rgba(255,255,255,.14); transform: translateY(-1px); }
+    .plans-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(2, 11, 20, .78);
+      backdrop-filter: blur(12px);
+    }
+    .plans-modal.open { display: grid; }
+    .plans-modal-dialog {
+      width: min(1040px, 100%);
+      max-height: min(760px, 90vh);
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      background: var(--card);
+      box-shadow: 0 40px 120px rgba(0,0,0,.48);
+      animation: modalIn .28s ease;
+    }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+    .plans-modal-head {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 22px 24px;
+      border-bottom: 1px solid var(--border);
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+      backdrop-filter: blur(14px);
+    }
+    .plans-modal-head h3 { margin: 0; font-size: 27px; }
+    .plans-modal-close {
+      width: 42px; height: 42px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--soft-card); color: var(--text); font-size: 24px; cursor: pointer;
+    }
+    .plans-modal-body { padding: 0 18px 22px; }
+    body.modal-open { overflow: hidden; }
+
+    @keyframes planShine {
+      0% { transform: translateX(-58%) rotate(8deg); }
+      100% { transform: translateX(58%) rotate(8deg); }
+    }
+    @keyframes diamondSparkle {
+      0%, 100% { opacity: .45; filter: brightness(.9); }
+      45% { opacity: 1; filter: brightness(1.45); }
+      70% { opacity: .62; }
+    }
+    @keyframes diamondIconGlow {
+      0%, 100% { transform: rotate(0deg) scale(1); filter: brightness(1); }
+      50% { transform: rotate(2deg) scale(1.05); filter: brightness(1.22); }
+    }
+    .compare-wrap { margin-top: 36px; background: var(--card); border: 1px solid var(--border); border-radius: 28px; overflow: hidden; box-shadow: var(--shadow); }
+    .compare-head { padding: 24px 24px 14px; }
+    .compare-head h3 { margin: 0 0 6px; font-size: 28px; }
+    .compare-head p { margin: 0; color: var(--muted); }
+    .comparison-scroll { overflow-x: auto; }
+    .comparison-table { width: 100%; min-width: 780px; border-collapse: collapse; }
+    .comparison-table th, .comparison-table td { padding: 15px 18px; border-top: 1px solid var(--border); text-align: center; }
+    .comparison-table th:first-child, .comparison-table td:first-child { text-align: right; font-weight: 700; }
+    .comparison-table thead th { background: rgba(77,124,255,.06); }
+    .yes { color: var(--cyan); font-weight: 900; }
+    .no { color: var(--muted); opacity: .65; }
+    .smart-contest {
+      margin-top: 34px;
+      display: grid;
+      grid-template-columns: .8fr 1.2fr;
+      gap: 28px;
+      padding: 34px;
+      background: linear-gradient(135deg, rgba(7,26,47,.98), rgba(11,37,69,.96));
+      color: #fff;
+      border-radius: 30px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .smart-contest::after { content: "?"; position: absolute; left: 28px; bottom: -70px; font-size: 260px; line-height: 1; color: rgba(255,255,255,.035); font-weight: 900; }
+    .contest-badge { display: inline-flex; width: fit-content; padding: 8px 13px; border-radius: 999px; background: rgba(21,197,216,.14); color: #74eff8; font-weight: 800; }
+    .smart-contest h3 { font-size: clamp(30px, 4vw, 46px); margin: 14px 0 8px; line-height: 1.15; }
+    .smart-contest p { color: rgba(255,255,255,.72); margin: 0; }
+    .contest-steps { display: grid; gap: 12px; position: relative; z-index: 1; }
+    .contest-step { display: grid; grid-template-columns: 44px 1fr; gap: 13px; padding: 14px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.055); border-radius: 18px; }
+    .contest-step strong { display: block; margin-bottom: 2px; }
+    .contest-num { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(135deg, var(--cyan), var(--blue)); font-weight: 900; }
+    .integrity-note { margin-top: 18px; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,.12); color: rgba(255,255,255,.7); font-size: 13px; }
+
+    .video-section { background: var(--navy); color: white; position: relative; overflow: hidden; }
+    .video-section::before { content: ""; position: absolute; width: 520px; height: 520px; border-radius: 50%; background: rgba(21,197,216,.11); filter: blur(20px); left: -200px; bottom: -240px; }
+    .video-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 50px; align-items: center; position: relative; z-index: 2; }
+    .video-copy p { color: rgba(255,255,255,.72); }
+    .video-features { display: grid; gap: 12px; margin-top: 24px; }
+    .feature { display: flex; align-items: center; gap: 11px; color: rgba(255,255,255,.9); }
+    .check { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; background: rgba(21,197,216,.18); color: var(--cyan); }
+    .video-wrap { background: #000; border-radius: 26px; overflow: hidden; box-shadow: 0 30px 70px rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.14); }
+    video { width: 100%; aspect-ratio: 16/9; background: #000; }
+    .video-note { padding: 14px 18px; color: rgba(255,255,255,.65); font-size: 12px; background: rgba(255,255,255,.05); }
+
+    .split { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+    .panel { min-height: 330px; padding: 34px; border-radius: 30px; border: 1px solid var(--border); background: var(--card); overflow: hidden; position: relative; }
+    .panel.dark { background: linear-gradient(145deg, var(--navy), var(--navy-2)); color: white; }
+    .panel p { color: var(--muted); }
+    .panel.dark p { color: rgba(255,255,255,.67); }
+    .panel h3 { font-size: 30px; margin: 8px 0 12px; }
+    .mini-list { display: grid; gap: 14px; margin-top: 24px; }
+    .mini-item { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--card) 82%, var(--surface)); }
+    .dark .mini-item { background: rgba(255,255,255,.08); }
+    .mini-icon { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--cyan-soft); color: var(--blue); font-weight: 900; }
+
+    .trainers { background: var(--card); }
+    .trainer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+    .trainer { overflow:hidden; padding: 0 0 20px; border-radius: 24px; border: 1px solid var(--border); text-align: center; background: var(--card); box-shadow: 0 18px 48px rgba(7,26,47,.09); transition: transform .25s ease, box-shadow .25s ease; }
+    .trainer:hover { transform: translateY(-6px); box-shadow: 0 26px 64px rgba(7,26,47,.14); }
+    .trainer img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: center 24%; display:block; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+    .trainer:nth-child(2) img { object-position: center 20%; }
+    .trainer:nth-child(3) img { object-position: center 22%; }
+    .trainer-avatar-fallback { width: 100%; aspect-ratio: 1; border-radius: 18px; margin-bottom: 16px; display: grid; place-items: center; font-size: 40px; font-weight: 900; color: white; background: linear-gradient(135deg, var(--cyan), var(--blue)); }
+    .trainer h4 { margin: 0; padding: 0 16px; font-size: 19px; color: var(--text); }
+    .trainer p { color: var(--muted); margin: 7px 0 0; padding: 0 18px; font-size: 13px; line-height: 1.75; }
+    .trainer .trainer-courses { margin-top: 8px; font-size: 12px; color: var(--blue); font-weight: 700; }
+
+    .cta {
+      margin: 20px auto 90px;
+      background: linear-gradient(135deg, var(--navy), #113d68);
+      color: white;
+      padding: 46px;
+      border-radius: 34px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      box-shadow: var(--shadow);
+    }
+    .cta h2 { margin: 0 0 8px; font-size: clamp(28px, 4vw, 44px); }
+    .cta p { margin: 0; color: rgba(255,255,255,.7); }
+
+    footer { background: #04111f; color: white; padding: 60px 0 25px; }
+    .footer-grid { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 34px; }
+    footer h5 { font-size: 15px; margin: 0 0 16px; }
+    footer a, footer p { color: rgba(255,255,255,.62); font-size: 13px; }
+    footer a { display: block; margin: 9px 0; }
+    .copyright { border-top: 1px solid rgba(255,255,255,.09); margin-top: 34px; padding-top: 20px; color: rgba(255,255,255,.45); font-size: 12px; text-align: center; }
+
+    .floating-login {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      border: 0;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      color: white;
+      font-size: 22px;
+      box-shadow: 0 18px 38px rgba(77,124,255,.32);
+      cursor: pointer;
+      z-index: 15;
+    }
+
+    @media (max-width: 1000px) {
+      .nav-links { display: none; }
+      .menu-btn { display: block; }
+      .hero-grid, .video-grid { grid-template-columns: 1fr; }
+      .hero { padding-top: 48px; }
+      .visual { min-height: 460px; }
+      .course-grid { grid-template-columns: repeat(2, 1fr); }
+      .trainer-grid { grid-template-columns: repeat(2, 1fr); }
+      .footer-grid { grid-template-columns: repeat(2, 1fr); }
+      .plans-grid { grid-template-columns: 1fr; }
+      .plan-card.featured { transform: none; }
+      .smart-contest { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 650px) {
+      .container { width: min(100% - 22px, var(--max)); }
+      .topbar { font-size: 11px; }
+      .brand-text small { display: none; }
+      .brand-text strong { font-size: 21px; }
+      .nav-actions .btn-outline { display: none; }
+      .nav { min-height: 68px; }
+      .hero { min-height: auto; padding: 48px 0 72px; }
+      h1 { letter-spacing: -1px; }
+      .hero-actions .btn { width: 100%; }
+      .hero-stats { grid-template-columns: 1fr; }
+      .visual { min-height: 360px; }
+      .orbit-track, .satellite-path { width: 330px; height: 178px; }
+      .orbit-planet { width: 205px; height: 205px; }
+      .hero-brand-mark { width: 135px; height: 135px; }
+      .hero-brand-mark::before, .hero-brand-mark::after { border-width: 5px; }
+      .hero-brand-core { width: 34px; height: 34px; }
+      .small-orbit { width: 255px; height: 255px; }
+      .planet-glow { width: 285px; height: 285px; }
+      section { padding: 65px 0; }
+      .section-head { display: block; }
+      .section-head p { margin-top: 12px; }
+      .course-grid, .trainer-grid, .split, .footer-grid { grid-template-columns: 1fr; }
+      .plan-card { padding: 23px; }
+      .smart-contest { padding: 24px; }
+      .course-cover { height: 190px; }
+      .video-grid { gap: 28px; }
+      .panel { padding: 25px; }
+      .cta { margin-bottom: 65px; padding: 30px 24px; display: block; text-align: center; }
+      .cta .btn { margin-top: 20px; width: 100%; }
+      .floating-login { left: 12px; bottom: 12px; width: 52px; height: 52px; }
+    }
+
+
+    /* Orbit v1.8 — reference-inspired opening screen */
+    .orbit-cover {
+      min-height: max(760px, calc(100svh - 105px));
+      padding: 56px 20px 48px;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 50% 13%, rgba(21,197,216,.11), transparent 24%),
+        radial-gradient(circle at 50% 70%, rgba(77,124,255,.10), transparent 38%),
+        linear-gradient(180deg, #05091a 0%, #030713 56%, #02050d 100%);
+      color: #fff;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .orbit-cover::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, transparent 0 49.8%, rgba(255,255,255,.022) 50%, transparent 50.2%),
+        radial-gradient(circle at 50% 100%, rgba(21,197,216,.07), transparent 44%);
+      z-index: -1;
+    }
+    .orbit-cover-inner {
+      width: min(900px, 100%);
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .cover-logo {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 34px;
+    }
+    .cover-logo-glow {
+      position: absolute;
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(21,197,216,.30), rgba(77,124,255,.10) 48%, transparent 72%);
+      filter: blur(11px);
+    }
+    .cover-core {
+      position: relative;
+      z-index: 5;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, #7be9f2 0%, #20c8dc 43%, #457cff 100%);
+      border: 2px solid rgba(255,255,255,.48);
+      box-shadow:
+        inset -15px -18px 28px rgba(4,17,52,.36),
+        inset 10px 9px 22px rgba(255,255,255,.26),
+        0 15px 34px rgba(21,197,216,.23);
+    }
+    .cover-core span {
+      color: #031025;
+      font-family: Arial, sans-serif;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: .4px;
+    }
+    .cover-ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      border-radius: 50%;
+      border: 1.6px solid rgba(21,197,216,.60);
+      transform-origin: center;
+      z-index: 3;
+      box-shadow: 0 0 15px rgba(21,197,216,.08);
+    }
+    .ring-one { width: 190px; height: 106px; transform: translate(-50%,-50%) rotate(9deg); border-color: rgba(21,197,216,.56); }
+    .ring-two { width: 174px; height: 112px; transform: translate(-50%,-50%) rotate(63deg); border-color: rgba(77,124,255,.56); }
+    .ring-three { width: 176px; height: 112px; transform: translate(-50%,-50%) rotate(-53deg); border-color: rgba(60,222,187,.58); }
+    .ring-dot {
+      position: absolute;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      box-shadow: 0 0 14px currentColor;
+    }
+    .dot-one { top: 13px; right: 25px; background: #21c7db; color: #21c7db; }
+    .dot-two { bottom: 15px; left: 27px; background: #537dff; color: #537dff; }
+    .dot-three { top: 20px; left: 23px; background: #43dfbb; color: #43dfbb; }
+    .cover-kicker {
+      width: min(560px, 100%);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 18px;
+      color: #55dff0;
+      font-size: 14px;
+      margin-bottom: 22px;
+    }
+    .cover-kicker span { height: 1px; background: linear-gradient(90deg, transparent, rgba(21,197,216,.9)); }
+    .cover-kicker span:last-child { background: linear-gradient(90deg, rgba(77,124,255,.9), transparent); }
+    .cover-title {
+      margin: 0;
+      color: transparent;
+      background: linear-gradient(180deg, #f0fdff 0%, #9debf3 32%, #29c9df 67%, #507cff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(92px, 15vw, 184px);
+      font-weight: 800;
+      line-height: .9;
+      letter-spacing: -7px;
+      filter: drop-shadow(0 13px 26px rgba(21,197,216,.12));
+    }
+    .cover-title-reflection {
+      width: 130px;
+      height: 8px;
+      margin: 24px 0 42px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(21,197,216,.50), rgba(77,124,255,.14) 43%, transparent 72%);
+      filter: blur(3px);
+    }
+    .cover-message { max-width: 850px; }
+    .cover-message p {
+      margin: 0 0 10px;
+      color: #d4e4f2;
+      font-size: clamp(20px, 2.8vw, 31px);
+      line-height: 1.5;
+    }
+    .cover-message strong {
+      display: block;
+      color: transparent;
+      background: linear-gradient(90deg, #8cebf4, #2dcce0 45%, #6689ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      font-size: clamp(24px, 3.4vw, 39px);
+      line-height: 1.45;
+    }
+    .cover-actions {
+      width: min(620px, 100%);
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 18px;
+      margin-top: 45px;
+    }
+    .cover-btn {
+      min-height: 66px;
+      border-radius: 8px;
+      padding: 15px 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid transparent;
+      font-size: 18px;
+      font-weight: 900;
+      transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
+    }
+    .cover-btn:hover { transform: translateY(-3px); }
+    .cover-btn-primary {
+      color: #031025;
+      background: linear-gradient(135deg, #31cfe1, #4c7fff);
+      box-shadow: 0 13px 32px rgba(77,124,255,.27);
+    }
+    .cover-btn-outline {
+      color: #d9faff;
+      border-color: rgba(21,197,216,.50);
+      background: rgba(5,14,32,.54);
+      box-shadow: inset 0 0 0 1px rgba(77,124,255,.10);
+    }
+    .cover-btn-outline:hover { background: rgba(21,197,216,.09); }
+
+    @media (max-width: 650px) {
+      .topbar, header { display: none; }
+      .orbit-cover {
+        min-height: 100svh;
+        padding: 30px 16px 36px;
+      }
+      .cover-logo { width: 176px; height: 176px; margin-bottom: 24px; }
+      .cover-core { width: 78px; height: 78px; }
+      .cover-core span { font-size: 14px; }
+      .ring-one { width: 158px; height: 88px; }
+      .ring-two, .ring-three { width: 148px; height: 94px; }
+      .ring-dot { width: 10px; height: 10px; }
+      .cover-kicker { gap: 13px; margin-bottom: 25px; font-size: 13px; }
+      .cover-title { font-size: clamp(86px, 28vw, 126px); letter-spacing: -5px; }
+      .cover-title-reflection { margin: 20px 0 40px; }
+      .cover-message p { font-size: clamp(18px, 5.3vw, 23px); }
+      .cover-message strong { font-size: clamp(22px, 6vw, 28px); }
+      .cover-actions { grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 42px; }
+      .cover-btn { min-height: 62px; padding: 12px 11px; font-size: 15px; }
+      .floating-login { display: none; }
+    }
+    @media (max-width: 390px) {
+      .cover-actions { grid-template-columns: 1fr; }
+      .cover-title { font-size: 82px; }
+    }
+
+  
+html[data-theme="light"] .video-section{
+    background:#f7fbfd !important;
+}
+html[data-theme="light"] .video-section h2,
+html[data-theme="light"] .video-section p,
+html[data-theme="light"] .video-section .feature{
+    color:#10233f !important;
+}
+
+</style>
+
+<style id="ORBIT_LIGHT_SECTIONS_FIX">
+html[data-theme="light"] .hero,
+html[data-theme="light"] .preview-section,
+html[data-theme="light"] .course-preview,
+html[data-theme="light"] .trial-section,
+html[data-theme="light"] footer {
+  background: #f5f9fc !important;
+  color: #10233f !important;
+}
+
+html[data-theme="light"] .hero h1,
+html[data-theme="light"] .hero h2,
+html[data-theme="light"] .hero h3,
+html[data-theme="light"] .hero p,
+html[data-theme="light"] .preview-section h1,
+html[data-theme="light"] .preview-section h2,
+html[data-theme="light"] .preview-section h3,
+html[data-theme="light"] .preview-section p,
+html[data-theme="light"] .course-preview h1,
+html[data-theme="light"] .course-preview h2,
+html[data-theme="light"] .course-preview h3,
+html[data-theme="light"] .course-preview p,
+html[data-theme="light"] .trial-section h1,
+html[data-theme="light"] .trial-section h2,
+html[data-theme="light"] .trial-section h3,
+html[data-theme="light"] .trial-section p,
+html[data-theme="light"] footer h1,
+html[data-theme="light"] footer h2,
+html[data-theme="light"] footer h3,
+html[data-theme="light"] footer p,
+html[data-theme="light"] footer a,
+html[data-theme="light"] footer li {
+  color: #10233f !important;
+}
+
+html[data-theme="light"] footer {
+  border-top-color: rgba(16, 35, 63, 0.12) !important;
+}
+
+html[data-theme="dark"] .hero,
+html[data-theme="dark"] .preview-section,
+html[data-theme="dark"] .course-preview,
+html[data-theme="dark"] .trial-section,
+html[data-theme="dark"] footer {
+  background: #071421 !important;
+  color: #edf6ff !important;
+}
+</style>
+
+
+<style id="ORBIT_LIGHT_ABOUT_CONTEST_FIX">
+html[data-theme="light"] #about,
+html[data-theme="light"] .smart-contest {
+  background: #f5f9fc !important;
+  color: #10233f !important;
+}
+
+html[data-theme="light"] #about h1,
+html[data-theme="light"] #about h2,
+html[data-theme="light"] #about h3,
+html[data-theme="light"] #about p,
+html[data-theme="light"] #about strong,
+html[data-theme="light"] #about small,
+html[data-theme="light"] .smart-contest h1,
+html[data-theme="light"] .smart-contest h2,
+html[data-theme="light"] .smart-contest h3,
+html[data-theme="light"] .smart-contest p,
+html[data-theme="light"] .smart-contest strong,
+html[data-theme="light"] .smart-contest span {
+  color: #10233f !important;
+}
+
+html[data-theme="light"] #about .mini-item,
+html[data-theme="light"] .smart-contest .contest-step {
+  background: #ffffff !important;
+  color: #10233f !important;
+  border-color: rgba(16,35,63,.12) !important;
+}
+
+html[data-theme="dark"] #about,
+html[data-theme="dark"] .smart-contest {
+  background: #071421 !important;
+  color: #edf6ff !important;
+}
+</style>
+
+
+<style id="ORBIT_LIGHT_JOURNAL_FIX">
+html[data-theme="light"] #journal .panel.dark {
+  background: #ffffff !important;
+  color: #10233f !important;
+  border-color: rgba(16,35,63,.12) !important;
+}
+
+html[data-theme="light"] #journal .panel.dark h1,
+html[data-theme="light"] #journal .panel.dark h2,
+html[data-theme="light"] #journal .panel.dark h3,
+html[data-theme="light"] #journal .panel.dark p,
+html[data-theme="light"] #journal .panel.dark strong,
+html[data-theme="light"] #journal .panel.dark small {
+  color: #10233f !important;
+}
+
+html[data-theme="light"] #journal .panel.dark .mini-item {
+  background: #f1f5f9 !important;
+  color: #10233f !important;
+  border-color: rgba(16,35,63,.12) !important;
+}
+
+html[data-theme="dark"] #journal .panel.dark {
+  background: #071421 !important;
+  color: #edf6ff !important;
+}
+</style>
+
+
+<style id="ORBIT_LIGHT_CTA_FIX">
+html[data-theme="light"] .cta {
+  background: #f5f9fc !important;
+  color: #10233f !important;
+  border-color: rgba(16,35,63,.12) !important;
+}
+
+html[data-theme="light"] .cta h1,
+html[data-theme="light"] .cta h2,
+html[data-theme="light"] .cta h3,
+html[data-theme="light"] .cta p {
+  color: #10233f !important;
+}
+
+html[data-theme="dark"] .cta {
+  background: #071421 !important;
+  color: #edf6ff !important;
+}
+</style>
+
+
+<style id="anas-message-color-fix">
+/* إصلاح لون ردود أنس داخل الفقاعات البيضاء */
+.assistant-message,
+.bot-message,
+.anas-message,
+.message.assistant,
+.message.bot,
+.chat-message.assistant,
+.chat-message.bot,
+[data-role="assistant"],
+[data-sender="anas"],
+[data-sender="assistant"] {
+    color: #111827 !important;
+}
+
+.assistant-message *,
+.bot-message *,
+.anas-message *,
+.message.assistant *,
+.message.bot *,
+.chat-message.assistant *,
+.chat-message.bot *,
+[data-role="assistant"] *,
+[data-sender="anas"] *,
+[data-sender="assistant"] * {
+    color: #111827 !important;
+}
+</style>
+
+  <link rel="stylesheet" href="/assets/orbit-brand-v616.css?v=6.1.6">
+
+<style>
+@media (max-width: 800px){
+  .orbit-journal-feature{
+    grid-template-columns:1fr !important;
+  }
+}
+</style>
+
+
+
+
+
+
+
+
+
+
+<!-- ORBIT_MOBILE_ROOT_FIX_V7 -->
+<!-- /ORBIT_MOBILE_ROOT_FIX_V7 -->
+<!-- ORBIT_GLOBAL_MOBILE_V13 -->
+<!-- /ORBIT_GLOBAL_MOBILE_V13 -->
+<!-- ORBIT_UNIFIED_RESPONSIVE_V14: mobile uses desktop page -->
+
+
+<style id="orbit-mobile-visibility-safety">
+/* ORBIT MOBILE VISIBILITY SAFETY */
+@media (max-width:1000px){
+
+  #courses,
+  #courses .container,
+  #dynamicCourseGrid{
+    visibility:visible !important;
+    opacity:1 !important;
+    max-height:none !important;
+  }
+
+  #dynamicCourseGrid{
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:22px !important;
+  }
+
+  #dynamicCourseGrid .course-card{
+    display:block !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    position:relative !important;
+    height:auto !important;
+    max-height:none !important;
+    transform:none !important;
+    filter:none !important;
+    clip:auto !important;
+    clip-path:none !important;
+  }
+
+  #dynamicCourseGrid .course-cover,
+  #dynamicCourseGrid .course-body,
+  #dynamicCourseGrid .course-footer,
+  #dynamicCourseGrid h3,
+  #dynamicCourseGrid p,
+  #dynamicCourseGrid .price,
+  #dynamicCourseGrid .badge{
+    visibility:visible !important;
+    opacity:1 !important;
+  }
+
+  #dynamicCourseGrid .course-cover img{
+    display:block !important;
+    visibility:visible !important;
+    opacity:1 !important;
+  }
+}
+
+@media (max-width:650px){
+  #dynamicCourseGrid{
+    grid-template-columns:1fr !important;
+  }
+
+  #dynamicCourseGrid .course-cover{
+    height:190px !important;
+  }
+}
+</style>
+
+
+<style>
+.nav-actions .btn,
+.nav-actions a,
+.nav-actions button {
+  white-space: nowrap !important;
+}
+</style>
+
+<style id="ORBIT_LOGO_ANIMATION_V1">
+
+/* Only the Orbit hero logo moves.
+   No size, position, layout, color, or site behavior is changed. */
+
+.cover-logo .ring-one{
+  animation: orbitRingOne 8s linear infinite;
+}
+
+.cover-logo .ring-two{
+  animation: orbitRingTwo 11s linear infinite reverse;
+}
+
+.cover-logo .ring-three{
+  animation: orbitRingThree 14s linear infinite;
+}
+
+.cover-logo .cover-logo-glow{
+  animation: orbitLogoGlow 3.4s ease-in-out infinite;
+}
+
+@keyframes orbitRingOne{
+  from{
+    transform:translate(-50%,-50%) rotate(9deg);
+  }
+  to{
+    transform:translate(-50%,-50%) rotate(369deg);
+  }
+}
+
+@keyframes orbitRingTwo{
+  from{
+    transform:translate(-50%,-50%) rotate(63deg);
+  }
+  to{
+    transform:translate(-50%,-50%) rotate(423deg);
+  }
+}
+
+@keyframes orbitRingThree{
+  from{
+    transform:translate(-50%,-50%) rotate(-53deg);
+  }
+  to{
+    transform:translate(-50%,-50%) rotate(307deg);
+  }
+}
+
+@keyframes orbitLogoGlow{
+  0%,100%{
+    opacity:.72;
+    transform:scale(1);
+  }
+  50%{
+    opacity:1;
+    transform:scale(1.08);
+  }
+}
+
+/* Keep the center ball and Orbit text completely stationary */
+.cover-logo .cover-core{
+  animation:none!important;
+  transform:none!important;
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce){
+  .cover-logo .ring-one,
+  .cover-logo .ring-two,
+  .cover-logo .ring-three,
+  .cover-logo .cover-logo-glow{
+    animation:none!important;
+  }
+}
+
+</style>
+
+
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1
+<script id="ORBIT_HOME_I18N_LOOP_GUARD_V1">
+window.__ORBIT_DISABLE_I18N_OBSERVER = true;
+</script>
+-->
+
+
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1
+
+-->
+
+
+<style id="orbit-home-header-separation-v2">
+/* ORBIT_HOME_HEADER_SEPARATION_V2 */
+
+/* Every header action is an independent control */
+.nav-actions{
+  display:flex !important;
+  align-items:center !important;
+  gap:12px !important;
+  flex-wrap:nowrap !important;
+}
+
+/* Language selector: compact, separate circle */
+#orbit-language-toggle{
+  position:static !important;
+  inset:auto !important;
+
+  width:58px !important;
+  min-width:58px !important;
+  height:52px !important;
+
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+
+  padding:0 !important;
+  margin:0 !important;
+
+  border-radius:18px !important;
+
+  font-size:17px !important;
+  font-weight:900 !important;
+  line-height:1 !important;
+
+  flex:0 0 58px !important;
+}
+
+/* Menu / back / login / register / theme:
+   never overlap the language selector */
+.nav-actions > a,
+.nav-actions > button,
+.nav-actions .menu-btn,
+.nav-actions .theme-btn,
+.nav-actions .btn{
+  position:relative !important;
+  margin:0 !important;
+  flex-shrink:0 !important;
+}
+
+/* Do not let global CSS fuse neighboring buttons */
+.nav-actions > * + *{
+  margin-inline-start:0 !important;
+}
+
+/* Back control, when present */
+.nav-actions [data-back],
+.nav-actions .back-btn,
+.nav-actions .back,
+.nav-actions [aria-label*="عودة"],
+.nav-actions [aria-label*="Back"]{
+  display:inline-flex !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  position:relative !important;
+  z-index:2 !important;
+}
+
+@media(max-width:760px){
+
+  .nav-actions{
+    gap:9px !important;
+  }
+
+  #orbit-language-toggle{
+    width:52px !important;
+    min-width:52px !important;
+    height:48px !important;
+    flex-basis:52px !important;
+    border-radius:16px !important;
+  }
+}
+
+@media(max-width:520px){
+
+  .nav-actions{
+    gap:7px !important;
+  }
+
+  #orbit-language-toggle{
+    width:48px !important;
+    min-width:48px !important;
+    height:46px !important;
+    flex-basis:48px !important;
+    font-size:16px !important;
+  }
+}
+</style>
+
+
+<!-- ORBIT_PWA_V1 -->
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" sizes="192x192" href="/assets/pwa/orbit-192.png">
+
+<meta name="application-name" content="Orbit Scientific">
+<meta name="mobile-web-app-capable" content="yes">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Orbit">
+
+<meta name="theme-color" content="#071a2f">
+
+
+<style id="orbit-global-type-v3">
+/* ORBIT WEBSITE TYPOGRAPHY SCALE V3 */
+html {
+  font-size: 17px;
+}
+
+body {
+  font-size: 17px;
+  line-height: 1.65;
+}
+</style>
+
+
+
+
+
+<style id="orbit-one-menu-style">
+/* ORBIT_ONE_MENU_V2 */
+
+.nav{
+  position:relative !important;
+  overflow:visible !important;
+}
+
+/* Hide all individual nav links by default */
+#orbitMainNav{
+  display:none !important;
+  position:absolute !important;
+  top:calc(100% + 10px) !important;
+
+  width:min(300px, calc(100vw - 24px)) !important;
+  padding:12px !important;
+
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:4px !important;
+
+  border:1px solid rgba(100,190,255,.22) !important;
+  border-radius:18px !important;
+
+  background:rgba(5,18,35,.98) !important;
+  box-shadow:0 22px 55px rgba(0,0,0,.38) !important;
+
+  z-index:99999 !important;
+}
+
+/* Arabic */
+html[dir="rtl"] #orbitMainNav{
+  right:12px !important;
+  left:auto !important;
+}
+
+/* English */
+html[dir="ltr"] #orbitMainNav{
+  left:12px !important;
+  right:auto !important;
+}
+
+#orbitMainNav.orbit-menu-open{
+  display:flex !important;
+}
+
+#orbitMainNav a{
+  display:block !important;
+  width:100% !important;
+
+  padding:12px 14px !important;
+  margin:0 !important;
+
+  border-radius:11px !important;
+
+  color:#fff !important;
+  text-decoration:none !important;
+  text-align:start !important;
+
+  font-size:14px !important;
+  font-weight:700 !important;
+}
+
+#orbitMainNav a:hover{
+  background:rgba(255,255,255,.08) !important;
+}
+
+/* One visible menu button on desktop + mobile */
+#orbitMainMenuBtn{
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+
+  width:auto !important;
+  min-width:88px !important;
+  height:44px !important;
+
+  padding:0 18px !important;
+
+  border:1px solid var(--border) !important;
+  border-radius:14px !important;
+
+  background:var(--card) !important;
+  color:var(--text) !important;
+
+  font-size:14px !important;
+  font-weight:900 !important;
+
+  cursor:pointer !important;
+  white-space:nowrap !important;
+}
+
+#orbitMainMenuBtn[aria-expanded="true"]{
+  border-color:var(--cyan) !important;
+  box-shadow:0 0 0 3px rgba(21,197,216,.10) !important;
+}
+
+/* Override old mobile rules */
+@media(max-width:1000px){
+  #orbitMainNav{
+    display:none !important;
+  }
+
+  #orbitMainNav.orbit-menu-open{
+    display:flex !important;
+  }
+
+  #orbitMainMenuBtn{
+    display:inline-flex !important;
+  }
+}
+</style>
+
+<style id="orbit-mobile-fix-v1">@media (max-width:820px){#anas-fab{bottom:20px!important;transform:scale(.85);transform-origin:bottom left}#floatingLoginBtn{display:none!important}}</style>
+</head>
+<body>
+  <div class="topbar"></div>
+
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#home" aria-label="Orbit home">
+        <span class="brand-mark"><span class="brand-core"></span></span>
+        <span class="brand-text"><strong>ORBIT</strong><small>Medical Learning Platform</small></span>
+      </a>
+
+      <nav class="nav-links" id="orbitMainNav">
+        <a href="#home">الرئيسية</a>
+        <a href="#courses">الكورسات</a><a href="#services">خدماتنا</a><a href="#plans">الباقات</a>
+        <a href="#trainers">المدربون</a>
+        <a href="#journal">المجلة العلمية</a>
+        <a href="#orbit-publish-entry">Orbit Publish</a>
+        <a href="#about">عن Orbit</a>
+      </nav>
+
+      
+
+      <div class="nav-actions" id="authNavActions">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="تفعيل الوضع الداكن" title="الوضع الداكن">
+          <span class="moon">☾</span><span class="sun">☀</span>
+        </button>
+        <a class="btn btn-outline" href="login.html">تسجيل الدخول</a>
+        <a class="btn btn-primary" href="login.html#register">إنشاء حساب</a>
+        
+<button
+  class="menu-btn orbit-main-menu-btn"
+  id="orbitMainMenuBtn"
+  type="button"
+  aria-label="القائمة"
+  aria-expanded="false"
+  aria-controls="orbitMainNav">القائمة</button>
+
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+
+
+    <section class="hero orbit-cover" id="home">
+      <div class="orbit-cover-inner">
+        <div class="cover-logo" aria-label="Orbit logo">
+          <div class="cover-logo-glow"></div>
+          <div class="cover-ring ring-one"><span class="ring-dot dot-one"></span></div>
+          <div class="cover-ring ring-two"><span class="ring-dot dot-two"></span></div>
+          <div class="cover-ring ring-three"><span class="ring-dot dot-three"></span></div>
+          <div class="cover-core"><span>Orbit</span></div>
+        </div>
+
+        <div class="cover-kicker"><span></span><b>منصة علمية طبية متخصصة</b><span></span></div>
+
+        <h1 class="cover-title"><span class="title-ar">Orbit</span><span class="title-en" hidden>Orbit</span></h1>
+        <div class="cover-title-reflection" aria-hidden="true"></div>
+
+        <div class="cover-message">
+          <p>حيث يلتقي العلم في الطب والتكنولوجيا الحديثة</p>
+          <strong>من كرسي الجامعة إلى مدار الحياة العملية</strong>
+        </div>
+
+        <div class="cover-actions">
+          <a class="cover-btn cover-btn-primary" href="#courses">استعرض كورساتنا</a>
+          <a class="cover-btn cover-btn-outline" href="login.html#register">إنشاء حساب مجاني</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="courses">
+      <div class="container">
+        <div class="section-head">
+          <div><span class="eyebrow">الكورسات المتاحة</span><h2>ابدأ رحلتك التعليمية</h2></div>
+          <p>استثمر في نفسك الآن ولمرة واحدة، وتمتع بكورسات وخدمات لا محدودة تتوسع مع طموحك.. ابدأ اليوم!</p>
+        </div>
+
+        <div class="course-grid" id="dynamicCourseGrid">
+<article class="course-card" data-orbit-v17-course="1"><div class="course-cover"><img src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="برنامج معالجة الأنسجة المرضية" loading="lazy"><span class="badge">د. حذيفة الصالح</span></div><div class="course-body"><div class="course-meta"><span>علم الأمراض النسيجي</span></div><h3>برنامج معالجة الأنسجة المرضية</h3><p>برنامج متكامل يجمع الجانب النظري والتطبيق العملي لمعالجة الأنسجة المرضية، من اختيار العينة وتثبيتها إلى التقطيع والصبغ بـ H&amp;E والكيمياء المناعية وقراءة الشرائح.</p><div class="course-footer"><span class="price">$300.00</span><a class="btn btn-primary" href="course.html?slug=histopathology-theoretical">عرض الكورس</a></div></div></article>
+<article class="course-card" data-orbit-v17-course="1"><div class="course-cover"><img src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="البرنامج المتكامل في المعلوماتية الحيوية" loading="lazy"><span class="badge">أ.م.د. علي هادي النعماني</span></div><div class="course-body"><div class="course-meta"><span>المعلوماتية الحيوية</span></div><h3>البرنامج المتكامل في المعلوماتية الحيوية</h3><p>باقة واحدة تجمع المستوى التأسيسي والمتقدم، من قواعد البيانات وتحليل التسلسلات إلى الطفرات والتعبير الجيني والمسارات الحيوية والتطبيقات الطبية.</p><div class="course-footer"><span class="price">$150.00</span><a class="btn btn-primary" href="course.html?slug=bioinformatics-beginner">عرض الكورس</a></div></div></article>
+<article class="course-card" data-orbit-v17-course="1"><div class="course-cover"><img src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="برنامج التسويق الرقمي للمشاريع الطبية والعلمية باستخدام الذكاء الاصطناعي" loading="lazy"><span class="badge">الأستاذ حسين الخفاجي</span></div><div class="course-body"><div class="course-meta"><span>التسويق الطبي والعلمي والذكاء الاصطناعي</span></div><h3>برنامج التسويق الرقمي للمشاريع الطبية والعلمية باستخدام الذكاء الاصطناعي</h3><p>لا تطلق مشروعك الطبي أو العلمي قبل أن تمتلك خطة واضحة للوصول إلى عملائك. برنامج عملي بإشراف أساتذة مختصين يرافقك في تأسيس المشروع وبناء هويته وخطته التسويقية وإطلاقه، وتستمر المتابعة حتى يبدأ المشروع فعليًا بجذب عملائه الأوائل.</p><div class="course-footer"><span class="price">$50.00</span><a class="btn btn-primary" href="course.html?slug=ai-digital-marketing-startups">عرض الكورس</a></div></div></article>
+</div>
+      </div>
+    </section>
+
+
+    <section class="services-section" id="services">
+      <div class="container">
+        <div class="section-head">
+          <div><span class="eyebrow">خدمات Orbit</span><h2>خدماتنا العلمية والمهنية</h2></div>
+          <p>نرافق الطلبة والباحثين من مرحلة التعلم والتدريب إلى تنفيذ المشاريع العلمية والنشر الأكاديمي والدخول إلى سوق العمل.</p>
+        </div>
+
+        <div class="services-grid">
+          <article class="service-card">
+            <span class="service-number">01</span>
+            <div class="service-icon" aria-hidden="true">🎓</div>
+            <h3>التدريب والتعليم والتطوير</h3>
+            <p>تقديم برامج تدريبية وتعليمية وتطويرية متخصصة تجمع بين الجانب النظري والتطبيق العملي، وتلبي احتياجات الطلبة والباحثين والمهنيين.</p>
+          </article>
+
+          <article class="service-card">
+            <span class="service-number">02</span>
+            <div class="service-icon" aria-hidden="true">🔬</div>
+            <h3>توفير المواد والأدوات البحثية</h3>
+            <p>توفير المواد المختبرية والأدوات والمستلزمات البحثية اللازمة للباحثين، بما يساعدهم على إنجاز مشاريعهم العلمية بكفاءة وتنظيم.</p>
+          </article>
+
+          <article class="service-card">
+            <span class="service-number">03</span>
+            <div class="service-icon" aria-hidden="true">💬</div>
+            <h3>الاستشارات المجانية للباحثين</h3>
+            <p>مساعدة الباحثين وتقديم استشارات أولية مجانية في تخطيط البحث، واختيار المنهجية، وتنظيم خطوات العمل، وتحديد الاحتياجات العلمية.</p>
+          </article>
+
+          <article class="service-card">
+            <span class="service-number">04</span>
+            <div class="service-icon" aria-hidden="true">💼</div>
+            <h3>خدمات التوظيف للخريجين</h3>
+            <p>توفير فرص وظيفية ذات صلة لخريجي برامج Orbit في الصيدليات والمختبرات والمؤسسات الطبية والبحثية وبعض جهات القطاع الخاص.</p>
+          </article>
+
+          <article class="service-card">
+            <span class="service-number">05</span>
+            <div class="service-icon" aria-hidden="true">📚</div>
+            <h3>نشر البحوث العلمية</h3>
+            <p>تقديم خدمات دعم نشر البحوث لأغراض الدرجات العلمية والترقيات الأكاديمية، مع المساعدة في اختيار المجلة المناسبة وتجهيز متطلبات التقديم.</p>
+          </article>
+        
+            <!-- ORBIT RESEARCH SERVICE CARD v1.0 -->
+            <article class="service-card" id="orbit-research-services-card">
+              <span class="service-number">06</span>
+              <div class="service-icon" aria-hidden="true">🧪</div>
+              <h3><a href="#orbit-research-experts-entry" style="color:inherit;text-decoration:none">الخدمات البحثية</a></h3>
+              <p>الوصول إلى سوق الخبراء والخدمات البحثية المعتمدة داخل Orbit للاستفادة من خدمات بحثية متخصصة وآمنة.</p>
+            </article>
+
+            <article class="service-card" id="orbit-publish-service-card">
+              <span class="service-number">07</span>
+              <div class="service-icon" aria-hidden="true">📑</div>
+              <h3><a href="/publish" style="color:inherit;text-decoration:none">Orbit Publish</a></h3>
+              <p>ابحث وقارن بين المجلات العلمية، وتحقق من بيانات Scopus وSCImago وDOAJ وCrossref، واحفظ المجلات المناسبة لبحثك من مكان واحد.</p>
+            </article>
+</div>
+      </div>
+    </section>
+
+
+    <!-- =====================================================
+         ORBIT PUBLISH — FULL HOMEPAGE INTERFACE
+         ===================================================== -->
+    <style id="orbit-publish-home-interface-style">
+
+      #orbit-publish-entry{
+        position:relative;
+        padding:100px 0;
+        overflow:hidden;
+      }
+
+      #orbit-publish-entry::before{
+        content:"";
+        position:absolute;
+        width:520px;
+        height:520px;
+        border-radius:50%;
+        top:-220px;
+        right:-180px;
+        background:radial-gradient(
+          circle,
+          rgba(21,197,216,.18),
+          rgba(77,124,255,.08) 45%,
+          transparent 72%
+        );
+        pointer-events:none;
+      }
+
+      .orbit-publish-home{
+        position:relative;
+        overflow:hidden;
+        border:1px solid var(--border);
+        border-radius:36px;
+        background:
+          radial-gradient(circle at 85% 10%,rgba(21,197,216,.13),transparent 32%),
+          radial-gradient(circle at 10% 90%,rgba(77,124,255,.12),transparent 35%),
+          var(--card);
+        box-shadow:0 30px 80px rgba(7,26,47,.12);
+        padding:54px;
+      }
+
+      .orbit-publish-home-grid{
+        display:grid;
+        grid-template-columns:minmax(0,1.05fr) minmax(360px,.95fr);
+        gap:52px;
+        align-items:center;
+      }
+
+      .orbit-publish-label{
+        display:inline-flex;
+        align-items:center;
+        gap:9px;
+        padding:8px 14px;
+        border:1px solid var(--border);
+        border-radius:999px;
+        background:var(--card);
+        font-size:13px;
+        font-weight:800;
+        color:var(--blue);
+        margin-bottom:20px;
+      }
+
+      .orbit-publish-label-dot{
+        width:9px;
+        height:9px;
+        border-radius:50%;
+        background:var(--cyan);
+        box-shadow:0 0 0 6px rgba(21,197,216,.12);
+      }
+
+      .orbit-publish-title{
+        margin:0;
+        font-size:clamp(38px,5vw,67px);
+        line-height:1.08;
+        letter-spacing:-1.5px;
+        color:var(--text);
+      }
+
+      .orbit-publish-title span{
+        background:linear-gradient(135deg,var(--cyan),var(--blue));
+        -webkit-background-clip:text;
+        background-clip:text;
+        color:transparent;
+      }
+
+      .orbit-publish-desc{
+        margin:22px 0 0;
+        color:var(--muted);
+        line-height:2;
+        font-size:17px;
+        max-width:720px;
+      }
+
+      .orbit-publish-features{
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:12px;
+        margin-top:28px;
+      }
+
+      .orbit-publish-feature{
+        display:flex;
+        align-items:center;
+        gap:11px;
+        border:1px solid var(--border);
+        background:var(--card);
+        border-radius:16px;
+        padding:13px 15px;
+        color:var(--text);
+        font-size:14px;
+        font-weight:700;
+      }
+
+      .orbit-publish-feature-icon{
+        width:34px;
+        height:34px;
+        flex:0 0 34px;
+        display:grid;
+        place-items:center;
+        border-radius:11px;
+        background:rgba(77,124,255,.10);
+      }
+
+      .orbit-publish-actions{
+        display:flex;
+        flex-wrap:wrap;
+        gap:12px;
+        margin-top:30px;
+      }
+
+      .orbit-publish-main-btn{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        gap:10px;
+        min-height:52px;
+        padding:0 25px;
+        border-radius:15px;
+        text-decoration:none;
+        font-weight:900;
+        color:#fff;
+        background:linear-gradient(135deg,var(--cyan),var(--blue));
+        box-shadow:0 15px 35px rgba(77,124,255,.25);
+        transition:.25s ease;
+      }
+
+      .orbit-publish-main-btn:hover{
+        transform:translateY(-3px);
+      }
+
+      .orbit-publish-secondary-btn{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-height:52px;
+        padding:0 22px;
+        border-radius:15px;
+        border:1px solid var(--border);
+        background:var(--card);
+        color:var(--text);
+        font-weight:800;
+        text-decoration:none;
+      }
+
+      .orbit-publish-preview{
+        position:relative;
+        border:1px solid var(--border);
+        border-radius:28px;
+        padding:20px;
+        background:var(--card);
+        box-shadow:0 24px 60px rgba(7,26,47,.12);
+      }
+
+      .orbit-publish-preview-top{
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        margin-bottom:18px;
+      }
+
+      .orbit-publish-preview-brand{
+        font-size:20px;
+        font-weight:950;
+        color:var(--text);
+      }
+
+      .orbit-publish-live{
+        display:inline-flex;
+        align-items:center;
+        gap:6px;
+        font-size:11px;
+        font-weight:800;
+        color:var(--muted);
+      }
+
+      .orbit-publish-live::before{
+        content:"";
+        width:8px;
+        height:8px;
+        border-radius:50%;
+        background:#21c47b;
+      }
+
+      .orbit-publish-search-demo{
+        display:flex;
+        align-items:center;
+        gap:10px;
+        height:52px;
+        border:1px solid var(--border);
+        border-radius:15px;
+        padding:0 15px;
+        color:var(--muted);
+        background:rgba(127,127,127,.035);
+        margin-bottom:16px;
+      }
+
+      .orbit-publish-demo-card{
+        border:1px solid var(--border);
+        border-radius:18px;
+        padding:17px;
+        margin-top:11px;
+        background:var(--card);
+      }
+
+      .orbit-publish-demo-title{
+        display:flex;
+        justify-content:space-between;
+        gap:10px;
+        align-items:flex-start;
+        font-weight:900;
+        color:var(--text);
+      }
+
+      .orbit-publish-demo-meta{
+        margin-top:7px;
+        color:var(--muted);
+        font-size:12px;
+      }
+
+      .orbit-publish-tags{
+        display:flex;
+        flex-wrap:wrap;
+        gap:6px;
+        margin-top:12px;
+      }
+
+      .orbit-publish-tag{
+        padding:5px 9px;
+        border-radius:999px;
+        border:1px solid var(--border);
+        font-size:10px;
+        font-weight:800;
+        color:var(--text);
+        background:rgba(77,124,255,.06);
+      }
+
+      .orbit-publish-stats{
+        display:grid;
+        grid-template-columns:repeat(3,1fr);
+        gap:10px;
+        margin-top:16px;
+      }
+
+      .orbit-publish-stat{
+        text-align:center;
+        border:1px solid var(--border);
+        border-radius:15px;
+        padding:13px 8px;
+      }
+
+      .orbit-publish-stat strong{
+        display:block;
+        font-size:18px;
+        color:var(--text);
+      }
+
+      .orbit-publish-stat small{
+        display:block;
+        margin-top:3px;
+        color:var(--muted);
+        font-size:10px;
+      }
+
+      @media(max-width:1000px){
+        .orbit-publish-home-grid{
+          grid-template-columns:1fr;
+        }
+
+        .orbit-publish-preview{
+          max-width:650px;
+          width:100%;
+          margin:auto;
+        }
+      }
+
+      @media(max-width:650px){
+        #orbit-publish-entry{
+          padding:65px 0;
+        }
+
+        .orbit-publish-home{
+          padding:28px 18px;
+          border-radius:25px;
+        }
+
+        .orbit-publish-features{
+          grid-template-columns:1fr;
+        }
+
+        .orbit-publish-actions{
+          flex-direction:column;
+        }
+
+        .orbit-publish-main-btn,
+        .orbit-publish-secondary-btn{
+          width:100%;
+        }
+
+        .orbit-publish-stats{
+          grid-template-columns:1fr;
+        }
+      }
+
+    </style>
+
+    <section id="orbit-publish-entry">
+      <div class="container">
+
+        <div class="orbit-publish-home">
+
+          <div class="orbit-publish-home-grid">
+
+            <div class="orbit-publish-copy">
+
+              <div class="orbit-publish-label">
+                <span class="orbit-publish-label-dot"></span>
+                Research Publication Intelligence
+              </div>
+
+              <h2 class="orbit-publish-title">
+                اختر مجلتك العلمية بذكاء مع
+                <span>Orbit Publish</span>
+              </h2>
+
+              <p class="orbit-publish-desc">
+                بوابة Orbit المخصصة للباحثين للبحث داخل قاعدة واسعة من المجلات
+                العلمية، مقارنة الخيارات، استعراض بيانات الفهرسة والمعلومات
+                الببليوغرافية، وحفظ المجلات المناسبة قبل اتخاذ قرار التقديم.
+              </p>
+
+              <div class="orbit-publish-features">
+
+                <div class="orbit-publish-feature">
+                  <span class="orbit-publish-feature-icon">🔎</span>
+                  بحث ذكي بالاسم و ISSN
+                </div>
+
+                <div class="orbit-publish-feature">
+                  <span class="orbit-publish-feature-icon">📊</span>
+                  مقارنة المجلات
+                </div>
+
+                <div class="orbit-publish-feature">
+                  <span class="orbit-publish-feature-icon">⭐</span>
+                  حفظ المجلات المفضلة
+                </div>
+
+                <div class="orbit-publish-feature">
+                  <span class="orbit-publish-feature-icon">📚</span>
+                  بيانات Scopus وSCImago وDOAJ وCrossref
+                </div>
+
+              </div>
+
+              <div class="orbit-publish-actions">
+                <a class="orbit-publish-main-btn" href="/publish">
+                  افتح Orbit Publish
+                  <span>←</span>
+                </a>
+
+                <a class="orbit-publish-secondary-btn" href="/publish#journal-search">
+                  ابدأ البحث عن مجلة
+                </a>
+              </div>
+
+            </div>
+
+            <div class="orbit-publish-preview"
+                 aria-label="معاينة واجهة Orbit Publish">
+
+              <div class="orbit-publish-preview-top">
+                <div class="orbit-publish-preview-brand">
+                  Orbit Publish
+                </div>
+                <div class="orbit-publish-live">
+                  LIVE DATABASE
+                </div>
+              </div>
+
+              <div class="orbit-publish-search-demo">
+                🔎
+                <span>ابحث باسم المجلة أو ISSN...</span>
+              </div>
+
+              <div class="orbit-publish-demo-card">
+                <div class="orbit-publish-demo-title">
+                  <span>Journal Intelligence</span>
+                  <span>Q1</span>
+                </div>
+
+                <div class="orbit-publish-demo-meta">
+                  Publisher · Country · ISSN
+                </div>
+
+                <div class="orbit-publish-tags">
+                  <span class="orbit-publish-tag">Scopus Active</span>
+                  <span class="orbit-publish-tag">SCImago SJR</span>
+                  <span class="orbit-publish-tag">Open Access</span>
+                </div>
+              </div>
+
+              <div class="orbit-publish-demo-card">
+                <div class="orbit-publish-demo-title">
+                  <span>Research Journal Result</span>
+                  <span>☆ Save</span>
+                </div>
+
+                <div class="orbit-publish-demo-meta">
+                  Compare · Journal Intelligence · Metadata
+                </div>
+
+                <div class="orbit-publish-tags">
+                  <span class="orbit-publish-tag">DOAJ</span>
+                  <span class="orbit-publish-tag">Crossref</span>
+                  <span class="orbit-publish-tag">No APC</span>
+                </div>
+              </div>
+
+              <div class="orbit-publish-stats">
+
+                <div class="orbit-publish-stat">
+                  <strong>58,895</strong>
+                  <small>Journal Records</small>
+                </div>
+
+                <div class="orbit-publish-stat">
+                  <strong>Q1–Q4</strong>
+                  <small>SCImago Quartiles</small>
+                </div>
+
+                <div class="orbit-publish-stat">
+                  <strong>4</strong>
+                  <small>Data Sources</small>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <section id="career-hub">
+      <div class="container">
+        <div class="section-head">
+          <div><span class="eyebrow">Orbit Career Hub</span><h2>الفرص الوظيفية</h2></div>
+          <p>نوفر لخريجي Orbit فرصًا وظيفية وتدريبية موصى بها من قبل شركائنا وأصحاب الأعمال في المجالات الطبية والبحثية والتقنية. هذه الفرص متاحة حصريًا للطلاب الذين أكملوا برامجهم التعليمية وحصلوا على شهادات Orbit.</p>
+        </div>
+        <div id="careerHubContent"><p style="color:var(--muted)"></p></div>
+      </div>
+    </section>
+
+
+    <section class="plans-section" id="plans">
+      <div class="container">
+        <div class="plans-intro">
+          <span class="eyebrow">عضويات Orbit</span>
+          <h2>اختر الباقة التي تناسب مسارك العلمي</h2>
+          <p>قارن المزايا بوضوح واختر الدفع الشهري أو السنوي. يمكنك إلغاء الاشتراك أو ترقيته وفق سياسة العضوية.</p>
+          <div class="billing-note">ملاحظة: خصم الباقة لا يتراكم مع أي خصم آخر — يُطبّق الخصم الأعلى فقط.</div>
+        </div>
+
+        <div class="annual-promo">🎁 اشترك سنويًا ووفر <strong>16.7%</strong> واحصل على <strong>شهرين مجانًا</strong> في جميع الباقات.</div>
+        <div class="billing-switch-wrap">
+          <span class="billing-switch-label">اختر طريقة الاشتراك</span>
+          <div class="billing-switch" role="group" aria-label="طريقة الدفع">
+            <button class="billing-option active" type="button" data-billing="monthly">شهري</button>
+            <button class="billing-option" type="button" data-billing="annual">سنوي</button>
+          </div>
+        </div>
+
+        <div class="plans-grid">
+          <article class="plan-card bronze">
+            <div class="plan-top"><div><div class="plan-icon">🥉</div><h3 class="plan-name">الباقة البرونزية</h3></div></div>
+            <div class="price-stack"><div class="plan-price"><strong data-monthly="30" data-annual="300">$30</strong><span>/ شهريًا</span></div><div class="price-save"><span class="save-badge">وفر 16.7%</span><span class="free-months-badge">🎁 شهران مجانًا</span><span class="best-value-badge">أفضل قيمة</span></div></div>
+            <p class="plan-tagline">ابدأ رحلتك العلمية بخطوة ذكية</p>
+            <ul class="plan-features">
+              <li><span class="mark">✓</span><span>خصم <strong>5%</strong> على جميع الكورسات</span></li>
+              <li><span class="mark">✓</span><span><strong>خصم 35%</strong> على كل كورس</span></li>
+              <li><span class="mark">✓</span><span>استشارات علمية مجانية مع الفريق الأكاديمي</span></li>
+              <li><span class="mark">✓</span><span>إلغاء أو ترقية الاشتراك في أي وقت</span></li>
+              <li class="unavailable"><span class="mark">—</span><span>السفرات العلمية غير مشمولة</span></li>
+              <li class="unavailable"><span class="mark">—</span><span>الكورسات الكاملة غير مفتوحة تلقائيًا</span></li>
+              <li class="unavailable"><span class="mark">—</span><span>برنامج الإحالة الماسي غير مشمول</span></li>
+            </ul>
+            <div class="plan-actions"><button class="btn btn-outline plan-action" onclick="location.href='membership.html?tier=bronze'">اختيار البرونزية</button><button class="compare-plan-btn" type="button">قارن الباقات</button></div>
+          </article>
+
+          <article class="plan-card featured gold">
+            <div class="plan-top"><div><div class="plan-icon">🥇</div><h3 class="plan-name">الباقة الذهبية</h3></div></div>
+            <div class="price-stack"><div class="plan-price"><strong data-monthly="50" data-annual="500">$50</strong><span>/ شهريًا</span></div><div class="price-save"><span class="save-badge">وفر 16.7%</span><span class="free-months-badge">🎁 شهران مجانًا</span><span class="best-value-badge">أفضل قيمة</span></div></div>
+            <p class="plan-tagline">للجادّين في بناء مسيرتهم العلمية</p>
+            <ul class="plan-features">
+              <li><span class="mark">✓</span><span>خصم <strong>20%</strong> على جميع الكورسات</span></li>
+              <li><span class="mark">✓</span><span>خصم 35% شامل لكل المصادر والمراجع</span></li>
+              <li><span class="mark">✓</span><span>استشارات علمية مجانية</span></li>
+              <li><span class="mark">✓</span><span>سفرات علمية منظّمة لمؤتمرات دولية حسب التوفر</span></li>
+              <li class="unavailable"><span class="mark">—</span><span>الكورسات الكاملة غير مفتوحة تلقائيًا</span></li>
+              <li class="unavailable"><span class="mark">—</span><span>برنامج الإحالة الماسي غير مشمول</span></li>
+            </ul>
+            <div class="plan-actions"><button class="btn btn-primary plan-action" onclick="location.href='membership.html?tier=gold'">اختيار الذهبية</button><button class="compare-plan-btn" type="button">قارن الباقات</button></div>
+          </article>
+
+          <article class="plan-card diamond">
+            <div class="plan-top"><div><div class="plan-icon">💎</div><h3 class="plan-name">الباقة الماسية</h3></div></div>
+            <div class="price-stack"><div class="plan-price"><strong data-monthly="100" data-annual="1000">$100</strong><span>/ شهريًا</span></div><div class="price-save"><span class="save-badge">وفر 16.7%</span><span class="free-months-badge">🎁 شهران مجانًا</span><span class="best-value-badge">أفضل قيمة</span></div></div>
+            <p class="plan-tagline">العضوية الأعلى — بلا حدود</p>
+            <ul class="plan-features">
+              <li><span class="mark">✓</span><span><strong>خصم 35%</strong> على جميع الكورسات</span></li>
+              <li><span class="mark">✓</span><span>خصم 35% شامل واستشارات علمية مجانية</span></li>
+              <li><span class="mark">✓</span><span>سفرات علمية حصرية لفئة العضوية الماسية</span></li>
+              <li><span class="mark">✓</span><span><strong>محفظة Orbit الرقمية</strong> برصيد حقيقي قابل للسحب</span></li>
+              <li><span class="mark">✓</span><span><strong>برنامج الإحالة الماسي</strong> يُفعّل تلقائيًا بعمولة تبدأ من <strong>1%</strong> ويمكن رفعها تدريجيًا حتى <strong>10%</strong></span></li>
+              <li><span class="mark">✓</span><span>أولوية بالتسجيل بالبرامج الجديدة ودعم فني مميز</span></li>
+            </ul>
+            <div class="plan-actions"><button class="btn btn-primary plan-action" onclick="location.href='membership.html?tier=diamond'">اختيار الماسية</button><button class="compare-plan-btn" type="button">قارن الباقات</button></div>
+          </article>
+        </div>
+
+        <div class="compare-wrap">
+          <div class="compare-head"><h3>مقارنة سريعة بين الباقات</h3><p>العلامة ✓ تعني أن الميزة مشمولة، والشرطة — تعني أنها غير متاحة ضمن الباقة.</p></div>
+          <div class="comparison-scroll">
+            <table class="comparison-table">
+              <thead><tr><th>الميزة</th><th>البرونزية</th><th>الذهبية</th><th>الماسية</th></tr></thead>
+              <tbody>
+                <tr><td>الخصم على الكورسات</td><td>5%</td><td>20%</td><td>كل الكورسات مفتوحة</td></tr>
+                <tr><td>خصم 35%</td><td>أساسي</td><td>شامل</td><td>شامل</td></tr>
+                <tr><td>الاستشارات العلمية</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+                <tr><td>السفرات العلمية</td><td class="no">—</td><td>حسب التوفر</td><td>حصرية</td></tr>
+                <tr><td>فتح جميع الكورسات</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+                <tr><td>محفظة Orbit + برنامج الإحالة الماسي 1%–10%</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+                <tr><td>استخدام رصيد الإحالة</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="smart-contest">
+          <div>
+            <span class="contest-badge">🧠 مسابقة Orbit الذكية</span>
+            <h3>اجمع كورسين... واربح كورسًا مجانًا بالكامل</h3>
+            <p>مع كل عدد زوجي جديد من الكورسات المدفوعة التي تمتلكها، تُفتح لك مسابقة معرفية حصرية من 10 أسئلة اختيار من متعدد.</p>
+            
+          </div>
+          <div class="contest-steps">
+            <div class="contest-step"><span class="contest-num">01</span><div><strong>امتلك كورسين جديدين</strong><span>تُفتح المسابقة تلقائيًا عند 2، 4، 6 كورسات وهكذا.</span></div></div>
+            <div class="contest-step"><span class="contest-num">02</span><div><strong>10 أسئلة بوقت محدد</strong><span>محاولة مؤقتة مع إجابات اختيار من متعدد.</span></div></div>
+            <div class="contest-step"><span class="contest-num">03</span><div><strong>أجب عن جميع الأسئلة بشكل صحيح</strong><span>الفوز يتطلب إجابة صحيحة كاملة قبل انتهاء الوقت.</span></div></div>
+            <div class="contest-step"><span class="contest-num">04</span><div><strong>اربح كورسًا مجانيًا</strong><span>يُضاف الكورس المجاني إلى حسابك بعد اعتماد النتيجة.</span></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="video-section" id="preview">
+      <div class="container video-grid">
+        <div class="video-copy" data-patch="ORBIT_VIDEO_MARKETING_PATCH_V1">
+          <span class="eyebrow">اكتشف Orbit عن قرب</span>
+          <h2 style="font-size:clamp(32px,5vw,54px);margin:16px 0;line-height:1.2">مو مجرد منصة كورسات… هذا مدارك العلمي والمهني</h2>
+
+          <p>
+            Orbit تجمع لك ما يحتاجه الطالب والباحث والمهني في مكان واحد؛
+            من التعلم والتطبيق، إلى البحث العلمي والخدمات المتخصصة،
+            وصولًا إلى الخبراء والفرص المهنية.
+            شاهد رؤيتنا واكتشف لماذا صُممت Orbit لترافقك أبعد من نهاية الكورس.
+          </p>
+
+          <div class="video-features">
+            <div class="feature">
+              <span class="check">✓</span>
+              <span><strong>تعلّم لتطبّق:</strong> برامج علمية ومهنية تحوّل المعرفة إلى مهارات قابلة للاستخدام فعليًا.</span>
+            </div>
+
+            <div class="feature">
+              <span class="check">✓</span>
+              <span><strong>لا تتوقف عند الكورس:</strong> خدمات بحثية، خبراء متخصصون، أدوات وفرص تدعم المراحل التالية من مسارك.</span>
+            </div>
+
+            <div class="feature">
+              <span class="check">✓</span>
+              <span><strong>استثمر في مسارك، مو بمحاضرة فقط:</strong> منظومة تتوسع باستمرار حتى تجد داخل Orbit ما تحتاجه في كل مرحلة.</span>
+            </div>
+          </div>
+
+          <div style="margin-top:26px;padding-top:22px;border-top:1px solid rgba(255,255,255,.12);">
+            <h3 style="font-size:clamp(21px,3vw,28px);margin:0 0 10px;">هذه ليست كل Orbit — هذه مجرد البداية.</h3>
+            <p style="margin:0 0 16px;">
+              من أول كورس تختاره، إلى بحثك وخدماتك العلمية وفرصتك المهنية القادمة،
+              صُممت Orbit حتى تكون المنصة التي ترافق تطورك في كل مرحلة.
+            </p>
+
+            <p style="font-weight:800;margin:0 0 15px;">
+              محتار من وين تبدأ؟ خلّينا نساعدك تختار الخطوة الأنسب إلك.
+            </p>
+
+            <a
+              href="https://wa.me/9647751088196?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20Orbit%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D8%A7%D9%84%D9%85%D9%86%D8%B5%D8%A9%20%D9%88%D8%A3%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%AA%D9%83%D9%85%20%D8%A8%D8%A7%D8%AE%D8%AA%D9%8A%D8%A7%D8%B1%20%D8%A7%D9%84%D9%83%D9%88%D8%B1%D8%B3%20%D8%A3%D9%88%20%D8%A7%D9%84%D8%AE%D8%AF%D9%85%D8%A9%20%D8%A7%D9%84%D9%85%D9%86%D8%A7%D8%B3%D8%A8%D8%A9%20%D8%A5%D9%84%D9%8A."
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary"
+              style="display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:13px 20px;"
+            >
+              💬 احچي ويانه على واتساب — وخلي نبدأ خطوتك الجاية
+            </a>
+
+            <small style="display:block;margin-top:10px;opacity:.72;line-height:1.7;">
+              استفسارك ما يلزمك بأي اشتراك — اسألنا أولًا وخذ القرار المناسب إلك.
+            </small>
+          </div>
+
+        </div>
+
+        <div class="video-wrap">
+          <iframe
+            title="Orbit Scientific introductory video"
+            src="https://player.mediadelivery.net/play/722855/476dd57a-4dd5-4567-9046-69dc55b6ec68"
+            loading="lazy"
+            style="width:100%;aspect-ratio:16/9;border:0;display:block;background:#000;"
+            allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+            allowfullscreen>
+          </iframe>
+          
+        </div>
+      </div>
+    </section>
+
+    <section id="journal">
+      <div class="container">
+
+        <article class="panel dark" style="max-width:1180px;margin:auto;padding:42px;">
+
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:28px;">
+            <div>
+              <span class="eyebrow">مجلة Orbit العلمية</span>
+              <h3 style="margin:10px 0 8px;font-size:clamp(28px,4vw,44px);">
+                المجلة العلمية الأسبوعية
+              </h3>
+              <p style="margin:0;max-width:720px;">
+                محتوى علمي حديث ومبسّط يصدر أسبوعياً، يسلّط الضوء على التقنيات
+                والمفاهيم المهمة في الطب والعلوم والبحث العلمي.
+              </p>
+            </div>
+
+            <div style="
+              border:1px solid rgba(78,181,255,.28);
+              border-radius:16px;
+              padding:12px 18px;
+              text-align:center;
+              background:rgba(14,65,105,.28);
+              min-width:135px;">
+              <small style="display:block;opacity:.7;">الإصدار الحالي</small>
+              <strong style="font-size:20px;" id="ojIssueNo">العدد الأول</strong>
+              <small style="display:block;margin-top:3px;" id="ojIssueDate">قريبًا</small>
+            </div>
+          </div>
+
+          <div style="
+            display:grid;
+            grid-template-columns:1.35fr .65fr;
+            gap:26px;
+            align-items:stretch;"
+            class="orbit-journal-feature">
+
+            <div style="
+              background:linear-gradient(145deg,rgba(9,37,61,.96),rgba(11,50,75,.88));
+              border:1px solid rgba(100,237,240,.18);
+              border-radius:22px;
+              padding:30px;">
+
+              <span style="
+                display:inline-block;
+                padding:7px 13px;
+                border-radius:999px;
+                background:rgba(58,190,232,.12);
+                border:1px solid rgba(100,237,240,.22);
+                color:#72f2f4;
+                font-size:13px;
+                margin-bottom:17px;">
+                المقال الرئيسي لهذا الأسبوع
+              </span>
+
+              <h2 style="font-size:clamp(25px,3.3vw,38px);line-height:1.5;margin:0 0 14px;">
+                التقطيع النسيجي: من العينة إلى الشريحة المجهرية
+              </h2>
+
+              <div style="font-size:14px;opacity:.65;margin-bottom:18px;">
+                Histological Sectioning • علم الأنسجة
+              </div>
+
+              <p style="font-size:17px;line-height:2;margin-bottom:24px;">
+                يأخذك هذا المقال في جولة علمية مبسطة عبر المراحل الأساسية لتحضير
+                المقاطع النسيجية، ابتداءً من تثبيت العينة ومعالجتها وتضمينها
+                بالبارافين، وصولاً إلى التقطيع باستخدام الـ Microtome وتحضير
+                الشرائح للفحص المجهري.
+              </p>
+
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:26px;">
+                <span class="mini-item" style="padding:9px 14px;">Fixation</span>
+                <span class="mini-item" style="padding:9px 14px;">Processing</span>
+                <span class="mini-item" style="padding:9px 14px;">Embedding</span>
+                <span class="mini-item" style="padding:9px 14px;">Sectioning</span>
+              </div>
+
+              <a href="#" class="btn btn-primary"
+                 style="display:none" onclick="event.preventDefault();alert('سيتم فتح المقال الكامل عند إضافة صفحة المجلة.');">
+                 قراءة المقال
+              </a>
+            </div>
+
+            <div style="
+              border-radius:22px;
+              min-height:330px;
+              padding:28px;
+              position:relative;
+              overflow:hidden;
+              display:flex;
+              flex-direction:column;
+              justify-content:flex-end;
+              background:
+                radial-gradient(circle at 70% 20%,rgba(48,200,230,.28),transparent 30%),
+                linear-gradient(160deg,#0c3551,#071725);
+              border:1px solid rgba(100,237,240,.18);">
+
+              <div style="
+                position:absolute;
+                top:28px;
+                left:28px;
+                width:90px;
+                height:90px;
+                border-radius:50%;
+                border:2px solid rgba(100,237,240,.45);
+                box-shadow:0 0 35px rgba(58,225,232,.18);">
+              </div>
+
+              <div style="position:relative;z-index:2;">
+                <small style="opacity:.65;">ORBIT SCIENTIFIC JOURNAL</small>
+                <h3 style="font-size:30px;margin:8px 0;">HISTOLOGY</h3>
+                <p style="margin:0;line-height:1.8;">
+                  Weekly Scientific Article
+                </p>
+              </div>
+            </div>
+
+          </div>
+
+        </article>
+      </div>
+    </section>
+
+
+    <section class="trainers" id="trainers">
+      <div class="container">
+        <div class="section-head"><div><span class="eyebrow">فريق Orbit</span><h2>مدربونا المحترفون</h2></div><p>نخبة من الأكاديميين والخبراء المتخصصين يقدمون برامج علمية وعملية مرتبطة باحتياجات سوق العمل.</p></div>
+        <div class="trainer-grid" id="dynamicTrainerGrid">
+<article class="trainer" data-orbit-v17-trainer="1"><img src="assets/instructors/hutheyfa-al-saleh.jpeg" alt="د. حذيفة الصالح" loading="lazy"><h4>د. حذيفة الصالح</h4><p>التقطيع النسيجي</p><div class="trainer-courses">برنامج معالجة الأنسجة المرضية</div></article>
+<article class="trainer" data-orbit-v17-trainer="1"><img src="assets/instructors/ali-hadi-al-numani.jpeg" alt="أ.م.د. علي هادي النعماني" loading="lazy"><h4>أ.م.د. علي هادي النعماني</h4><p>البايو إنفورماتكس</p><div class="trainer-courses">البرنامج المتكامل في المعلوماتية الحيوية</div></article>
+<article class="trainer" data-orbit-v17-trainer="1"><img src="assets/instructors/hussein-al-khafaji.jpeg" alt="الأستاذ حسين الخفاجي" loading="lazy"><h4>الأستاذ حسين الخفاجي</h4><p>الذكاء الاصطناعي والتسويق الرقمي</p><div class="trainer-courses">برنامج التسويق الرقمي للمشاريع الطبية والعلمية باستخدام الذكاء الاصطناعي</div></article>
+</div>
+      </div>
+    </section>
+
+    <section id="orbit-research-experts-entry">
+    <div class="ore-box">
+        <div>
+            <div style="margin-bottom:12px;font-weight:800;color:#c4b5fd">
+                Orbit Research Experts
+            </div>
+
+            <h2>سوق الخبراء والخدمات البحثية</h2>
+
+            <p>
+                اختر خبيرًا علميًا معتمدًا، أرسل تفاصيل مشروعك، استلم عرضًا رسميًا،
+                وادفع بأمان داخل منصة Orbit Scientific.
+            </p>
+
+            <div class="ore-actions">
+                <a class="ore-btn ore-primary"
+                   href="/research-experts.html">
+                    استكشف الخبراء والخدمات
+                </a>
+
+                <a class="ore-btn ore-secondary"
+                   href="/research-expert-apply.html">
+                    انضم كخبير
+                </a>
+            </div>
+        </div>
+
+        <div class="ore-features">
+            <div class="ore-feature">✓ خبراء مدققون ومعتمدون</div>
+            <div class="ore-feature">✓ دفع ومحفظة داخل Orbit</div>
+            <div class="ore-feature">✓ محادثات وتسليمات محمية</div>
+            <div class="ore-feature">✓ تقييمات ونزاعات ودعم إداري</div>
+        </div>
+    </div>
+</section>
+
+    <div class="container cta">
+      <div><h2>جاهز للانطلاق في مدار جديد؟</h2><p>أنشئ حسابك واستكشف الكورسات والمجلة العلمية في منصة واحدة.</p></div>
+      <a class="btn btn-primary" href="login.html">ابدأ الآن</a>
+    </div>
+  </main>
+
+  <div class="plans-modal" id="plansModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="plansModalTitle">
+    <div class="plans-modal-dialog">
+      <div class="plans-modal-head">
+        <div><span class="eyebrow">مقارنة العضويات</span><h3 id="plansModalTitle">اختر الباقة الأنسب لك</h3></div>
+        <button class="plans-modal-close" type="button" aria-label="إغلاق">×</button>
+      </div>
+      <div class="plans-modal-body">
+        <div class="comparison-scroll">
+          <table class="comparison-table">
+            <thead><tr><th>الميزة</th><th>🥉 البرونزية</th><th>🥇 الذهبية</th><th>💎 الماسية</th></tr></thead>
+            <tbody>
+              <tr><td>السعر الشهري</td><td>$30</td><td>$50</td><td>$100</td></tr>
+              <tr><td>السعر السنوي</td><td>$300</td><td>$500</td><td>$1000</td></tr>
+              <tr><td>توفير السنوي</td><td>16.7% + شهران مجانًا</td><td>16.7% + شهران مجانًا</td><td>16.7% + شهران مجانًا</td></tr>
+              <tr><td>الخصم على الكورسات</td><td>5%</td><td>20%</td><td>كل الكورسات مفتوحة</td></tr>
+              <tr><td>خصم 35%</td><td>أساسي</td><td>شامل</td><td>شامل</td></tr>
+              <tr><td>الاستشارات العلمية</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+              <tr><td>السفرات العلمية</td><td class="no">—</td><td>حسب التوفر</td><td>حصرية</td></tr>
+              <tr><td>فتح جميع الكورسات</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+              <tr><td>محفظة Orbit + برنامج الإحالة الماسي 1%–10%</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div><a class="brand" href="#home"><span class="brand-mark"><span class="brand-core"></span></span><span class="brand-text"><strong>ORBIT</strong><small style="color:rgba(255,255,255,.45)">Medical Learning Platform</small></span></a><p>منصة طبية تعليمية تجمع الكورسات، الاختبارات، الشهادات، والمحتوى العلمي الحديث.</p></div>
+        <div><h4>المنصة</h4><a href="#courses">الكورسات</a><a href="#trainers">المدربون</a><a href="#journal">المجلة العلمية</a></div>
+        <div><h4>المساعدة</h4><a href="/faq.html">الأسئلة الشائعة</a><a href="/contact.html">تواصل معنا</a><a href="/refund.html">سياسة الاسترداد</a></div>
+        <div><h4>قانوني</h4><a href="/terms.html">الشروط والأحكام</a><a href="/privacy.html">سياسة الخصوصية</a><a href="/verify.html">التحقق من الشهادة</a></div>
+      </div>
+      <div class="copyright"></div>
+    </div>
+  </footer>
+
+  <a class="floating-login" id="floatingLoginBtn" href="login.html" title="تسجيل الدخول" aria-label="تسجيل الدخول" style="display:grid;place-items:center">
+  <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M10 17l5-5-5-5"></path>
+    <path d="M15 12H3"></path>
+    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+  </svg>
+</a>
+
+  
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1
+<script>
+    (function () {
+      const root = document.documentElement;
+      const toggle = document.getElementById('themeToggle');
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      const storedTheme = localStorage.getItem('orbit-theme');
+
+      function applyTheme(theme) {
+        root.dataset.theme = theme;
+        const isDark = theme === 'dark';
+      document.querySelectorAll('#themeToggle, #themeToggle2').forEach(function (button) {
+        button.setAttribute(
+          'aria-label',
+          isDark ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'
+        );
+        button.setAttribute(
+          'title',
+          isDark ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'
+        );
+      });
+        if (themeMeta) themeMeta.setAttribute('content', isDark ? '#071421' : '#071a2f');
+      }
+
+      applyTheme(storedTheme === 'light' ? 'light' : 'dark');
+    document.addEventListener('click', function (event) {
+      const clickedToggle = event.target.closest('#themeToggle, #themeToggle2');
+      if (!clickedToggle) return;
+
+      event.preventDefault();
+
+      const nextTheme =
+        root.dataset.theme === 'dark' ? 'light' : 'dark';
+
+      localStorage.setItem('orbit-theme', nextTheme);
+      applyTheme(nextTheme);
+    });
+    })();
+
+    (function () {
+      const billingButtons = document.querySelectorAll('.billing-option');
+      const priceNodes = document.querySelectorAll('.plan-price strong[data-monthly]');
+      const periods = document.querySelectorAll('.plan-price span');
+      const savings = document.querySelectorAll('.price-save');
+
+      function setBilling(mode) {
+        billingButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.billing === mode));
+        priceNodes.forEach((node, index) => {
+          const amount = mode === 'annual' ? node.dataset.annual : node.dataset.monthly;
+          node.textContent = '$' + amount;
+          node.classList.remove('price-changing');
+          void node.offsetWidth;
+          node.classList.add('price-changing');
+          periods[index].textContent = mode === 'annual' ? '/ سنويًا' : '/ شهريًا';
+        });
+        savings.forEach(el => el.classList.toggle('visible', mode === 'annual'));
+      }
+
+      billingButtons.forEach(btn => btn.addEventListener('click', () => setBilling(btn.dataset.billing)));
+      setBilling('monthly');
+
+      const modal = document.getElementById('plansModal');
+      const closeBtn = modal.querySelector('.plans-modal-close');
+      const openButtons = document.querySelectorAll('.compare-plan-btn');
+      let lastTrigger = null;
+
+      function openModal(trigger) {
+        lastTrigger = trigger;
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+        closeBtn.focus();
+      }
+      function closeModal() {
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('modal-open');
+        if (lastTrigger) lastTrigger.focus();
+      }
+      openButtons.forEach(btn => btn.addEventListener('click', () => openModal(btn)));
+      closeBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+    })();
+  </script>
+-->
+
+
+  
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1
+<script src="assets/api.js"></script>
+-->
+
+
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1
+<script>
+function orbitSourceLang(){
+  const v=(window.OrbitI18n?.getLocale?.() || localStorage.getItem('orbit_locale') || document.documentElement.lang || 'ar');
+  return String(v).toLowerCase().startsWith('en') ? 'en' : 'ar';
+}
+function orbitSourceText(ar,en){ return orbitSourceLang()==='en' ? (en || ar || '') : (ar || en || ''); }
+</script>
+-->
+
+  
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1
+<script>
+    // ORBIT v16: courses/trainers are server-snapshotted and refreshed by external v16 loader.
+
+    // ---- Career Hub ----
+    (async function () {
+      const box = document.getElementById('careerHubContent');
+      const EMPLOYMENT_LABELS = { full_time: 'دوام كامل', part_time: 'دوام جزئي', internship: 'تدريب', remote: 'عمل عن بعد' };
+      let isLoggedIn = false;
+      try { await OrbitAPI.me(); isLoggedIn = true; } catch (e) { isLoggedIn = false; }
+
+      const lockedCardHtml = `
+        <div class="career-locked-card">
+          <div class="lock-icon">🔒</div>
+          <h3>${orbitSourceText("فرص وظيفية حصرية لخريجي Orbit","Exclusive Job Opportunities for Orbit Graduates")}</h3>
+          <p>${orbitSourceText("هذه الفرص متاحة فقط للطلاب الذين أكملوا برامج Orbit التعليمية وحصلوا على شهادة إتمام رسمية.","These opportunities are available only to students who completed Orbit educational programs and earned an official completion certificate.")}</p>
+          <a class="btn btn-primary" href="${isLoggedIn ? 'student.html' : 'login.html'}">${orbitSourceText("ابدأ التعلم الآن","Start Learning Now")}</a>
+        </div>`;
+
+      if (!isLoggedIn) { box.innerHTML = lockedCardHtml; return; }
+
+      try {
+        const status = await OrbitAPI.careerStatus();
+        if (!status.unlocked) { box.innerHTML = lockedCardHtml; return; }
+
+        const res = await OrbitAPI.careerJobs();
+        if (res.jobs.length === 0) {
+          box.innerHTML = `<p style="color:var(--muted);text-align:center">لا توجد فرص وظيفية متاحة في مجالك حاليًا — تابعنا فقد تُضاف فرص جديدة قريبًا.</p>`;
+          return;
+        }
+        box.innerHTML = `<div class="job-grid">${res.jobs.map(j => `
+          <article class="job-card ${j.featured ? 'featured' : ''}">
+            ${j.featured ? '<span class="featured-tag">وظيفة مميزة</span>' : ''}
+            <h4>${(v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])))(orbitSourceText(j.title_ar,j.title_en))}</h4>
+            <div class="company">${(v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])))(j.company_name)}</div>
+            <div class="job-meta-row">
+              <span class="job-meta-chip">${(v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])))(res.categories[j.category] ? res.categories[j.category].ar : j.category)}</span>
+              <span class="job-meta-chip">${(v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])))(EMPLOYMENT_LABELS[j.employment_type])}</span>
+              ${j.location ? `<span class="job-meta-chip">📍 ${(v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])))(j.location)}</span>` : ''}
+              ${j.related_course_title_ar ? `<span class="job-meta-chip">${orbitSourceText("مرتبطة بكورس:","Related Course:")} ${(v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])))(orbitSourceText(j.related_course_title_ar,j.related_course_title_en))}</span>` : ''}
+            </div>
+            <p class="desc">${(v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])))(orbitSourceText(j.description_ar,j.description_en))}</p>
+            <div class="job-footer">
+              <span class="job-deadline">${j.application_deadline ? 'آخر موعد: ' + new Date(j.application_deadline).toLocaleDateString('ar') : ''}</span>
+              <button class="btn btn-primary" data-job-id="${Number(j.id)}" data-applied="${j.my_application_status ? '1' : '0'}">${j.my_application_status ? orbitSourceText('تم التقديم ✓','Applied ✓') : orbitSourceText('تقديم الآن','Apply Now')}</button>
+            </div>
+          </article>`).join('')}</div>`;
+
+        box.querySelectorAll('button[data-job-id]').forEach(btn => {
+          if (btn.dataset.applied === '1') { btn.disabled = true; return; }
+          btn.onclick = async () => {
+            btn.disabled = true;
+            try { await OrbitAPI.applyToJob(btn.dataset.jobId); btn.textContent = orbitSourceText('تم التقديم ✓','Applied ✓'); }
+            catch (e) { btn.disabled = false; alert(e.message || 'تعذر التقديم'); }
+          };
+        });
+      } catch (e) {
+        box.innerHTML = lockedCardHtml;
+      }
+    })();
+
+    // ---- Auth-aware navigation ----
+    (async function () {
+      try {
+        const { user } = await OrbitAPI.me();
+        const dashboardUrl = user.role === 'admin' ? 'https://dashboard.orbitiraq.com/login.html' : 'student.html';
+        document.getElementById('authNavActions').innerHTML = `
+          <button class="theme-toggle" id="themeToggle2" type="button" title="الوضع الداكن"><span class="moon">☾</span><span class="sun">☀</span></button>
+          <a class="btn btn-outline" href="${dashboardUrl}">لوحة ${user.role === 'admin' ? 'الإدارة' : 'الطالب'}</a>
+          <button class="btn btn-primary" id="navLogoutBtn">تسجيل الخروج</button>
+          <button class="menu-btn" aria-label="القائمة">☰</button>`;
+        document.getElementById('navLogoutBtn').onclick = async () => { await OrbitAPI.logout(); location.reload(); };
+        const floatBtn = document.getElementById('floatingLoginBtn');
+        floatBtn.href = dashboardUrl;
+        floatBtn.title = 'لوحتي';
+      } catch (e) { /* not logged in - keep default login/register buttons */ }
+    })();
+  </script>
+-->
+
+
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1 -->
+<script src="assets/anas.js?v=1786872674"></script>
+
+
+<!-- ORBIT_RESEARCH_EXPERTS_OFFICIAL_LINK -->
+<style>
+#orbit-research-experts-entry {
+    direction: rtl;
+    max-width: 1180px;
+    margin: 55px auto;
+    padding: 0 20px;
+    font-family: Tahoma, Arial, sans-serif;
+}
+
+#orbit-research-experts-entry .ore-box {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1.2fr .8fr;
+    align-items: center;
+    gap: 35px;
+    padding: 55px;
+    border-radius: 28px;
+    background:
+        radial-gradient(circle at 15% 20%, rgba(20,184,166,.30), transparent 35%),
+        linear-gradient(135deg, #111827, #381477 65%, #5b21b6);
+    color: white;
+    box-shadow: 0 25px 70px rgba(17,24,39,.22);
+}
+
+#orbit-research-experts-entry h2 {
+    margin: 0 0 15px;
+    color: white;
+    font-size: clamp(30px, 4vw, 48px);
+    line-height: 1.3;
+}
+
+#orbit-research-experts-entry p {
+    margin: 0 0 25px;
+    color: #e5e7eb;
+    font-size: 17px;
+    line-height: 1.9;
+}
+
+#orbit-research-experts-entry .ore-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+#orbit-research-experts-entry .ore-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 13px 21px;
+    border-radius: 11px;
+    text-decoration: none;
+    font-weight: 800;
+}
+
+#orbit-research-experts-entry .ore-primary {
+    color: white;
+    background: #7c3aed;
+}
+
+#orbit-research-experts-entry .ore-secondary {
+    color: #111827;
+    background: white;
+}
+
+#orbit-research-experts-entry .ore-features {
+    display: grid;
+    gap: 13px;
+}
+
+#orbit-research-experts-entry .ore-feature {
+    padding: 14px 17px;
+    border: 1px solid rgba(255,255,255,.20);
+    border-radius: 13px;
+    background: rgba(255,255,255,.10);
+    backdrop-filter: blur(10px);
+}
+
+#orbit-research-experts-shortcut {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    z-index: 9997;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border-radius: 999px;
+    color: white;
+    background: #6d28d9;
+    text-decoration: none;
+    font-family: Tahoma, Arial, sans-serif;
+    font-weight: 800;
+    box-shadow: 0 15px 35px rgba(0,0,0,.25);
+}
+
+@media (max-width: 800px) {
+    #orbit-research-experts-entry .ore-box {
+        grid-template-columns: 1fr;
+        padding: 35px 24px;
+    }
+
+    #orbit-research-experts-shortcut {
+        left: 12px;
+        bottom: 12px;
+        padding: 10px 14px;
+        font-size: 13px;
+    }
+}
+
+/* ORBIT BUNNY COVER v6.1.1 */
+.video-wrap{
+  position:relative;
+  overflow:hidden;
+}
+.video-wrap iframe{
+  width:100% !important;
+  height:100% !important;
+  min-height:430px;
+  aspect-ratio:16/9;
+  border:0;
+  display:block;
+  background:#000;
+  transform:scale(1.34);
+  transform-origin:center center;
+}
+.video-wrap .video-note{
+  position:relative;
+  z-index:3;
+  background:rgba(0,0,0,.88);
+}
+@media (max-width:900px){
+  .video-wrap iframe{min-height:360px;transform:scale(1.42)}
+}
+@media (max-width:650px){
+  .video-wrap iframe{min-height:300px;transform:scale(1.52)}
+}
+
+</style>
+
+
+
+
+
+
+
+
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1
+<script src="/assets/instructor-card-links.js?v=1787257615"></script>
+-->
+
+
+<style id="orbit-research-shortcut-side-fix">
+/* v6.1.2: Research Services beside existing floating button */
+#orbit-research-experts-shortcut{left:90px!important;bottom:20px!important;z-index:14!important;white-space:nowrap!important;}
+@media(max-width:650px){#orbit-research-experts-shortcut{left:76px!important;bottom:12px!important;padding:10px 14px!important;font-size:13px!important;}}
+
+/* ORBIT HEADER BUTTONS v6.1.3 */
+#orbit-language-toggle{
+  position:static !important;
+  inset:auto !important;
+  top:auto !important;
+  right:auto !important;
+  left:auto !important;
+  bottom:auto !important;
+  margin:0 !important;
+  transform:none !important;
+  flex:0 0 auto;
+  min-width:88px;
+  height:44px;
+  padding:8px 13px !important;
+  white-space:nowrap;
+  box-shadow:0 8px 22px rgba(7,26,47,.12) !important;
+}
+.nav-actions{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-end;
+  gap:10px !important;
+  flex-wrap:nowrap;
+}
+@media (max-width:760px){
+  .nav-actions{gap:6px !important;}
+  #orbit-language-toggle{
+    min-width:62px;
+    height:40px;
+    padding:7px 9px !important;
+    font-size:12px !important;
+  }
+  .nav-actions .btn{
+    padding:10px 13px;
+    font-size:13px;
+  }
+}
+@media (max-width:520px){
+  #orbit-language-toggle{
+    min-width:54px;
+    max-width:64px;
+    overflow:hidden;
+    text-overflow:clip;
+  }
+  .nav-actions .btn-primary{
+    padding-inline:11px;
+    font-size:12px;
+  }
+}
+
+
+/* ORBIT MOBILE MENU v6.1.4 */
+@media (max-width:1000px){
+  .nav{position:relative}
+  .nav-links.orbit-mobile-open{
+    display:flex !important;
+    position:absolute;
+    top:calc(100% + 10px);
+    left:16px;
+    right:16px;
+    z-index:9999;
+    flex-direction:column;
+    align-items:stretch;
+    gap:4px !important;
+    padding:12px;
+    border:1px solid var(--border);
+    border-radius:18px;
+    background:var(--card);
+    box-shadow:0 22px 55px rgba(7,26,47,.22);
+    backdrop-filter:blur(16px);
+  }
+  .nav-links.orbit-mobile-open a{
+    display:block;
+    padding:12px 14px;
+    border-radius:12px;
+    text-align:start;
+    color:var(--text);
+  }
+  .nav-links.orbit-mobile-open a:hover{
+    background:color-mix(in srgb,var(--blue) 10%,transparent);
+    color:var(--blue);
+  }
+  .menu-btn{
+    position:relative;
+    z-index:10000;
+    cursor:pointer;
+  }
+  .menu-btn[aria-expanded="true"]{
+    background:linear-gradient(135deg,var(--cyan),var(--blue));
+    color:#fff;
+    border-color:transparent;
+  }
+}
+
+</style>
+
+
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1
+<script id="orbit-header-buttons-v613">
+(function(){
+  function placeLanguageButton(){
+    const btn=document.getElementById('orbit-language-toggle');
+    const actions=document.querySelector('.nav-actions');
+    if(!btn || !actions) return false;
+    if(btn.parentElement!==actions) actions.appendChild(btn);
+    return true;
+  }
+  function normalizeLabel(){
+    const btn=document.getElementById('orbit-language-toggle');
+    if(!btn) return;
+    const txt=(btn.textContent||'').trim();
+    if(window.innerWidth<=520){
+      let next = txt;
+      if(/^EN/i.test(txt)) next='EN';
+      else if(/^AR/i.test(txt)) next='AR';
+
+      /* Prevent MutationObserver feedback loop on phones */
+      if(next !== txt) btn.textContent=next;
+    }
+  }
+  function fix(){
+    placeLanguageButton();
+    normalizeLabel();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',fix);
+  else fix();
+  let tries=0;
+  const timer=setInterval(()=>{fix(); if(++tries>30) clearInterval(timer)},200);
+  new MutationObserver(fix).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+  window.addEventListener('resize',fix);
+})();
+</script>
+-->
+
+
+
+
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1
+<script id="orbit-mobile-menu-v614">
+(function(){
+  function bindMenu(){
+    const links=document.querySelector('.nav-links');
+    const buttons=[...document.querySelectorAll('.menu-btn')];
+    if(!links || !buttons.length) return;
+
+    buttons.forEach(btn=>{
+      if(btn.dataset.orbitMenuBound==='1') return;
+      btn.dataset.orbitMenuBound='1';
+      btn.setAttribute('aria-expanded','false');
+
+      btn.addEventListener('click',function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        const open=!links.classList.contains('orbit-mobile-open');
+        links.classList.toggle('orbit-mobile-open',open);
+        document.querySelectorAll('.menu-btn').forEach(b=>b.setAttribute('aria-expanded',open?'true':'false'));
+      });
+    });
+  }
+
+  function closeMenu(){
+    const links=document.querySelector('.nav-links');
+    if(!links) return;
+    links.classList.remove('orbit-mobile-open');
+    document.querySelectorAll('.menu-btn').forEach(b=>b.setAttribute('aria-expanded','false'));
+  }
+
+  document.addEventListener('click',function(e){
+    const links=document.querySelector('.nav-links');
+    if(!links || !links.classList.contains('orbit-mobile-open')) return;
+    if(e.target.closest('.nav-links') || e.target.closest('.menu-btn')) return;
+    closeMenu();
+  });
+
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape') closeMenu();
+  });
+
+  document.addEventListener('click',function(e){
+    if(e.target.closest('.nav-links a')) closeMenu();
+  });
+
+  window.addEventListener('resize',function(){
+    if(window.innerWidth>1000) closeMenu();
+  });
+
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',bindMenu);
+  else bindMenu();
+
+  const obs=new MutationObserver(bindMenu);
+  obs.observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+-->
+
+
+
+
+
+
+
+
+
+<!-- ORBIT_MOBILE_ROOT_FIX_V7_JS -->
+<!-- /ORBIT_MOBILE_ROOT_FIX_V7_JS -->
+
+<!-- ORBIT_WEEKLY_MAGAZINE_LINK_V1 -->
+
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const section=document.getElementById('journal');
+
+ if(!section)return;
+
+ if(section.querySelector('.orbit-weekly-journal-link')){
+   return;
+ }
+
+ const a=document.createElement('a');
+
+ a.className='orbit-weekly-journal-link';
+ a.href='/journal.html';
+
+ a.textContent='فتح المجلة والأرشيف';
+
+ a.style.cssText=
+  'display:inline-flex;margin-top:18px;'+
+  'padding:11px 18px;border-radius:12px;'+
+  'background:#0b2545;color:#fff;'+
+  'text-decoration:none;font-weight:700;';
+
+ const target=
+   section.querySelector('.orbit-journal-feature')
+   || section.querySelector('.panel.dark')
+   || section;
+
+ target.appendChild(a);
+});
+</script>
+-->
+
+
+
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1
+<script src="/assets/orbit-loading-guard.js?v=2.0.0"></script>
+-->
+
+
+
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1
+-->
+
+
+
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1
+-->
+
+
+
+
+<!-- ORBIT_HOME_DISABLED_SCRIPT_V1
+<script id="orbit-pwa-register-v1">
+/* ORBIT_PWA_REGISTER_V1 */
+(function(){
+  if (!('serviceWorker' in navigator)) return;
+
+  window.addEventListener('load', function(){
+    navigator.serviceWorker
+      .register('/sw.js', { scope: '/' })
+      .then(function(reg){
+        console.log('[Orbit PWA] service worker ready:', reg.scope);
+      })
+      .catch(function(err){
+        console.error('[Orbit PWA] service worker error:', err);
+      });
+  });
+})();
+</script>
+-->
+
+
+<script src="/assets/orbit-home-safe-controls.js?v=1787431906"></script>
+<script src="/assets/orbit-home-membership-final.js?v=1787249751"></script>
+
+<script src="/assets/orbit-instructor-real-links.js?v=1787257808"></script>
+
+<script src="/assets/orbit-dynamic-instructors-v1.js?v=1787258540"></script>
+
+<!-- ORBIT_HOME_ACCOUNT_CENTER_V1 -->
+<link rel="stylesheet" href="/assets/orbit-account-center.css?v=7">
+
+<style id="orbit-home-account-center-style-v1">
+
+/* Keep the Account Center launcher available on desktop + mobile */
+#authNavActions .menu-btn,
+.nav-actions .menu-btn{
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    cursor:pointer !important;
+    flex:0 0 auto !important;
+}
+
+/* Desktop */
+@media (min-width:1001px){
+    #authNavActions .menu-btn,
+    .nav-actions .menu-btn{
+        width:44px !important;
+        height:44px !important;
+        min-width:44px !important;
+        border-radius:14px !important;
+    }
+}
+
+/* Phone */
+@media (max-width:1000px){
+    #authNavActions .menu-btn,
+    .nav-actions .menu-btn{
+        position:relative !important;
+        z-index:10001 !important;
+    }
+}
+
+</style>
+
+<script src="/assets/api.js?v=account-center-home-1"></script>
+<script src="/assets/orbit-account-center.js?v=20261209-110900"></script>
+
+<script id="orbit-home-account-center-v1">
+(function(){
+
+    const MARK = 'ORBIT_HOME_ACCOUNT_CENTER_V1';
+
+    function isAccountCenterAvailable(){
+        return (
+            typeof window.OrbitAccountCenter !== 'undefined' ||
+            typeof window.openOrbitAccountCenter === 'function'
+        );
+    }
+
+    function openCenter(){
+        if (
+            window.OrbitAccountCenter &&
+            typeof window.OrbitAccountCenter.open === 'function'
+        ){
+            window.OrbitAccountCenter.open();
+            return true;
+        }
+
+        if (typeof window.openOrbitAccountCenter === 'function'){
+            window.openOrbitAccountCenter();
+            return true;
+        }
+
+        /*
+         * orbit-account-center.js may expose its own launcher binding.
+         * Dispatch a dedicated event as a safe third option.
+         */
+        window.dispatchEvent(
+            new CustomEvent('orbit:account-center:open')
+        );
+
+        return false;
+    }
+
+    function prepareButton(btn){
+        if (!btn || btn.dataset.orbitAccountCenterHome === '1') return;
+
+        btn.dataset.orbitAccountCenterHome = '1';
+        btn.setAttribute('type','button');
+        btn.setAttribute('aria-label','مركز الحساب');
+        btn.setAttribute('title','مركز الحساب');
+        btn.setAttribute('aria-expanded','false');
+
+        /*
+         * Capture phase deliberately intercepts any legacy mobile-menu
+         * listener without altering the rest of the header.
+         */
+        btn.addEventListener('click', function(e){
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+
+            const opened = openCenter();
+
+            if (!opened && !isAccountCenterAvailable()){
+                console.error(
+                    MARK + ': account center launcher was not exposed'
+                );
+            }
+        }, true);
+    }
+
+    function bind(){
+        document.querySelectorAll('.menu-btn').forEach(prepareButton);
+    }
+
+    if (document.readyState === 'loading'){
+        document.addEventListener('DOMContentLoaded', bind);
+    } else {
+        bind();
+    }
+
+    /*
+     * Header buttons may be rebuilt after auth state is loaded.
+     * Therefore bind newly-created hamburger buttons too.
+     */
+    const observer = new MutationObserver(bind);
+
+    observer.observe(document.documentElement,{
+        childList:true,
+        subtree:true
+    });
+
+})();
+</script>
+<!-- /ORBIT_HOME_ACCOUNT_CENTER_V1 -->
+
+
+<!-- ======================================================
+     ORBIT_MAIN_WORKSPACE_V1
+     Main website Home / Learn / Account workspace.
+     Checkout/payment implementation intentionally untouched.
+     ====================================================== -->
+<link
+  rel="stylesheet"
+  href="/assets/orbit-main-workspace-v1.css?v=20260914-1"
+>
+<script
+  src="/assets/orbit-main-workspace-v1.js?v=20260914-1"
+></script>
+
+
+<!-- ORBIT_REGISTER_GUEST_ONLY_V2 -->
+<script id="orbit-register-guest-only-v2">
+(function () {
+  'use strict';
+
+  let loggedIn = false;
+
+  function registerButtons() {
+    return document.querySelectorAll(
+      'a[href*="login.html#register"]'
+    );
+  }
+
+  function applyRegisterVisibility() {
+    registerButtons().forEach(function (el) {
+      if (loggedIn) {
+        el.style.setProperty('display', 'none', 'important');
+        el.setAttribute('aria-hidden', 'true');
+        el.setAttribute('data-orbit-auth-hidden', '1');
+      } else {
+        el.style.removeProperty('display');
+        el.removeAttribute('aria-hidden');
+        el.removeAttribute('data-orbit-auth-hidden');
+      }
+    });
+  }
+
+  async function syncRegisterButtons() {
+    try {
+      const response = await fetch('/api/auth/me', {
+        method: 'GET',
+        credentials: 'include',
+        cache: 'no-store',
+        headers: {
+          'Accept': 'application/json'
+        }
+      });
+
+      /*
+       * Orbit auth source of truth:
+       * 200 = logged in
+       * 401/403 = guest
+       */
+      loggedIn = response.ok;
+
+    } catch (_) {
+      loggedIn = false;
+    }
+
+    applyRegisterVisibility();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener(
+      'DOMContentLoaded',
+      syncRegisterButtons,
+      { once: true }
+    );
+  } else {
+    syncRegisterButtons();
+  }
+
+  /*
+   * بعض سكربتات الصفحة تعيد بناء عناصر الهيدر.
+   * نخفي زر التسجيل مرة ثانية إذا أعيد إنشاؤه.
+   */
+  const observer = new MutationObserver(function () {
+    applyRegisterVisibility();
+  });
+
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+
+  window.addEventListener('pageshow', syncRegisterButtons);
+  window.addEventListener('focus', syncRegisterButtons);
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+<script id="orbit-one-menu-script">
+/* ORBIT_ONE_MENU_V2 */
+(function(){
+
+  const nav = document.getElementById('orbitMainNav');
+  const btn = document.getElementById('orbitMainMenuBtn');
+
+  if(!nav || !btn) return;
+
+  function closeMenu(){
+    nav.classList.remove('orbit-menu-open');
+    btn.setAttribute('aria-expanded','false');
+  }
+
+  btn.addEventListener('click', function(e){
+    e.preventDefault();
+    e.stopPropagation();
+
+    const open = nav.classList.toggle('orbit-menu-open');
+    btn.setAttribute(
+      'aria-expanded',
+      open ? 'true' : 'false'
+    );
+  });
+
+  nav.addEventListener('click', function(e){
+    if(e.target.closest('a')){
+      closeMenu();
+    }
+  });
+
+  document.addEventListener('click', function(e){
+    if(
+      !nav.contains(e.target) &&
+      !btn.contains(e.target)
+    ){
+      closeMenu();
+    }
+  });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){
+      closeMenu();
+    }
+  });
+
+})();
+</script>
+
+<script src="/assets/orbit-experts-gate.js?v=20261209-115956" defer></script>
+<script>/* orbit-fix21-journal */fetch('/api/magazine/featured').then(function(r){return r.json()}).then(function(d){var i=d&&d.issue;if(!i)return;var n=document.getElementById('ojIssueNo'),t=document.getElementById('ojIssueDate');if(n)n.textContent='العدد '+(i.issue_number||'');var dt=i.published_at||i.issue_date||i.created_at;if(t&&dt){var x=new Date(String(dt).replace(' ','T'));if(!isNaN(x))t.textContent=x.toLocaleDateString('ar-IQ',{month:'long',year:'numeric'});}}).catch(function(){});</script>
+<script>/* orbit-fix22-all-courses */(function(){function go(){var s=document.getElementById('courses');if(!s||document.getElementById('oAllCourses'))return;var a=document.createElement('a');a.id='oAllCourses';a.href='/courses.html';a.textContent='عرض كل الكورسات ←';a.style.cssText='display:block;width:fit-content;margin:22px auto 0;padding:12px 26px;border:1px solid currentColor;border-radius:999px;font-weight:800;text-decoration:none';s.appendChild(a);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>
+<script id="orbit-fix28-soon">(function(){fetch('/api/courses').then(function(r){return r.json()}).then(function(d){var ok={};(d.courses||[]).forEach(function(c){ok[c.slug]=1});
+[].forEach.call(document.querySelectorAll('a[href*="course.html?slug="]'),function(a){var m=a.getAttribute('href').match(/slug=([^&#]+)/);if(!m||ok[decodeURIComponent(m[1])])return;var s=document.createElement('span');s.className=a.className;s.textContent='قريبًا';s.style.cssText='opacity:.75;cursor:default;pointer-events:none;background:#e9e2fc;color:#4b2fa8;border-color:#e9e2fc';a.replaceWith(s);});}).catch(function(){});})();</script>
+</body>
+</html>
+
+<!-- ORBIT_MOBILE_HEADER_SAFE_RESTORE_V1 -->
+<style id="orbit-mobile-header-safe-restore-v1">
+@media (max-width:650px){
+  header{
+    display:block !important;
+  }
+}
+</style>
+<!-- /ORBIT_MOBILE_HEADER_SAFE_RESTORE_V1 -->
+
+
+<!-- ORBIT_LOGO_ANIMATION_RESTORE_SAFE_V1 -->
+<style id="orbit-logo-animation-restore-safe-v1">
+
+.cover-logo .ring-one{
+  animation:orbitRingOne 8s linear infinite !important;
+}
+
+.cover-logo .ring-two{
+  animation:orbitRingTwo 11s linear infinite reverse !important;
+}
+
+.cover-logo .ring-three{
+  animation:orbitRingThree 14s linear infinite !important;
+}
+
+.cover-logo .cover-logo-glow{
+  animation:orbitLogoGlow 3.4s ease-in-out infinite !important;
+}
+
+/* Keep center Orbit logo stationary */
+.cover-logo .cover-core{
+  animation:none !important;
+}
+
+</style>
+<!-- /ORBIT_LOGO_ANIMATION_RESTORE_SAFE_V1 -->
+
+<style id="orbit-launch-fixes-v2">
+html{overflow-x:hidden}
+@media (max-width:768px){
+  #orbit-main-dock{max-width:calc(100vw - 16px)!important;min-width:0!important;box-sizing:border-box!important;margin-inline:auto!important}
+  #orbit-main-dock>*{min-width:0!important;flex:1 1 0!important}
+}
+@media (max-width:480px){
+  header .container.nav{gap:6px!important}
+  header .brand{gap:6px!important;flex-shrink:0}
+  header .brand-text small{display:none!important}
+  header .nav-actions{gap:5px!important;min-width:0}
+}
+@media (max-width:400px){header .brand-text{display:none!important}}
+.course-cover{position:relative}.orbit-soon{position:absolute;top:12px;left:12px;background:#f5a623;color:#1b1300;font-weight:800;font-size:13px;padding:5px 12px;border-radius:999px;z-index:2}
+.course-card[data-orbit-soon] .course-cover img{filter:grayscale(.35)}
+</style>
+<script id="orbit-launch-fixes-v2-js">
+(function(){
+  function run(){
+    document.querySelectorAll('a[href*="course.html?slug="]').forEach(function(a){
+      var m=(a.getAttribute('href')||'').match(/slug=([^&#]+)/); if(!m) return;
+      fetch('/api/courses/'+m[1],{cache:'no-store'}).then(function(r){
+        if(r.status===404){var card=a.closest('.course-card'); if(!card||card.getAttribute('data-orbit-soon')) return; card.setAttribute('data-orbit-soon','1');var t=((card.querySelector('h3')||{}).textContent||'').trim(); var pr=card.querySelector('.price'); if(pr) pr.textContent='قريباً';a.textContent='سجّل اهتمامك'; a.href='https://wa.me/9647751088196?text='+encodeURIComponent('مرحباً، أريد أن أعرف عند إطلاق كورس: '+t); a.target='_blank'; a.rel='noopener';var cv=card.querySelector('.course-cover'); if(cv&&!cv.querySelector('.orbit-soon')){var sp=document.createElement('span'); sp.className='orbit-soon'; sp.textContent='قريباً'; cv.appendChild(sp);}}
+      }).catch(function(){});
+    });
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){setTimeout(run,600)});}else{setTimeout(run,600);}
+  setTimeout(run,3000);
+})();
+</script>

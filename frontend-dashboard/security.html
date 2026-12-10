@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أمان حساب الإدارة | Orbit</title>
+
+<style>
+body{
+  margin:0;
+  background:#f4f8fb;
+  color:#10233f;
+  font-family:Arial,sans-serif;
+}
+.wrap{
+  max-width:720px;
+  margin:50px auto;
+  padding:20px;
+}
+.card{
+  background:#fff;
+  border:1px solid rgba(16,35,63,.1);
+  border-radius:18px;
+  padding:28px;
+  box-shadow:0 10px 35px rgba(7,26,47,.08);
+}
+h1{margin-top:0;color:#071a2f}
+.muted{color:#617086;line-height:1.8}
+.qr{
+  text-align:center;
+  margin:25px 0;
+}
+.qr img{
+  width:220px;
+  max-width:100%;
+  padding:12px;
+  background:#fff;
+  border:1px solid #ddd;
+  border-radius:14px;
+}
+.secret{
+  direction:ltr;
+  text-align:center;
+  word-break:break-all;
+  padding:12px;
+  background:#f4f8fb;
+  border-radius:10px;
+  margin:15px 0;
+  font-family:monospace;
+}
+input{
+  width:100%;
+  box-sizing:border-box;
+  padding:14px;
+  font-size:20px;
+  text-align:center;
+  letter-spacing:5px;
+  border:1px solid #ccd6e0;
+  border-radius:10px;
+  margin:12px 0;
+}
+button{
+  border:0;
+  border-radius:10px;
+  padding:13px 18px;
+  cursor:pointer;
+  font-weight:700;
+  font-size:15px;
+}
+.primary{
+  width:100%;
+  background:#071a2f;
+  color:white;
+}
+.secondary{
+  background:#eef4ff;
+  color:#10233f;
+}
+.ok,.err{
+  display:none;
+  padding:12px;
+  border-radius:10px;
+  margin-top:14px;
+}
+.ok{background:#e9f8ef;color:#146c38}
+.err{background:#fff0f0;color:#a52121}
+.top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:20px;
+}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="top">
+      <h1>المصادقة الثنائية 2FA</h1>
+      <button class="secondary" onclick="location.href='admin.html'">العودة للوحة الإدارة</button>
+    </div>
+
+    <p class="muted">
+      فعّل المصادقة الثنائية لحماية حساب الإدارة. بعد التفعيل، ستحتاج إلى
+      كلمة المرور ورمز مكوّن من 6 أرقام من تطبيق المصادقة عند كل تسجيل دخول.
+    </p>
+
+    <div id="statusBox" class="muted">جاري التحقق من الحساب...</div>
+
+    <div id="setupArea" class="hidden">
+      <button id="setupBtn" class="primary">إنشاء رمز QR</button>
+
+      <div id="qrArea" class="hidden">
+        <div class="qr">
+          <img id="qrImage" alt="QR Code">
+        </div>
+
+        <p class="muted">
+          امسح رمز QR باستخدام Google Authenticator أو Microsoft Authenticator.
+          وإذا تعذر المسح، استخدم المفتاح التالي يدوياً:
+        </p>
+
+        <div id="secretText" class="secret"></div>
+
+        <input
+          id="code"
+          inputmode="numeric"
+          maxlength="6"
+          pattern="[0-9]{6}"
+          placeholder="000000"
+          autocomplete="one-time-code"
+        >
+
+        <button id="enableBtn" class="primary">تأكيد وتفعيل 2FA</button>
+      </div>
+    </div>
+
+    <div id="enabledArea" class="hidden">
+      <p class="ok" style="display:block">
+        المصادقة الثنائية مفعّلة على حساب الإدارة.
+      </p>
+    </div>
+
+    <div id="ok" class="ok"></div>
+    <div id="err" class="err"></div>
+  </div>
+</div>
+
+<script src="/assets/api.js"></script>
+<script>
+const statusBox = document.getElementById('statusBox');
+const setupArea = document.getElementById('setupArea');
+const enabledArea = document.getElementById('enabledArea');
+const qrArea = document.getElementById('qrArea');
+const err = document.getElementById('err');
+const ok = document.getElementById('ok');
+
+function showError(msg){
+  err.textContent = msg;
+  err.style.display = 'block';
+  ok.style.display = 'none';
+}
+
+function showOk(msg){
+  ok.textContent = msg;
+  ok.style.display = 'block';
+  err.style.display = 'none';
+}
+
+async function authCheck(){
+  try{
+    const {user} = await OrbitAPI.me();
+
+    if(!user || user.role !== 'admin'){
+      location.href = 'login.html';
+      return;
+    }
+
+    statusBox.style.display = 'none';
+
+    if(user.totpEnabled){
+      enabledArea.classList.remove('hidden');
+    }else{
+      setupArea.classList.remove('hidden');
+    }
+
+  }catch(e){
+    location.href = 'login.html';
+  }
+}
+
+document.getElementById('setupBtn').onclick = async () => {
+  err.style.display = 'none';
+
+  try{
+    const r = await fetch('/api/auth/2fa/setup',{
+      method:'POST',
+      credentials:'include',
+      headers:{'Content-Type':'application/json'}
+    });
+
+    const data = await r.json();
+
+    if(!r.ok) throw new Error(data.message || 'تعذر إنشاء إعداد 2FA');
+
+    document.getElementById('qrImage').src = data.qrCodeDataUrl;
+    document.getElementById('secretText').textContent = data.secret;
+    qrArea.classList.remove('hidden');
+
+  }catch(e){
+    showError(e.message);
+  }
+};
+
+document.getElementById('enableBtn').onclick = async () => {
+  const code = document.getElementById('code').value.trim();
+
+  if(!/^[0-9]{6}$/.test(code)){
+    showError('أدخل رمزًا صحيحًا من 6 أرقام.');
+    return;
+  }
+
+  try{
+    const r = await fetch('/api/auth/2fa/enable',{
+      method:'POST',
+      credentials:'include',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({code})
+    });
+
+    const data = await r.json();
+
+    if(!r.ok) throw new Error(data.message || 'تعذر تفعيل 2FA');
+
+    showOk('تم تفعيل المصادقة الثنائية بنجاح.');
+
+    setupArea.classList.add('hidden');
+    enabledArea.classList.remove('hidden');
+
+  }catch(e){
+    showError(e.message);
+  }
+};
+
+authCheck();
+</script>
+</body>
+</html>

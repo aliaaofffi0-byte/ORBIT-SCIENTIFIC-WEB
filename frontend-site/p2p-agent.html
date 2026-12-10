@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="/assets/orbit-monitor.js?v=20261209-182615"></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة وكيل P2P | Orbit</title>
+<meta name="description" content="اشتغل وكيل P2P في أوربت: بيع رصيد أوربت للطلاب واربح من فرق سعر الصرف.">
+<link rel="icon" href="/assets/pwa/orbit-192.png">
+<link rel="stylesheet" href="/assets/p2p/p2p.css?v=20261209-142145">
+</head>
+<body>
+<header id="opHead"></header>
+<div class="op-wrap" id="root"><div class="op-empty">جاري التحميل...</div></div>
+
+<div class="op-modal" id="mAd"><div class="op-box">
+  <h3 id="adT">إعلان جديد</h3>
+  <div class="op-f"><label>سعر الدولار (دينار)</label><input class="op-in" id="adPrice" type="number" min="500" max="5000" step="5" placeholder="مثلًا 1530"></div>
+  <div class="op-row"><div class="op-f"><label>أقل طلب ($)</label><input class="op-in" id="adMin" type="number" min="1" step="1" value="5"></div><div class="op-f"><label>أعلى طلب ($)</label><input class="op-in" id="adMax" type="number" min="1" step="1" value="300"></div></div>
+  <div class="op-f"><label>وسائل الدفع بهذا الإعلان</label><div id="adMethods"></div></div>
+  <div class="op-f"><label>شروطك (اختياري)</label><textarea id="adTerms" maxlength="500" placeholder="مثلًا: أرد خلال 10 دقائق من 9 الصبح لـ 11 بالليل"></textarea></div>
+  <p id="adErr" style="color:#c9283e;min-height:18px;margin:0 0 10px"></p>
+  <div class="op-row"><button class="op-btn op-ghost" type="button" data-close>إلغاء</button><button class="op-btn op-yellow" type="button" id="adGo">حفظ الإعلان</button></div>
+</div></div>
+
+<script src="/assets/p2p/p2p-common.js?v=20261209-142145"></script>
+<script>
+(function(){
+  OP.header('agent');
+  var ME=null, METHODS={}, editId=null;
+  function $(x){return document.getElementById(x)}
+  [].forEach.call(document.querySelectorAll('[data-close]'),function(b){b.onclick=function(){b.closest('.op-modal').classList.remove('on')}});
+  function methodRows(list){
+    var opts=Object.keys(METHODS).map(function(k){return '<option value="'+k+'">'+METHODS[k]+'</option>'}).join('');
+    function row(m){ m=m||{}; return '<div class="op-row mrow" style="margin-bottom:8px"><select class="op-in mt">'+opts.replace('value="'+(m.type||'zaincash')+'"','value="'+(m.type||'zaincash')+'" selected')+'</select><input class="op-in ma" placeholder="رقم الحساب / الهاتف" value="'+OP.esc(m.account||'')+'"><input class="op-in mh" placeholder="الاسم على الحساب" value="'+OP.esc(m.holder||'')+'"></div>'; }
+    return '<div id="mrows">'+(list&&list.length?list.map(row).join(''):row())+'</div><button type="button" class="op-btn op-ghost" id="mAdd">+ وسيلة ثانية</button>';
+  }
+  function bindRows(){ var b=$('mAdd'); if(b) b.onclick=function(){ var d=document.createElement('div'); d.innerHTML=methodRows([{}]); $('mrows').appendChild(d.querySelector('.mrow')); }; }
+  function readRows(){ return [].map.call(document.querySelectorAll('.mrow'),function(r){return {type:r.querySelector('.mt').value,account:r.querySelector('.ma').value.trim(),holder:r.querySelector('.mh').value.trim()}}).filter(function(m){return m.account}); }
+
+  function applyView(a){
+    var pending=a&&a.status==='pending', rejected=a&&a.status==='rejected';
+    $('root').innerHTML='<h1 class="op-title">اشتغل وكيل P2P في أوربت</h1><p class="op-sub">تبيع رصيد أوربت للطلاب وتستلم منهم بالدينار على زين كاش أو حسابك، وربحك من فرق سعر الصرف. تشحن رصيدك عند الإدارة مقدمًا، وكل طلب يحجز من رصيدك لحد ما تأكد الاستلام.</p>'+
+      (pending?'<div class="op-card" style="background:#fff6dc"><b>طلبك قيد المراجعة ⏳</b><br>الإدارة راح تتواصل وياك على الرقم اللي كتبته. تكدر تعدل الطلب من تحت.</div>':'')+
+      (rejected?'<div class="op-card" style="background:#fde8ea"><b>انرفض طلبك</b>'+(a.admin_note?': '+OP.esc(a.admin_note):'')+'<br>تكدر تعدل وتقدم مرة ثانية.</div>':'')+
+      '<div class="op-card"><div class="op-f"><label>اسم الوكيل اللي يظهر للطلاب</label><input class="op-in" id="aName" maxlength="40" value="'+OP.esc(a?a.display_name:'')+'"></div>'+
+      '<div class="op-row"><div class="op-f"><label>رقم الهاتف (واتساب)</label><input class="op-in" id="aPhone" placeholder="07xxxxxxxxx" value="'+OP.esc(a?a.phone:'')+'"></div><div class="op-f"><label>المحافظة</label><input class="op-in" id="aCity" value="'+OP.esc(a?a.city:'')+'"></div></div>'+
+      '<div class="op-f"><label>وسائل الاستلام</label>'+methodRows(a?a.methods:[])+'</div>'+
+      '<div class="op-f"><label>صورة الهوية الوطنية (للتحقق، ما تظهر لأحد غير الإدارة) '+(a&&a.has_id_doc?'<span class="op-b op-ok">مرفوعة ✓</span>':'')+'</label><input type="file" id="aId" accept="image/*,application/pdf" class="op-in" style="padding:8px"></div>'+
+      '<div class="op-f"><label>ملاحظة للإدارة (اختياري)</label><textarea id="aNote" maxlength="500"></textarea></div>'+
+      '<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 14px"><input type="checkbox" id="aChk"> <span>أتعهد أحرر الرصيد بس بعد ما الفلوس توصل فعلًا، وأوافق إن الإدارة تقرر بالاعتراضات وتوقف حسابي إذا خالفت.</span></label>'+
+      '<p id="aErr" style="color:#c9283e;min-height:18px;margin:0 0 10px"></p><button class="op-btn op-yellow" id="aGo">'+(a?'تحديث الطلب':'تقديم الطلب')+'</button></div>';
+    bindRows();
+    $('aGo').onclick=function(){
+      var b=this; if(!$('aChk').checked){$('aErr').textContent='لازم توافق على التعهد';return;}
+      b.disabled=true;
+      OP.req('/p2p/agent/apply',{method:'POST',body:{display_name:$('aName').value,phone:$('aPhone').value,city:$('aCity').value,note:$('aNote').value,methods:readRows()}})
+        .then(function(){ var f=$('aId').files[0]; return f?OP.upload('/p2p/agent/id-doc',f):null; })
+        .then(function(){OP.toast('انرسل طلبك ✓');load();}).catch(function(e){$('aErr').textContent=e.message;b.disabled=false;});
+    };
+  }
+
+  function dashView(a, ads, orders){
+    var act=orders.filter(function(o){return o.role==='agent' && ['pending_payment','paid','appeal'].indexOf(o.status)>=0});
+    var h='<h1 class="op-title">لوحة الوكيل: '+OP.esc(a.display_name)+(a.status==='suspended'?' <span class="op-b op-bad">موقوف</span>':' <span class="op-b op-ok">فعال</span>')+'</h1>'+
+      '<div class="op-stats"><div class="op-stat"><small>رصيدك الكلي</small><b>'+OP.usd(a.balance_cents)+'</b></div><div class="op-stat"><small>محجوز بطلبات مفتوحة</small><b>'+OP.usd(a.locked_cents)+'</b></div><div class="op-stat"><small>متاح للبيع</small><b style="color:#2ebd85">'+OP.usd(a.available_cents)+'</b></div><div class="op-stat"><small>نسبة الإنجاز / طلبات 30 يوم</small><b>'+a.stats.completion+'% / '+a.stats.orders_30d+'</b></div></div>'+
+      '<div class="op-note" style="margin-bottom:16px">لشحن رصيدك أو سحبه: حوّل للإدارة وتواصل معها على واتساب 07751088196، والإدارة تضيف المبلغ لحسابك.</div>'+
+      '<div class="op-card" style="padding:0;overflow:hidden"><div style="padding:14px 18px;font-weight:800;border-bottom:1px solid #eaecef">طلبات تحتاج إجراء ('+act.length+')</div>'+(act.length?'<table class="op-table"><tbody>'+act.map(function(o){return '<tr><td>#'+o.id+'</td><td><b>'+OP.usd(o.usd_cents)+'</b> — '+OP.iqd(o.iqd_amount)+'</td><td>'+OP.esc(o.counterpart)+'</td><td>'+OP.badge(o.status)+'</td><td><a class="op-btn op-yellow" href="/p2p-order.html?id='+o.id+'">فتح</a></td></tr>'}).join('')+'</tbody></table>':'<div class="op-empty" style="padding:24px">ماكو طلبات مفتوحة</div>')+'</div>'+
+      '<div class="op-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>إعلاناتي</b><button class="op-btn op-yellow" id="newAd"'+(a.status!=='active'?' disabled':'')+'>+ إعلان جديد</button></div>'+
+      (ads.length?ads.map(function(x){return '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid #f0f1f2"><b style="font-size:18px">'+x.price_iqd.toLocaleString('en-US')+' د.ع</b><span>'+OP.usd(x.min_cents)+' - '+OP.usd(x.max_cents)+'</span><span>'+x.methods.map(function(m){return '<span class="op-m">'+OP.esc(METHODS[m]||m)+'</span>'}).join(' ')+'</span>'+(x.active?'<span class="op-b op-ok">ظاهر</span>':'<span class="op-b op-muted">مخفي</span>')+'<span style="flex:1"></span><button class="op-btn op-ghost" data-edit="'+x.id+'">تعديل</button><button class="op-btn op-ghost" data-tog="'+x.id+'" data-on="'+(x.active?0:1)+'">'+(x.active?'إخفاء':'إظهار')+'</button></div>'}).join(''):'<div class="op-empty" style="padding:20px">ما نزلت إعلان بعد</div>')+'</div>'+
+      '<div class="op-card"><b>وسائل الاستلام</b><div style="margin-top:10px">'+methodRows(a.methods)+'</div><button class="op-btn op-yellow" id="mSave" style="margin-top:10px">حفظ الوسائل</button></div>';
+    $('root').innerHTML=h; bindRows();
+    var adsMap={}; ads.forEach(function(x){adsMap[x.id]=x});
+    function openAd(x){
+      editId=x?x.id:null; $('adT').textContent=x?'تعديل الإعلان':'إعلان جديد';
+      $('adPrice').value=x?x.price_iqd:''; $('adMin').value=x?x.min_cents/100:5; $('adMax').value=x?x.max_cents/100:300; $('adTerms').value=x?(x.terms||''):'';
+      $('adMethods').innerHTML=a.methods.map(function(m){return '<label style="display:inline-flex;gap:6px;margin:4px 10px 4px 0"><input type="checkbox" value="'+m.type+'"'+(!x||x.methods.indexOf(m.type)>=0?' checked':'')+'> '+OP.esc(METHODS[m.type]||m.type)+'</label>'}).join('')||'أضف وسيلة استلام أولًا';
+      $('adErr').textContent=''; $('mAd').classList.add('on');
+    }
+    var n=$('newAd'); if(n) n.onclick=function(){openAd(null)};
+    [].forEach.call(document.querySelectorAll('[data-edit]'),function(b){b.onclick=function(){openAd(adsMap[b.dataset.edit])}});
+    [].forEach.call(document.querySelectorAll('[data-tog]'),function(b){b.onclick=function(){OP.req('/p2p/agent/ads/'+b.dataset.tog,{method:'PATCH',body:{active:b.dataset.on==='1'}}).then(load).catch(function(e){OP.toast(e.message,true)})}});
+    $('mSave').onclick=function(){OP.req('/p2p/agent/methods',{method:'PUT',body:{methods:readRows()}}).then(function(){OP.toast('انحفظت ✓');load()}).catch(function(e){OP.toast(e.message,true)})};
+  }
+  $('adGo').onclick=function(){
+    var b=this, body={price_iqd:Number($('adPrice').value),min_usd:Number($('adMin').value),max_usd:Number($('adMax').value),terms:$('adTerms').value,methods:[].map.call(document.querySelectorAll('#adMethods input:checked'),function(i){return i.value})};
+    b.disabled=true;
+    OP.req(editId?'/p2p/agent/ads/'+editId:'/p2p/agent/ads',{method:editId?'PATCH':'POST',body:body}).then(function(){$('mAd').classList.remove('on');OP.toast('انحفظ الإعلان ✓');load();}).catch(function(e){$('adErr').textContent=e.message}).then(function(){b.disabled=false});
+  };
+  function load(){
+    OP.req('/p2p/me').then(function(m){
+      ME=m; METHODS=m.methods||{}; var a=m.agent;
+      if(!a || a.status==='pending' || a.status==='rejected') return applyView(a);
+      return Promise.all([OP.req('/p2p/agent/ads'),OP.req('/p2p/orders')]).then(function(x){dashView(a,x[0].ads||[],x[1].orders||[])});
+    }).catch(function(e){$('root').innerHTML='<div class="op-empty">'+OP.esc(e.message)+'</div>'});
+  }
+  load();
+  setInterval(function(){ if(!document.hidden && ME && ME.agent && ME.agent.status==='active' && !document.querySelector('.op-modal.on') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) load(); },20000);
+})();
+</script>
+</body>
+</html>

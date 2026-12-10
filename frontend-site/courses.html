@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="/assets/orbit-monitor.js?v=20261209-182615"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كل الكورسات | Orbit</title>
+<meta name="description" content="تصفح كل كورسات Orbit الطبية والعلمية: مدربون متخصصون، حلقات فيديو، اختبارات وشهادات قابلة للتحقق.">
+<link rel="icon" href="/assets/pwa/orbit-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,"Segoe UI",Arial,sans-serif;background:#fff;color:#2d2f31}a{color:inherit;text-decoration:none}
+.top{background:#fff;border-bottom:1px solid #d1d7dc;padding:12px 20px;display:flex;gap:16px;align-items:center;position:sticky;top:0;z-index:5}
+.brand{font-weight:900;letter-spacing:3px;font-size:20px}.brand span{color:#15c5d8}
+.search{flex:1;max-width:620px;display:flex;align-items:center;border:1px solid #2d2f31;border-radius:999px;padding:0 16px;height:46px;background:#f7f9fa}
+.search input{border:0;background:none;outline:0;flex:1;font:inherit;font-size:15px;padding:0 8px}
+.top .home{margin-inline-start:auto;font-weight:700;font-size:14px}
+.hero{background:#1c1d1f;color:#fff;padding:36px 20px}.hero .in{max-width:1240px;margin:auto}.hero h1{margin:0 0 8px;font-size:32px}.hero p{margin:0;color:#d1d7dc;font-size:16px;line-height:1.8}
+.main{max-width:1240px;margin:auto;padding:26px 20px 60px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.chip{border:1px solid #2d2f31;background:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}.chip.on{background:#2d2f31;color:#fff}
+.count{color:#6a6f73;font-size:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px}
+.card{display:block;cursor:pointer}
+.card .cv{aspect-ratio:16/9;border:1px solid #d1d7dc;overflow:hidden;background:linear-gradient(135deg,#0b2545,#15c5d8);position:relative}
+.card .cv img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}.card:hover .cv img{transform:scale(1.04)}
+.card .cv .ph{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:20px;padding:16px;text-align:center;line-height:1.5}
+.card h3{font-size:16px;margin:10px 0 4px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .by{font-size:12px;color:#6a6f73}
+.card .meta{font-size:12px;color:#6a6f73;margin-top:4px}
+.card .pr{font-weight:900;font-size:17px;margin-top:6px;display:flex;gap:8px;align-items:baseline}.card .pr s{font-weight:400;color:#6a6f73;font-size:14px}
+.badge{display:inline-block;font-size:12px;font-weight:800;padding:3px 8px;border-radius:4px;margin-top:6px}
+.b-cert{background:#eceb98;color:#3d3c0a}.b-soon{background:#fff4d6;color:#8a5a00}
+.empty{text-align:center;color:#6a6f73;padding:60px 10px}
+@media(max-width:640px){.top{flex-wrap:wrap}.search{order:3;max-width:none;flex-basis:100%}.hero h1{font-size:25px}.grid{grid-template-columns:1fr 1fr;gap:14px}.card h3{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="top"><a class="brand" href="/">ORB<span>I</span>T</a>
+<label class="search"><span>🔍</span><input id="q" placeholder="ابحث عن كورس، مدرب أو تخصص"></label>
+<a class="home" href="/p2p.html" style="color:#c99400">💰 شراء رصيد أوربت</a><a href="/" style="font-weight:700;font-size:14px">← الرئيسية</a></div>
+<section class="hero"><div class="in"><h1>كل الكورسات</h1><p>كورسات طبية وعلمية بإشراف مدربين متخصصين، مع اختبارات وشهادات قابلة للتحقق.</p></div></section>
+<main class="main">
+<div class="chips" id="chips"></div>
+<div class="count" id="count"></div>
+<div class="grid" id="grid"><div class="empty">جاري التحميل...</div></div>
+</main>
+<script>
+(function(){
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function money(c,cur){var v=(Number(c)||0)/100;return (cur||'USD')==='USD'?'$'+v.toFixed(v%1?2:0):v.toLocaleString('ar-IQ')+' '+cur}
+  function dur(s){s=Number(s)||0;if(!s)return '';var h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?h+' س '+(m?m+' د':''):m+' د'}
+  var all=[],cat='',q=document.getElementById('q');
+  var pq=new URLSearchParams(location.search).get('q'); if(pq) q.value=pq;
+  function render(){
+    var t=q.value.trim().toLowerCase();
+    var list=all.filter(function(c){
+      if(cat && c.category!==cat) return false;
+      if(!t) return true;
+      return ((c.title_ar||'')+' '+(c.title_en||'')+' '+(c.instructor_name||'')+' '+(c.category||'')+' '+(c.description_ar||'')).toLowerCase().indexOf(t)>=0;
+    });
+    document.getElementById('count').textContent=list.length+' كورس';
+    document.getElementById('grid').innerHTML=list.length?list.map(function(c){
+      var p=c.pricing||{}, fin=p.finalPriceCents!=null?p.finalPriceCents:c.price_cents, org=p.originalPriceCents||c.price_cents;
+      var soon=c._n===0;
+      var cv=c.cover_image_url?'<img src="'+esc(c.cover_image_url)+'" alt="" loading="lazy">':'<div class="ph">'+esc(c.title_ar)+'</div>';
+      var meta=[]; if(c._n) meta.push(c._n+' حلقة'); if(c._d) meta.push(dur(c._d)); if(c.category) meta.push(c.category);
+      return '<a class="card" href="/course.html?slug='+encodeURIComponent(c.slug)+'"><div class="cv">'+cv+'</div><h3>'+esc(c.title_ar)+'</h3><div class="by">'+esc(c.instructor_name||'')+'</div><div class="meta">'+esc(meta.join(' • '))+'</div>'+
+        (soon?'<span class="badge b-soon">قريبًا</span>':'<div class="pr">'+(fin?money(fin,c.currency):'مجاني')+(org>fin?' <s>'+money(org,c.currency)+'</s>':'')+'</div><span class="badge b-cert">شهادة إتمام</span>')+'</a>';
+    }).join(''):'<div class="empty">ما لكينا كورس يطابق بحثك.</div>';
+  }
+  function chips(){
+    var cats=[]; all.forEach(function(c){ if(c.category && cats.indexOf(c.category)<0) cats.push(c.category); });
+    var h='<button class="chip on" data-c="">الكل</button>'+cats.map(function(c){return '<button class="chip" data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join('');
+    var el=document.getElementById('chips'); el.innerHTML=cats.length>1?h:'';
+    [].forEach.call(el.querySelectorAll('.chip'),function(b){b.onclick=function(){cat=b.dataset.c;[].forEach.call(el.querySelectorAll('.chip'),function(x){x.classList.toggle('on',x===b)});render();}});
+  }
+  q.addEventListener('input',render);
+  fetch('/api/courses').then(function(r){return r.json()}).then(function(d){
+    all=(d.courses||[]).filter(function(c){return c.status==='active'});
+    chips(); render();
+    return Promise.all(all.map(function(c){return fetch('/api/courses/'+encodeURIComponent(c.slug)).then(function(r){return r.json()}).then(function(x){var L=x.lectures||[];c._n=L.length;c._d=L.reduce(function(a,l){return a+(Number(l.duration_seconds)||0)},0);}).catch(function(){})}));
+  }).then(render).catch(function(){document.getElementById('grid').innerHTML='<div class="empty">تعذر تحميل الكورسات، حدّث الصفحة.</div>'});
+})();
+</script>
+</body>
+</html>

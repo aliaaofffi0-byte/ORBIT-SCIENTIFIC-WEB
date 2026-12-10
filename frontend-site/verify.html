@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+<script src="/assets/orbit-monitor.js?v=20261209-182615"></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>التحقق من الشهادة | Orbit</title><meta name="description" content="تحقق من صحة شهادات منصة Orbit"><link rel="icon" href="/assets/pwa/orbit-192.png"><style>*{box-sizing:border-box}body{margin:0;font-family:Tahoma,"Segoe UI",Arial,sans-serif;background:#f4f8fb;color:#10233f;line-height:1.9}
+a{color:#2b63e0}.top{background:#071a2f;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+.top a{color:#fff;text-decoration:none}.brand{font-weight:800;letter-spacing:3px;font-size:19px}.brand span{color:#15c5d8}
+.wrap{max-width:860px;margin:28px auto;padding:0 18px}.card{background:#fff;border:1px solid rgba(16,35,63,.1);border-radius:18px;padding:26px 26px 18px;margin-bottom:18px}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:22px 0 6px}.muted{color:#617086;font-size:14px}
+.btn{display:inline-block;background:linear-gradient(90deg,#15c5d8,#4d7cff);color:#fff!important;text-decoration:none;padding:11px 20px;border-radius:12px;font-weight:700;border:0;cursor:pointer;font-size:15px}
+.btn2{background:#071a2f}input{width:100%;padding:12px 14px;border:1px solid #cdd8e5;border-radius:12px;font-size:16px;margin:8px 0 12px;font-family:inherit}
+details{border-bottom:1px solid #e5edf5;padding:12px 0}summary{font-weight:700;cursor:pointer}foot,.foot{text-align:center;color:#617086;font-size:13px;padding:10px 0 30px}
+.foot a{margin:0 6px}.ok{background:#dcf6ee;color:#0f5c3a;border-radius:12px;padding:14px}.bad{background:#fde3e3;color:#8f1d1d;border-radius:12px;padding:14px}</style><style id="orbit-mobile-fix-v1">@media (max-width:820px){#anas-fab{bottom:20px!important;transform:scale(.85);transform-origin:bottom left}#floatingLoginBtn{display:none!important}}</style>
+</head><body>
+<div class="top"><a class="brand" href="/">ORB<span>I</span>T</a><a href="/">← العودة للرئيسية</a></div><div class="wrap"><div class="card"><h1>التحقق من الشهادة</h1><p>أدخل رمز الشهادة المطبوع عليها للتأكد من صحتها.</p>
+<form id="f"><input id="code" placeholder="رمز الشهادة" autocomplete="off" required><button class="btn" type="submit">تحقّق</button></form><div id="out" style="margin-top:14px"></div></div>
+<script>
+(function(){var f=document.getElementById('f'),o=document.getElementById('out'),c=document.getElementById('code');
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(x){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]})}
+function run(v){v=(v||'').trim();if(!v)return;o.innerHTML='جاري التحقق...';
+fetch('/api/learning/certificates/verify/'+encodeURIComponent(v)).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){
+if(x.ok&&x.j.valid){var k=x.j.certificate;o.innerHTML='<div class="ok"><strong>✓ شهادة صحيحة</strong><br>الاسم: '+esc((k.first_name||'')+' '+(k.last_name||''))+'<br>الكورس: '+esc(k.title_ar||k.title_en)+'<br>تاريخ الإصدار: '+esc(String(k.issued_at||'').slice(0,10))+'<br>الرمز: '+esc(k.certificate_code)+'</div>'}
+else{o.innerHTML='<div class="bad">✗ رمز الشهادة غير صحيح أو غير موجود.</div>'}}).catch(function(){o.innerHTML='<div class="bad">تعذّر التحقق الآن، حاول لاحقاً.</div>'})}
+f.addEventListener('submit',function(e){e.preventDefault();run(c.value)});var q=new URLSearchParams(location.search).get('code');if(q){c.value=q;run(q)}})();
+</script></div><div class="foot"><a href="/faq.html">الأسئلة الشائعة</a>·<a href="/contact.html">تواصل معنا</a>·<a href="/refund.html">سياسة الاسترداد</a>·<a href="/terms.html">الشروط والأحكام</a>·<a href="/privacy.html">سياسة الخصوصية</a>·<a href="/verify.html">التحقق من الشهادة</a><br>© فريق خبراء أوربت العلمي — العراق</div></body></html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="/assets/orbit-monitor.js?v=20261209-182615"></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سوق P2P — اشترِ رصيد أوربت | Orbit</title>
+<meta name="description" content="اشترِ رصيد أوربت بالدولار من وكلاء معتمدين بزين كاش وآسيا حوالة وكي كارد، والرصيد محجوز ومضمون لحد ما يوصلك.">
+<link rel="icon" href="/assets/pwa/orbit-192.png">
+<link rel="stylesheet" href="/assets/p2p/p2p.css?v=20261209-142145">
+</head>
+<body>
+<header id="opHead"></header>
+<div class="op-wrap">
+  <h1 class="op-title">اشترِ رصيد أوربت من وكيل</h1>
+  <p class="op-sub">اختار وكيل، حوّل له بزين كاش أو أي وسيلة يقبلها، وبعد ما يأكد الاستلام ينزل الرصيد بمحفظتك وتدفع بيه أي كورس. رصيد الوكيل يبقى <b>محجوز عدنا</b> طول الطلب، فحقك مضمون.</p>
+  <div class="op-filters">
+    <div class="op-tabs2"><b>شراء رصيد $</b></div>
+    <input id="fAmt" type="number" min="1" step="1" placeholder="المبلغ بالدولار" style="width:170px">
+    <select id="fMethod"><option value="">كل وسائل الدفع</option></select>
+    <span id="fCount" style="color:#707a8a"></span>
+  </div>
+  <table class="op-table">
+    <thead><tr><th>الوكيل</th><th>السعر</th><th>المتوفر / الحدود</th><th>وسائل الدفع</th><th></th></tr></thead>
+    <tbody id="ads"><tr><td colspan="5" class="op-empty">جاري التحميل...</td></tr></tbody>
+  </table>
+  <div class="op-card" style="margin-top:18px">
+    <b>شلون يشتغل؟</b>
+    <ol style="line-height:2;margin:8px 0 0;color:#474d57">
+      <li>تختار وكيل وتكتب المبلغ، فينحجز الرصيد من حساب الوكيل فورًا.</li>
+      <li>تحوّل المبلغ بالدينار للوكيل خلال <b id="payMin">15</b> دقيقة، وتضغط "تم التحويل".</li>
+      <li>الوكيل يأكد الاستلام فينزل الرصيد بمحفظتك. إذا ما أكد خلال ساعة تكدر تفتح اعتراض والإدارة تقرر.</li>
+    </ol>
+    <p style="margin:12px 0 0">تريد تشتغل وكيل وتربح من فرق السعر؟ <a href="/p2p-agent.html" style="color:#c99400;font-weight:800">قدّم كوكيل ←</a></p>
+  </div>
+</div>
+
+<div class="op-modal" id="buyModal"><div class="op-box">
+  <h3>شراء رصيد من <span id="bName"></span></h3>
+  <div class="op-note" id="bInfo"></div>
+  <div class="op-f" style="margin-top:14px"><label>أريد أن أشتري</label><div class="op-amt"><input id="bUsd" type="number" min="1" step="0.01" inputmode="decimal"><span>USD</span></div></div>
+  <div class="op-f"><label>راح أدفع</label><div class="op-amt"><input id="bIqd" type="number" min="50" step="50" inputmode="numeric"><span>IQD</span></div></div>
+  <div class="op-f"><label>وسيلة الدفع</label><select id="bMethod" class="op-in"></select></div>
+  <div class="op-note" id="bTerms" style="display:none"></div>
+  <p id="bErr" style="color:#c9283e;min-height:20px;margin:10px 0"></p>
+  <div class="op-row"><button class="op-btn op-ghost" id="bCancel" type="button">إلغاء</button><button class="op-btn op-buy" id="bGo" type="button">شراء</button></div>
+</div></div>
+
+<script src="/assets/p2p/p2p-common.js?v=20261209-142145"></script>
+<script>
+(function(){
+  OP.header('market');
+  var ads=[], methods={}, cur=null;
+  function stats(s){ return s.orders_30d+' طلب (30 يوم) | '+s.completion+'% إنجاز'+(s.avg_release_min?' | ~'+s.avg_release_min+' د للتحرير':''); }
+  function render(){
+    var amt=Number(document.getElementById('fAmt').value)||0, m=document.getElementById('fMethod').value;
+    var list=ads.filter(function(a){ if(m && a.methods.indexOf(m)<0) return false; if(amt && (amt*100<a.min_cents || amt*100>a.max_cents)) return false; return true; });
+    document.getElementById('fCount').textContent=list.length+' إعلان';
+    document.getElementById('ads').innerHTML=list.length?list.map(function(a){
+      return '<tr><td class="op-adv"><b><span class="op-av">'+OP.esc(a.agent_name.charAt(0))+'</span>'+OP.esc(a.agent_name)+'</b><small>'+stats(a.stats)+'</small></td>'+
+        '<td><div class="op-price">'+a.price_iqd.toLocaleString('en-US')+' <small>د.ع / $</small></div></td>'+
+        '<td class="op-lim"><div><span>المتوفر</span>'+OP.usd(a.available_cents)+'</div><div><span>الحدود</span>'+OP.usd(a.min_cents)+' - '+OP.usd(a.max_cents)+'</div></td>'+
+        '<td>'+a.methods.map(function(x){return '<div class="op-m">'+OP.esc(methods[x]||x)+'</div>'}).join('')+'</td>'+
+        '<td>'+(a.mine?'<span class="op-b op-muted">إعلانك</span>':'<button class="op-btn op-buy" data-id="'+a.id+'">شراء $</button>')+'</td></tr>';
+    }).join(''):'<tr><td colspan="5" class="op-empty">'+(ads.length?'ماكو إعلان يطابق الفلتر.':'ماكو وكلاء متوفرين هسه، ارجع بعد شوية.')+'</td></tr>';
+    [].forEach.call(document.querySelectorAll('[data-id]'),function(b){b.onclick=function(){openBuy(Number(b.dataset.id))}});
+  }
+  function openBuy(id){
+    cur=ads.filter(function(a){return a.id===id})[0]; if(!cur) return;
+    document.getElementById('bName').textContent=cur.agent_name;
+    document.getElementById('bInfo').innerHTML='السعر <b>'+cur.price_iqd.toLocaleString('en-US')+' د.ع</b> لكل دولار • الحدود '+OP.usd(cur.min_cents)+' - '+OP.usd(cur.max_cents)+'<br>'+stats(cur.stats);
+    document.getElementById('bMethod').innerHTML=cur.methods.map(function(x){return '<option value="'+x+'">'+OP.esc(methods[x]||x)+'</option>'}).join('');
+    var t=document.getElementById('bTerms'); t.style.display=cur.terms?'':'none'; t.textContent=cur.terms?'شروط الوكيل: '+cur.terms:'';
+    var pre=Number(document.getElementById('fAmt').value)||Number(new URLSearchParams(location.search).get('amount'))||'';
+    document.getElementById('bUsd').value=pre; syncIqd();
+    document.getElementById('bErr').textContent='';
+    document.getElementById('buyModal').classList.add('on');
+  }
+  function syncIqd(){ var u=Number(document.getElementById('bUsd').value)||0; document.getElementById('bIqd').value=u?Math.ceil(u*cur.price_iqd/50)*50:''; }
+  function syncUsd(){ var d=Number(document.getElementById('bIqd').value)||0; document.getElementById('bUsd').value=d?Math.floor(d/cur.price_iqd*100)/100:''; }
+  document.getElementById('bUsd').oninput=syncIqd; document.getElementById('bIqd').oninput=syncUsd;
+  document.getElementById('bCancel').onclick=function(){document.getElementById('buyModal').classList.remove('on')};
+  document.getElementById('bGo').onclick=function(){
+    var b=this, cents=Math.round((Number(document.getElementById('bUsd').value)||0)*100);
+    if(cents<cur.min_cents||cents>cur.max_cents){document.getElementById('bErr').textContent='المبلغ لازم يكون بين '+OP.usd(cur.min_cents)+' و '+OP.usd(cur.max_cents);return;}
+    b.disabled=true;
+    OP.req('/p2p/orders',{method:'POST',body:{ad_id:cur.id,usd_cents:cents,method:document.getElementById('bMethod').value}})
+      .then(function(d){location.href='/p2p-order.html?id='+d.id})
+      .catch(function(e){document.getElementById('bErr').textContent=e.message;b.disabled=false;});
+  };
+  ['fAmt','fMethod'].forEach(function(id){document.getElementById(id).addEventListener('input',render)});
+  var qa=new URLSearchParams(location.search).get('amount'); if(qa) document.getElementById('fAmt').value=Math.ceil(Number(qa));
+  function load(){ return OP.req('/p2p/ads').then(function(d){ ads=d.ads||[]; methods=d.methods||{}; document.getElementById('payMin').textContent=d.pay_minutes||15;
+    var sel=document.getElementById('fMethod'); if(sel.options.length<2) Object.keys(methods).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=methods[k];sel.appendChild(o)});
+    render(); }).catch(function(e){document.getElementById('ads').innerHTML='<tr><td colspan="5" class="op-empty">'+OP.esc(e.message)+'</td></tr>'}); }
+  load(); setInterval(function(){ if(!document.hidden && !document.getElementById('buyModal').classList.contains('on')) load(); },20000);
+})();
+</script>
+</body>
+</html>

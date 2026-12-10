@@ -1,0 +1,111 @@
+/* ORBIT BRAND UNIFY v6.1.6 */
+/* Research Experts */
+#orbit-research-experts-entry .ore-box{
+  background:
+    radial-gradient(circle at 14% 18%, rgba(21,197,216,.18), transparent 34%),
+    radial-gradient(circle at 86% 82%, rgba(77,124,255,.18), transparent 36%),
+    linear-gradient(135deg,#071a2f 0%,#0b2545 55%,#113d68 100%) !important;
+  border:1px solid rgba(120,214,255,.18) !important;
+  box-shadow:0 28px 78px rgba(7,26,47,.30) !important;
+}
+#orbit-research-experts-entry .ore-primary{
+  background:linear-gradient(135deg,#15c5d8,#4d7cff) !important;
+  color:#fff !important;
+  box-shadow:0 12px 30px rgba(77,124,255,.26) !important;
+}
+#orbit-research-experts-entry .ore-secondary{
+  color:#10233f !important;
+  background:#fff !important;
+  border:1px solid rgba(255,255,255,.6) !important;
+}
+#orbit-research-experts-entry .ore-feature{
+  background:linear-gradient(135deg,rgba(21,197,216,.10),rgba(77,124,255,.10)) !important;
+  border:1px solid rgba(124,215,255,.22) !important;
+  color:#f4fbff !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05) !important;
+}
+#orbit-research-experts-entry .ore-feature:hover{
+  border-color:rgba(21,197,216,.46) !important;
+  background:linear-gradient(135deg,rgba(21,197,216,.16),rgba(77,124,255,.15)) !important;
+}
+#orbit-research-experts-entry h2,
+#orbit-research-experts-entry p{color:#f5fbff !important}
+
+#orbit-research-experts-shortcut{
+  background:linear-gradient(135deg,#15c5d8,#4d7cff) !important;
+  color:#fff !important;
+  border:1px solid rgba(255,255,255,.16) !important;
+  box-shadow:0 14px 34px rgba(46,125,224,.30) !important;
+}
+#orbit-research-experts-shortcut:hover{
+  filter:brightness(1.06);
+  transform:translateY(-1px);
+}
+
+/* Anas widget */
+[id*="anas" i][class*="header" i],
+[class*="anas" i] [class*="header" i],
+[id*="anas" i] header{
+  background:linear-gradient(135deg,#071a2f,#0b2545) !important;
+  color:#fff !important;
+  border-color:rgba(120,214,255,.14) !important;
+}
+[id*="anas" i][class*="widget" i],
+[id*="anas" i][class*="chat" i],
+[class*="anas" i][class*="widget" i],
+[class*="anas" i][class*="chat" i]{
+  border-color:rgba(77,124,255,.16) !important;
+  box-shadow:0 24px 70px rgba(7,26,47,.24) !important;
+}
+[class*="anas" i] button,
+[id*="anas" i] button{
+  border-color:rgba(77,124,255,.18) !important;
+}
+[class*="anas" i] button[type="submit"],
+[class*="anas" i] [class*="send" i],
+[id*="anas" i] button[type="submit"],
+[id*="anas" i] [class*="send" i]{
+  background:linear-gradient(135deg,#15c5d8,#4d7cff) !important;
+  color:#fff !important;
+}
+[class*="anas" i] input,
+[class*="anas" i] textarea,
+[id*="anas" i] input,
+[id*="anas" i] textarea{
+  border-color:rgba(77,124,255,.28) !important;
+  background:#fff !important;
+  color:#10233f !important;
+}
+[class*="anas" i] [class*="message" i],
+[id*="anas" i] [class*="message" i]{
+  border-color:rgba(77,124,255,.12) !important;
+}
+[class*="anas" i] [class*="user" i][class*="message" i],
+[id*="anas" i] [class*="user" i][class*="message" i],
+[class*="anas" i] [class*="outgoing" i],
+[id*="anas" i] [class*="outgoing" i]{
+  background:linear-gradient(135deg,#0b2545,#113d68) !important;
+  color:#fff !important;
+}
+[class*="anas" i] [class*="bot" i][class*="message" i],
+[id*="anas" i] [class*="bot" i][class*="message" i],
+[class*="anas" i] [class*="incoming" i],
+[id*="anas" i] [class*="incoming" i]{
+  background:#f7fbfd !important;
+  color:#10233f !important;
+}
+
+/* common fallbacks */
+#anasWidget,#anas-widget,#anasChat,#anas-chat,.anas-widget,.anas-chat{
+  --orbit-anas-navy:#071a2f;
+  --orbit-anas-blue:#4d7cff;
+  --orbit-anas-cyan:#15c5d8;
+}
+#anasWidget .chat-header,#anas-widget .chat-header,#anasChat .chat-header,#anas-chat .chat-header,
+.anas-widget .chat-header,.anas-chat .chat-header{
+  background:linear-gradient(135deg,#071a2f,#0b2545) !important;
+}
+#anasWidget .send-button,#anas-widget .send-button,#anasChat .send-button,#anas-chat .send-button,
+.anas-widget .send-button,.anas-chat .send-button{
+  background:linear-gradient(135deg,#15c5d8,#4d7cff) !important;
+}

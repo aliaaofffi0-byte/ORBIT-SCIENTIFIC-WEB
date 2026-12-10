@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>تسجيل الدخول | Orbit</title>
+<style>
+:root{--navy:#071a2f;--navy2:#0b2545;--cyan:#15c5d8;--blue:#4d7cff;--surface:#f5f9fc;--text:#10233f;--muted:#617086;--border:rgba(16,35,63,.12);--shadow:0 28px 80px rgba(7,26,47,.17)}
+*{box-sizing:border-box}body{margin:0;font-family:"Times New Roman",Times,serif;background:radial-gradient(circle at 15% 20%,rgba(21,197,216,.18),transparent 28%),radial-gradient(circle at 85% 12%,rgba(77,124,255,.16),transparent 30%),linear-gradient(135deg,#f7fbfd,#eaf3f8);color:var(--text);min-height:100vh}.page{min-height:100vh;display:grid;grid-template-columns:1.05fr .95fr}.visual{background:linear-gradient(145deg,rgba(7,26,47,.97),rgba(11,37,69,.94));color:white;padding:56px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}.visual:before,.visual:after{content:"";position:absolute;border:1px solid rgba(21,197,216,.28);border-radius:50%;width:520px;height:520px;left:-180px;top:120px;transform:rotate(-22deg)}.visual:after{width:380px;height:240px;left:-80px;top:250px;border-color:rgba(77,124,255,.38);transform:rotate(30deg)}.brand{display:flex;align-items:center;gap:12px;position:relative;z-index:2;text-decoration:none;color:inherit}.mark{width:52px;height:52px;position:relative;display:grid;place-items:center}.mark:before,.mark:after{content:"";position:absolute;border:2px solid var(--cyan);border-radius:50%;inset:7px 1px;transform:rotate(-28deg)}.mark:after{inset:1px 7px;border-color:var(--blue);transform:rotate(28deg)}.core{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--blue));box-shadow:0 0 24px var(--cyan)}.brand strong{font-size:27px;letter-spacing:2px}.hero-copy{position:relative;z-index:2;max-width:620px}.hero-copy span{display:inline-block;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:8px 14px;color:var(--cyan)}.hero-copy h1{font-size:clamp(40px,5vw,70px);line-height:1.1;margin:20px 0}.hero-copy p{color:rgba(255,255,255,.72);font-size:20px}.feature-list{display:grid;gap:12px;margin-top:28px}.feature{display:flex;align-items:center;gap:12px;color:rgba(255,255,255,.86)}.tick{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(21,197,216,.16);color:var(--cyan)}.visual small{position:relative;z-index:2;color:rgba(255,255,255,.45)}.auth-side{padding:42px;display:grid;place-items:center}.card{width:min(480px,100%);background:rgba(255,255,255,.91);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.9);border-radius:30px;padding:36px;box-shadow:var(--shadow)}.back{display:inline-block;color:var(--muted);text-decoration:none;margin-bottom:20px}.card h2{font-size:36px;margin:0 0 8px}.card>p{color:var(--muted);margin:0 0 28px}.field{margin-bottom:17px}.field label{display:block;font-weight:700;margin-bottom:8px}.input-wrap{position:relative}.input-wrap input{width:100%;height:52px;border:1px solid var(--border);border-radius:15px;padding:0 15px;font-family:inherit;font-size:16px;background:#fff;outline:none}.input-wrap input:focus{border-color:var(--blue);box-shadow:0 0 0 4px rgba(77,124,255,.1)}.password-toggle{position:absolute;left:12px;top:50%;transform:translateY(-50%);border:0;background:transparent;cursor:pointer;color:var(--muted)}.row{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:14px}.row a{color:var(--blue);text-decoration:none;cursor:pointer}.remember{display:flex;align-items:center;gap:7px}.btn{width:100%;border:0;border-radius:15px;padding:14px 18px;font-family:inherit;font-weight:800;font-size:17px;cursor:pointer}.primary{background:linear-gradient(135deg,var(--cyan),var(--blue));color:white;box-shadow:0 14px 30px rgba(77,124,255,.25);margin-top:22px}.primary:disabled{opacity:.6;cursor:not-allowed}.error{display:none;color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:12px;padding:10px 12px;margin-top:14px}.success{display:none;color:#0f7a4a;background:#effaf3;border:1px solid #bfe8cf;border-radius:12px;padding:10px 12px;margin-top:14px}.register-note{text-align:center;color:var(--muted);margin-top:20px}.register-note a{color:var(--blue);font-weight:700;text-decoration:none;cursor:pointer}.name-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.code-input{text-align:center;font-size:28px!important;letter-spacing:10px;font-weight:700}.whatsapp-link{display:inline-flex;align-items:center;justify-content:center;width:100%;margin-top:14px;padding:13px 18px;border-radius:14px;background:#25d366;color:white;text-decoration:none;font-weight:800}.hidden{display:none !important}
+@media(max-width:900px){.page{grid-template-columns:1fr}.visual{min-height:360px;padding:34px}.visual small{display:none}.hero-copy h1{font-size:42px}.auth-side{padding:26px 18px}.card{margin-top:-50px;position:relative;z-index:3}}@media(max-width:520px){.visual{min-height:300px;padding:24px}.hero-copy p,.feature-list{display:none}.brand strong{font-size:23px}.card{padding:25px 20px;border-radius:24px}.card h2{font-size:30px}.row{align-items:flex-start;flex-direction:column}.auth-side{padding-inline:12px}.name-row{grid-template-columns:1fr}}
+
+.channel-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}.channel-option{border:1px solid var(--border);border-radius:15px;padding:13px 10px;background:#fff;cursor:pointer;text-align:center;font-weight:700}.channel-option:has(input:checked){border-color:var(--blue);box-shadow:0 0 0 4px rgba(77,124,255,.09);background:#f5f8ff}.channel-option input{margin-inline-end:6px}.hint{font-size:13px;color:var(--muted);margin-top:8px}.otp-actions{display:flex;gap:10px;margin-top:10px}.otp-actions .btn{font-size:14px;padding:11px}.countdown{font-variant-numeric:tabular-nums;font-weight:700;color:var(--blue)}
+</style>
+
+  <link rel="stylesheet" href="/assets/orbit-brand-v616.css?v=6.1.6">
+<!-- ORBIT_GLOBAL_MOBILE_V13 -->
+<!-- /ORBIT_GLOBAL_MOBILE_V13 -->
+
+<meta name="orbit-build" content="17.0.20260811">
+<style id="ORBIT_FORCE_RESPONSIVE_V17">
+
+/* ORBIT FORCE ALL DEVICES v17.0 — inline responsive layer */
+*,*::before,*::after{box-sizing:border-box!important}
+html{width:100%!important;max-width:100%!important;-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;scroll-behavior:smooth}
+body{width:100%!important;max-width:100%!important;margin:0!important;overflow-x:hidden!important}
+img,picture,video,canvas,svg,iframe{max-width:100%!important}
+img,picture,video,canvas,svg{height:auto!important}
+button,input,select,textarea{font:inherit;max-width:100%!important}
+main,header,footer,section,article,div{min-width:0}
+table{border-collapse:collapse}
+
+@media (max-width:1180px){
+ html,body,main{min-width:0!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important}
+ html,body{overflow-x:hidden!important}
+ body{overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;min-height:100svh!important}
+ main{display:block!important;overflow:visible!important;position:relative!important}
+ main>section,section[id],footer{width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;max-height:none!important;visibility:visible!important;opacity:1!important}
+ .container{width:min(calc(100% - 32px),1180px)!important;max-width:1180px!important;margin-inline:auto!important;min-width:0!important}
+ .hero-grid,.video-grid,.split,.smart-contest,.services-grid,.plans-grid,.trainer-grid,.course-grid,#dynamicCourseGrid,#dynamicTrainerGrid,.footer-grid,.section-head{min-width:0!important;max-width:100%!important}
+ .hero-grid>*,.video-grid>*,.split>*,.smart-contest>*,.services-grid>*,.plans-grid>*,.trainer-grid>*,.course-grid>*,#dynamicCourseGrid>*,#dynamicTrainerGrid>*,.footer-grid>*,.section-head>*{min-width:0!important;max-width:100%!important}
+ .services-grid,.plans-grid,.trainer-grid,.course-grid,#dynamicCourseGrid,#dynamicTrainerGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .video-wrap,.video-section{width:100%!important;max-width:100%!important;height:auto!important;overflow:hidden!important}
+ .video-wrap iframe,.video-section iframe,iframe[src*="mediadelivery.net"]{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;aspect-ratio:16/9!important;min-height:0!important;transform:none!important;border:0!important}
+ .comparison-scroll,.compare-wrap,.table-wrap,[class*="table-wrap"],[class*="table-scroll"]{width:100%!important;max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch!important}
+ h1,h2,h3,h4,h5,h6,p,a,span,strong,small,li,button{overflow-wrap:break-word!important}
+}
+
+@media (max-width:700px){
+ :root{--orbit-force-gutter:14px}
+ .container{width:calc(100% - (var(--orbit-force-gutter) * 2))!important;max-width:100%!important;margin-inline:auto!important;padding-inline:0!important}
+ .hero-grid,.video-grid,.split,.smart-contest,.services-grid,.plans-grid,.trainer-grid,.course-grid,#dynamicCourseGrid,#dynamicTrainerGrid,.footer-grid,.section-head{grid-template-columns:minmax(0,1fr)!important}
+ header,.topbar,.nav,.nav-actions,.brand,.brand-text{min-width:0!important;max-width:100%!important}
+ .nav{width:100%!important;gap:10px!important;padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important}
+ .orbit-cover{width:100%!important;min-height:100svh!important;height:auto!important;max-height:none!important;overflow:visible!important;padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important;padding-bottom:max(28px,env(safe-area-inset-bottom))!important}
+ .orbit-cover-inner,.cover-kicker,.cover-message,.cover-actions{width:100%!important;max-width:100%!important;min-width:0!important}
+ .cover-logo{width:min(42vw,190px)!important;height:auto!important;max-width:190px!important;max-height:190px!important}
+ .cover-title{max-width:100%!important;font-size:clamp(60px,22vw,102px)!important;line-height:.92!important;letter-spacing:-3px!important}
+ .cover-message p{font-size:clamp(18px,5vw,27px)!important}
+ .cover-actions{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ .cover-btn{width:100%!important;min-width:0!important;white-space:normal!important;text-align:center!important}
+ .service-card,.plan-card,.trainer-card,.trainer,.course-card,.panel,.career-card,.career-desktop-card,.ore-box{width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;max-height:none!important}
+ #dynamicCourseGrid,#dynamicTrainerGrid{display:grid!important;width:100%!important;gap:18px!important}
+ #dynamicCourseGrid .course-card,#dynamicTrainerGrid .trainer{width:100%!important;display:block!important}
+ #dynamicCourseGrid .course-cover{width:100%!important;height:clamp(180px,52vw,250px)!important;min-height:0!important}
+ #dynamicCourseGrid .course-cover img{width:100%!important;height:100%!important;object-fit:cover!important}
+ section,section[id],main>section{height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important}
+ .modal,.plans-modal,[role="dialog"]{max-width:100vw!important}
+ .modal-content,.plans-modal-content,[role="dialog"]>*{max-width:calc(100vw - 24px)!important;max-height:calc(100svh - 24px)!important;overflow:auto!important;-webkit-overflow-scrolling:touch!important}
+ pre,code{white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+}
+@media (max-width:390px){:root{--orbit-force-gutter:10px}.cover-title{font-size:clamp(54px,21vw,80px)!important}}
+
+</style>
+<script src="/assets/admin-i18n.js?v=1.0.1"></script>
+</head>
+<body>
+<div class="page">
+<section class="visual">
+<a class="brand" href="index.html"><span class="mark"><span class="core"></span></span><strong>ORBIT</strong></a>
+<div class="hero-copy"><span>بوابة الإدارة</span><h1>إدارة Orbit في مدار واحد</h1><p>دخول مخصص لإدارة منصة Orbit والتحكم بالمحتوى والطلبات والمستخدمين.</p><div class="feature-list"><div class="feature"><b class="tick">✓</b> إدارة الكورسات والمحتوى</div><div class="feature"><b class="tick">✓</b> إدارة المستخدمين والعضويات</div><div class="feature"><b class="tick">✓</b> إدارة الطلبات والتقارير</div></div></div>
+<small>Orbit Medical Learning Platform</small>
+</section>
+<section class="auth-side">
+
+  <!-- Login form -->
+  <form class="card" id="loginForm">
+    <a class="back" href="index.html">← العودة إلى الموقع</a>
+    <h2>تسجيل الدخول</h2>
+    <p>أدخل بيانات حسابك للوصول إلى بوابة الإدارة.</p>
+    <div class="field"><label for="loginEmail">البريد الإلكتروني</label><div class="input-wrap"><input id="loginEmail" type="email" autocomplete="username" placeholder="name@example.com" required></div></div>
+    <div class="field"><label for="loginPassword">كلمة المرور</label><div class="input-wrap"><input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••" required><button class="password-toggle" type="button" id="togglePassword">إظهار</button></div></div>
+    <div class="field hidden" id="totpField"><label for="loginTotp">رمز التحقق (2FA)</label><div class="input-wrap"><input id="loginTotp" inputmode="numeric" placeholder="123456"></div></div>
+    <div class="row"><label class="remember"><input type="checkbox" checked disabled> تذكرني</label><a id="forgotLink">نسيت كلمة المرور؟</a></div>
+    <button class="btn primary" type="submit" id="loginSubmitBtn">الدخول إلى بوابة الإدارة</button>
+    <div class="error" id="loginError"></div>
+    <div class="success" id="loginSuccess"></div>
+    <div class="register-note">ليس لديك حساب؟ <a id="showRegister">إنشاء حساب جديد</a></div>
+  </form>
+
+  <!-- Register form -->
+  <form class="card hidden" id="registerForm">
+    <a class="back" href="index.html">← العودة إلى الموقع</a>
+    <h2>إنشاء حساب</h2>
+    <p>انضم إلى Orbit وابدأ رحلتك العلمية.</p>
+    <div class="name-row">
+      <div class="field"><label for="regFirst">الاسم الأول</label><div class="input-wrap"><input id="regFirst" required></div></div>
+      <div class="field"><label for="regLast">الاسم الأخير</label><div class="input-wrap"><input id="regLast" required></div></div>
+    </div>
+    <div class="field"><label for="regEmail">البريد الإلكتروني</label><div class="input-wrap"><input id="regEmail" type="email" autocomplete="username" placeholder="name@example.com" required></div></div>
+    <div class="field"><label for="regPhone">رقم واتساب (اختياري)</label><div class="input-wrap"><input id="regPhone" type="tel" placeholder="مثال: 07701234567"></div></div>
+    <div class="field"><label for="regPassword">كلمة المرور</label><div class="input-wrap"><input id="regPassword" type="password" autocomplete="new-password" placeholder="8 أحرف على الأقل" required minlength="8"></div></div>
+    <div class="field"><label for="regReferral">كود الإحالة (اختياري)</label><div class="input-wrap"><input id="regReferral" placeholder="مثال: A1B2C3D4E5"></div></div>
+    <button class="btn primary" type="submit" id="registerSubmitBtn">إنشاء الحساب</button>
+    <div class="error" id="registerError"></div>
+    <div class="success" id="registerSuccess"></div>
+    <div class="register-note">لديك حساب بالفعل؟ <a id="showLogin">تسجيل الدخول</a></div>
+  </form>
+
+
+  <!-- Email verification form -->
+  <form class="card hidden" id="verifyForm">
+    <a class="back" href="index.html">← العودة إلى الموقع</a>
+    <h2>تأكيد البريد الإلكتروني</h2>
+    <p id="verifyIntro">أرسلنا رمزًا من 6 أرقام إلى بريدك. أدخله هنا لتفعيل حسابك.</p>
+    <div class="field"><label for="verifyEmail">البريد الإلكتروني</label><div class="input-wrap"><input id="verifyEmail" type="email" readonly></div></div>
+    <div class="field"><label for="verifyCode">رمز التحقق</label><div class="input-wrap"><input class="code-input" id="verifyCode" inputmode="numeric" maxlength="6" placeholder="000000" required></div></div>
+    <button class="btn primary" type="submit" id="verifySubmitBtn">تأكيد الحساب</button>
+    <div class="error" id="verifyError"></div>
+    <div class="success" id="verifySuccess"></div>
+    <button class="btn" type="button" id="resendCodeBtn">إعادة إرسال الرمز</button>
+    <div class="register-note"><a id="verifyBackToLogin">العودة لتسجيل الدخول</a></div>
+  </form>
+
+  <!-- Password recovery: choose channel -->
+  <form class="card hidden" id="forgotForm">
+    <a class="back" href="index.html">← العودة إلى الموقع</a>
+    <h2>استعادة كلمة المرور</h2>
+    <p>أدخل بريد حسابك واختر أين تريد استلام رمز التحقق.</p>
+    <div class="field"><label for="forgotEmail">البريد الإلكتروني</label><div class="input-wrap"><input id="forgotEmail" type="email" autocomplete="email" required></div></div>
+    <div class="field"><label>طريقة استلام الرمز</label><div class="channel-grid">
+      <label class="channel-option"><input type="radio" name="resetChannel" value="email" checked> البريد الإلكتروني</label>
+      <label class="channel-option"><input type="radio" name="resetChannel" value="whatsapp"> واتساب</label>
+    </div><div class="hint">واتساب يعمل فقط إذا كان رقمك محفوظًا في حسابك وخدمة واتساب مفعّلة.</div></div>
+    <button class="btn primary" type="submit" id="forgotSubmitBtn">إرسال رمز التحقق</button>
+    <div class="error" id="forgotError"></div><div class="success" id="forgotSuccess"></div>
+    <div class="register-note"><a id="backToLogin">العودة لتسجيل الدخول</a></div>
+  </form>
+
+  <!-- Password recovery: verify OTP -->
+  <form class="card hidden" id="resetOtpForm">
+    <a class="back" href="#" id="otpBack">← تغيير طريقة الاستلام</a>
+    <h2>أدخل رمز التحقق</h2>
+    <p id="resetOtpIntro">أدخل الرمز المكوّن من 6 أرقام. الرمز صالح لمدة 10 دقائق.</p>
+    <div class="field"><label for="resetOtpCode">رمز التحقق</label><div class="input-wrap"><input class="code-input" id="resetOtpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required></div></div>
+    <button class="btn primary" type="submit" id="resetOtpBtn">تحقق من الرمز</button>
+    <div class="error" id="resetOtpError"></div><div class="success" id="resetOtpSuccess"></div>
+    <div class="otp-actions"><button class="btn" type="button" id="resendResetOtp">إعادة إرسال الرمز</button></div>
+    <div class="hint">يمكن إعادة الإرسال بعد <span class="countdown" id="resetCountdown">60</span> ثانية.</div>
+  </form>
+
+  <!-- Password recovery: set new password -->
+  <form class="card hidden" id="newPasswordForm">
+    <a class="back" href="index.html">← العودة إلى الموقع</a>
+    <h2>كلمة مرور جديدة</h2>
+    <p>اختر كلمة مرور جديدة لحسابك. بعد الحفظ سيتم إنهاء الجلسات القديمة لحماية الحساب.</p>
+    <div class="field"><label for="newResetPassword">كلمة المرور الجديدة</label><div class="input-wrap"><input id="newResetPassword" type="password" autocomplete="new-password" minlength="8" required></div></div>
+    <div class="field"><label for="confirmResetPassword">تأكيد كلمة المرور</label><div class="input-wrap"><input id="confirmResetPassword" type="password" autocomplete="new-password" minlength="8" required></div></div>
+    <button class="btn primary" type="submit" id="newPasswordBtn">حفظ كلمة المرور الجديدة</button>
+    <div class="error" id="newPasswordError"></div><div class="success" id="newPasswordSuccess"></div>
+  </form>
+
+</section>
+</div>
+<script src="assets/api.js?v=1.13.0"></script>
+<script>
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+const forgotForm = document.getElementById('forgotForm');
+const verifyForm = document.getElementById('verifyForm');
+const resetOtpForm = document.getElementById('resetOtpForm');
+const newPasswordForm = document.getElementById('newPasswordForm');
+
+function showOnly(form) {
+  [loginForm, registerForm, forgotForm, verifyForm, resetOtpForm, newPasswordForm].forEach(f => f.classList.toggle('hidden', f !== form));
+}
+document.getElementById('showRegister').onclick = () => showOnly(registerForm);
+document.getElementById('showLogin').onclick = () => showOnly(loginForm);
+document.getElementById('forgotLink').onclick = () => showOnly(forgotForm);
+document.getElementById('backToLogin').onclick = () => showOnly(loginForm);
+document.getElementById('verifyBackToLogin').onclick = () => showOnly(loginForm);
+
+document.getElementById('togglePassword').onclick = function () {
+  const password = document.getElementById('loginPassword');
+  password.type = password.type === 'password' ? 'text' : 'password';
+  this.textContent = password.type === 'password' ? 'إظهار' : 'إخفاء';
+};
+
+async function redirectAfterLogin(user) {
+  if (user && user.role === 'admin') {
+    location.href = 'admin.html';
+    return;
+  }
+
+  try { await OrbitAPI.logout(); } catch (_) {}
+
+  const errorBox = document.getElementById('loginError');
+  if (errorBox) {
+    errorBox.textContent = 'هذا الرابط مخصص لحسابات الإدارة فقط.';
+    errorBox.style.display = 'block';
+  }
+}
+
+// If already logged in, skip straight to the right dashboard.
+OrbitAPI.me()
+  .then(({ user }) => redirectAfterLogin(user))
+  .catch(() => {});
+
+loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errorBox = document.getElementById('loginError');
+  const successBox = document.getElementById('loginSuccess');
+  errorBox.style.display = 'none'; successBox.style.display = 'none';
+  const btn = document.getElementById('loginSubmitBtn');
+  btn.disabled = true;
+  try {
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const totpCode = document.getElementById('loginTotp').value.trim();
+    const result = await OrbitAPI.login({ email, password, totpCode: totpCode || undefined });
+    if (result.requiresTotp) {
+      document.getElementById('totpField').classList.remove('hidden');
+      successBox.textContent = 'أدخل رمز التحقق من تطبيق المصادقة الخاص بك';
+      successBox.style.display = 'block';
+      btn.disabled = false;
+      return;
+    }
+    redirectAfterLogin(result.user);
+  } catch (err) {
+    if (err.code === 'email_not_verified') {
+      document.getElementById('verifyEmail').value = document.getElementById('loginEmail').value.trim();
+      showOnly(verifyForm);
+      return;
+    }
+    errorBox.textContent = err.message || 'بيانات الدخول غير صحيحة';
+    errorBox.style.display = 'block';
+    btn.disabled = false;
+  }
+});
+
+registerForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errorBox = document.getElementById('registerError');
+  errorBox.style.display = 'none';
+  const btn = document.getElementById('registerSubmitBtn');
+  btn.disabled = true;
+  try {
+    const payload = {
+      firstName: document.getElementById('regFirst').value.trim(),
+      lastName: document.getElementById('regLast').value.trim(),
+      email: document.getElementById('regEmail').value.trim(),
+      phone: document.getElementById('regPhone').value.trim() || undefined,
+      password: document.getElementById('regPassword').value,
+      referralCode: document.getElementById('regReferral').value.trim() || undefined,
+    };
+    const result = await OrbitAPI.register(payload);
+    const successBox = document.getElementById('registerSuccess');
+    successBox.textContent = result.message || 'تم إرسال رمز التحقق إلى بريدك.';
+    successBox.style.display = 'block';
+    document.getElementById('verifyEmail').value = result.email || payload.email;
+    document.getElementById('verifyIntro').textContent = `أرسلنا رمزًا من 6 أرقام إلى ${result.email || payload.email}. أدخله لتفعيل الحساب.`;
+    setTimeout(() => showOnly(verifyForm), 1200);
+  } catch (err) {
+    if (err.code === 'email_pending_verification' || err.code === 'email_delivery_failed') {
+      const email = document.getElementById('regEmail').value.trim();
+      document.getElementById('verifyEmail').value = email;
+      document.getElementById('verifyIntro').textContent =
+        err.code === 'email_delivery_failed'
+          ? 'تم حفظ حسابك، لكن تعذر إرسال الرمز. اضغط إعادة إرسال الرمز بعد دقيقة.'
+          : `هذا الحساب ينتظر التفعيل. اطلب رمزًا جديدًا إلى ${email}.`;
+      showOnly(verifyForm);
+      btn.disabled = false;
+      return;
+    }
+    errorBox.textContent = (err && err.message === 'Failed to fetch') ? 'تعذر الاتصال بخادم Orbit. شغّلي START_ORBIT_FINAL.bat واتركي نافذة الخادم السوداء مفتوحة.' : (err.message || 'تعذر إنشاء الحساب');
+    errorBox.style.display = 'block';
+    btn.disabled = false;
+  }
+});
+
+verifyForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errorBox = document.getElementById('verifyError');
+  const successBox = document.getElementById('verifySuccess');
+  const btn = document.getElementById('verifySubmitBtn');
+  errorBox.style.display = 'none'; successBox.style.display = 'none'; btn.disabled = true;
+  try {
+    const result = await OrbitAPI.verifyEmail({
+      email: document.getElementById('verifyEmail').value.trim(),
+      code: document.getElementById('verifyCode').value.trim(),
+    });
+    successBox.innerHTML = `${result.message || 'تم تفعيل الحساب بنجاح.'}<br><a class="whatsapp-link" href="${result.whatsappContactUrl}" target="_blank" rel="noopener">تواصل معنا عبر واتساب</a>`;
+    successBox.style.display = 'block';
+    setTimeout(() => redirectAfterLogin(result.user), 3500);
+  } catch (err) {
+    errorBox.textContent = err.message || 'تعذر تأكيد الحساب';
+    errorBox.style.display = 'block';
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('resendCodeBtn').onclick = async function () {
+  const errorBox = document.getElementById('verifyError');
+  const successBox = document.getElementById('verifySuccess');
+  errorBox.style.display = 'none'; successBox.style.display = 'none'; this.disabled = true;
+  try {
+    const result = await OrbitAPI.resendVerification(document.getElementById('verifyEmail').value.trim());
+    successBox.textContent = result.message || 'تم إرسال رمز جديد.';
+    successBox.style.display = 'block';
+  } catch (err) {
+    errorBox.textContent = err.message || 'تعذر إعادة إرسال الرمز';
+    errorBox.style.display = 'block';
+  } finally {
+    setTimeout(() => { this.disabled = false; }, 60000);
+  }
+};
+
+let resetState = { email:'', channel:'email', uid:null, resetToken:null, timer:null, remaining:0 };
+function apiPost(path, body){
+  return fetch('/api/auth'+path,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify(body)}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.message||'تعذر إكمال الطلب');e.code=d.error;throw e;}return d;});
+}
+function startResetCountdown(seconds=60){
+  clearInterval(resetState.timer); resetState.remaining=seconds;
+  const el=document.getElementById('resetCountdown'), btn=document.getElementById('resendResetOtp'); btn.disabled=true;
+  const tick=()=>{el.textContent=String(resetState.remaining); if(resetState.remaining--<=0){clearInterval(resetState.timer);btn.disabled=false;el.textContent='0';}}; tick(); resetState.timer=setInterval(tick,1000);
+}
+async function sendResetOtp(){
+  const result=await apiPost('/password-reset/otp/request',{email:resetState.email,channel:resetState.channel});
+  document.getElementById('resetOtpIntro').textContent = resetState.channel==='whatsapp' ? 'إذا كان الحساب مرتبطًا برقم واتساب، سيصلك رمز من 6 أرقام. أدخله هنا خلال 10 دقائق.' : 'إذا كان البريد مسجّلًا، سيصلك رمز من 6 أرقام. أدخله هنا خلال 10 دقائق.';
+  showOnly(resetOtpForm); startResetCountdown(60); return result;
+}
+forgotForm.addEventListener('submit', async (e) => {
+  e.preventDefault(); const err=document.getElementById('forgotError'), btn=document.getElementById('forgotSubmitBtn'); err.style.display='none'; btn.disabled=true;
+  resetState.email=document.getElementById('forgotEmail').value.trim(); resetState.channel=document.querySelector('input[name="resetChannel"]:checked').value;
+  try{ await sendResetOtp(); }catch(x){ err.textContent=x.message||'تعذر إرسال الرمز'; err.style.display='block'; }finally{btn.disabled=false;}
+});
+document.getElementById('otpBack').onclick=(e)=>{e.preventDefault();showOnly(forgotForm)};
+document.getElementById('resendResetOtp').onclick=async function(){const err=document.getElementById('resetOtpError'),ok=document.getElementById('resetOtpSuccess');err.style.display=ok.style.display='none';this.disabled=true;try{await sendResetOtp();ok.textContent='تم طلب رمز جديد.';ok.style.display='block';}catch(x){err.textContent=x.message||'تعذر إعادة الإرسال';err.style.display='block';startResetCountdown(60);}};
+resetOtpForm.addEventListener('submit',async(e)=>{e.preventDefault();const err=document.getElementById('resetOtpError'),btn=document.getElementById('resetOtpBtn');err.style.display='none';btn.disabled=true;try{const r=await apiPost('/password-reset/otp/verify',{email:resetState.email,code:document.getElementById('resetOtpCode').value.trim()});resetState.uid=r.uid;resetState.resetToken=r.resetToken;showOnly(newPasswordForm);}catch(x){err.textContent=x.message||'الرمز غير صحيح';err.style.display='block';}finally{btn.disabled=false;}});
+newPasswordForm.addEventListener('submit',async(e)=>{e.preventDefault();const err=document.getElementById('newPasswordError'),ok=document.getElementById('newPasswordSuccess'),btn=document.getElementById('newPasswordBtn');err.style.display=ok.style.display='none';const p=document.getElementById('newResetPassword').value,c=document.getElementById('confirmResetPassword').value;if(p!==c){err.textContent='كلمتا المرور غير متطابقتين';err.style.display='block';return;}btn.disabled=true;try{await apiPost('/password-reset/confirm',{uid:resetState.uid,token:resetState.resetToken,newPassword:p});ok.textContent='تم تغيير كلمة المرور بنجاح. سيتم تحويلك لتسجيل الدخول.';ok.style.display='block';setTimeout(()=>{showOnly(loginForm);document.getElementById('loginEmail').value=resetState.email;},1800);}catch(x){err.textContent=x.message||'تعذر تغيير كلمة المرور';err.style.display='block';}finally{btn.disabled=false;}});
+
+// Pre-fill referral code from a link like login.html?ref=A1B2C3
+const params = new URLSearchParams(location.search);
+if (location.hash === '#register') showOnly(registerForm);
+if (params.get('ref')) {
+  document.getElementById('regReferral').value = params.get('ref');
+  showOnly(registerForm);
+}
+</script>
+<script>/* ORBIT_2FA_RECOVERY_LINK */(function(){var f=document.getElementById('totpField');if(!f)return;var a=document.createElement('a');a.href='#';a.textContent='ضاع جهازك؟ أرسل رمز استعادة على الإيميل';a.style.cssText='display:inline-block;margin-top:8px;font-size:13px;color:#2563eb;text-decoration:underline';var m=document.createElement('div');m.style.cssText='font-size:13px;margin-top:6px;color:#334155;line-height:1.6';f.appendChild(a);f.appendChild(m);a.addEventListener('click',function(e){e.preventDefault();var form=f.closest('form')||document;var ei=document.getElementById('loginEmail')||form.querySelector('input[type=email]')||form.querySelector('input[name=email]');var pi=document.getElementById('loginPassword')||form.querySelector('input[type=password]');var em=ei?ei.value.trim():'',pw=pi?pi.value:'';if(!em||!pw){m.textContent='اكتب البريد وكلمة المرور أولاً';return;}m.textContent='جارٍ الإرسال...';fetch('/api/auth/2fa-recovery/request',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify({email:em,password:pw})}).then(function(r){return r.json()}).then(function(d){m.textContent=(d&&d.message?d.message:'تم الإرسال')+' اكتب الرمز (8 أرقام) بخانة رمز التحقق واضغط دخول.';}).catch(function(){m.textContent='تعذر الإرسال، حاول بعد دقيقة.';});});})();</script>
+</body>
+</html>

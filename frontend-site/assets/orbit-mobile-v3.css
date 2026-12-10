@@ -1,0 +1,13 @@
+@media screen and (max-width:900px){
+html,body{width:100%!important;min-height:100%!important;margin:0!important;overflow-x:hidden!important;-webkit-text-size-adjust:100%}
+body{opacity:1!important;visibility:visible!important;-webkit-overflow-scrolling:touch}
+main,section,footer{visibility:visible!important}
+.orbit-cover{display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;width:100%!important;min-height:100vh!important;height:auto!important;padding:28px 16px 36px!important;opacity:1!important;visibility:visible!important;overflow:hidden!important;isolation:auto!important;box-sizing:border-box!important;background-color:#030713!important}
+.orbit-cover-inner{display:flex!important;flex-direction:column!important;align-items:center!important;position:relative!important;z-index:3!important;width:100%!important;max-width:900px!important;margin:0 auto!important;opacity:1!important;visibility:visible!important;transform:none!important}
+.orbit-cover-inner>*,.cover-logo,.cover-kicker,.cover-title,.cover-title-reflection,.cover-message,.cover-actions{opacity:1!important;visibility:visible!important}
+.orbit-cover::before{z-index:0!important}
+.cover-logo,.cover-kicker,.cover-title,.cover-title-reflection,.cover-message,.cover-actions{position:relative!important;z-index:3!important}
+img,video,iframe{max-width:100%!important}
+.video-wrap iframe{width:100%!important;transform:none!important}
+}
+@media screen and (max-width:520px){.cover-actions{grid-template-columns:1fr!important;width:100%!important}.cover-btn{width:100%!important}}

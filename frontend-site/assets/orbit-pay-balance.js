@@ -1,0 +1,37 @@
+/* orbit-pay-balance-v1: pay a course from Orbit P2P balance on the checkout page */
+(function(){
+  var q=new URLSearchParams(location.search); var slug=q.get('slug');
+  if(!slug || (q.get('purpose') && q.get('purpose')!=='course')) return;
+  function usd(c){return '$'+((Number(c)||0)/100).toFixed(2)}
+  function go(){
+    var anchor=document.getElementById('orbitIqdBox')||document.getElementById('totalPrice');
+    if(!anchor || document.getElementById('opBalBox')) return;
+    Promise.all([
+      fetch('/api/content/p2p/me',{credentials:'include'}).then(function(r){return r.ok?r.json():null}),
+      fetch('/api/courses/'+encodeURIComponent(slug),{credentials:'include'}).then(function(r){return r.json()})
+    ]).then(function(x){
+      var me=x[0], c=x[1]||{};
+      if(c.hasAccess){ var bn=document.createElement('div'); bn.id='opBalBox'; bn.style.cssText='margin:14px 0;padding:18px;border-radius:14px;border:2px solid #2ebd85;background:#eafaf3;line-height:1.9;font-family:Tahoma,Arial,sans-serif;text-align:center'; bn.innerHTML='<b style="font-size:17px">✅ أنت مشترك بهذا الكورس</b><div>ما تحتاج تدفع مرة ثانية.</div><a href="/course.html?slug='+encodeURIComponent(slug)+'" style="display:block;margin-top:10px;border-radius:10px;padding:13px;background:#2ebd85;color:#fff;font-weight:900;text-decoration:none">افتح الكورس وكمّل التعلّم ←</a>'; var cm=document.getElementById('checkoutMain'); if(cm){ cm.innerHTML=''; cm.appendChild(bn); } else { anchor.parentNode.insertBefore(bn, anchor); } return; }
+      if(!me) return;
+      var price=(c.pricing&&c.pricing.finalPriceCents!=null)?c.pricing.finalPriceCents:(c.course||{}).price_cents;
+      var bal=me.balance_cents||0, enough=bal>=price;
+      var box=document.createElement('div'); box.id='opBalBox';
+      box.style.cssText='margin:14px 0;padding:16px;border-radius:14px;border:2px solid #fcd535;background:#fffbea;line-height:1.9;font-family:Tahoma,Arial,sans-serif';
+      box.innerHTML='<b style="font-size:16px">💰 ادفع من رصيد أوربت</b><div>رصيدك: <b>'+usd(bal)+'</b> — سعر الكورس: <b>'+usd(price)+'</b></div>'+
+        (enough?'<button type="button" id="opPayBal" style="margin-top:8px;width:100%;border:0;border-radius:10px;padding:13px;background:#2ebd85;color:#fff;font-weight:900;font-size:16px;cursor:pointer">ادفع '+usd(price)+' وفعّل الكورس فورًا</button>'
+        :'<div style="color:#7a5b00">تحتاج '+usd(price-bal)+' بعد.</div><a href="/p2p.html?amount='+Math.ceil((price-bal)/100)+'" style="display:block;text-align:center;margin-top:8px;border-radius:10px;padding:12px;background:#fcd535;color:#181a20;font-weight:900;text-decoration:none">اشترِ رصيد من وكيل P2P ←</a>')+
+        '<div id="opPayMsg" style="font-size:13px;margin-top:6px"></div>';
+      anchor.parentNode.insertBefore(box, anchor.nextSibling);
+      var b=document.getElementById('opPayBal');
+      if(b) b.onclick=function(){
+        if(!confirm('راح ينخصم '+usd(price)+' من رصيد أوربت ويتفعل الكورس. متابعة؟')) return;
+        b.disabled=true; b.textContent='جاري الدفع...';
+        fetch('/api/content/p2p/pay-course',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:slug})})
+          .then(function(r){return r.json().then(function(d){if(!r.ok) throw new Error(d.message||'تعذر الدفع');return d})})
+          .then(function(){document.getElementById('opPayMsg').innerHTML='<b style="color:#1a8f62">✅ تفعل الكورس! جاري فتحه...</b>';setTimeout(function(){location.href='/course.html?slug='+encodeURIComponent(slug)},1200)})
+          .catch(function(e){document.getElementById('opPayMsg').innerHTML='<b style="color:#c9283e">'+e.message+'</b>';b.disabled=false;b.textContent='ادفع '+usd(price)+' وفعّل الكورس فورًا';});
+      };
+    }).catch(function(){});
+  }
+  var n=0, iv=setInterval(function(){ n++; if(document.getElementById('totalPrice')||n>30){ clearInterval(iv); setTimeout(go,900); } },300);
+})();

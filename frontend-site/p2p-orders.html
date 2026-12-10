@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="/assets/orbit-monitor.js?v=20261209-182615"></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>طلباتي ورصيد أوربت | Orbit</title><meta name="robots" content="noindex">
+<link rel="icon" href="/assets/pwa/orbit-192.png">
+<link rel="stylesheet" href="/assets/p2p/p2p.css?v=20261209-142145">
+</head>
+<body>
+<header id="opHead"></header>
+<div class="op-wrap">
+  <div class="op-stats">
+    <div class="op-stat"><small>رصيد أوربت</small><b id="bal">—</b><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><a class="op-btn op-buy" href="/p2p.html">شراء رصيد</a><a class="op-btn op-ghost" href="/courses.html">ادفع لكورس</a></div></div>
+    <div class="op-stat"><small>طلبات مفتوحة</small><b id="open">—</b></div>
+  </div>
+  <div class="op-card" style="padding:0;overflow:hidden">
+    <div style="padding:16px 18px;font-weight:800;border-bottom:1px solid #eaecef">طلباتي</div>
+    <table class="op-table"><thead><tr><th>الطلب</th><th>النوع</th><th>المبلغ</th><th>الطرف الثاني</th><th>الحالة</th><th></th></tr></thead><tbody id="list"><tr><td colspan="6" class="op-empty">جاري التحميل...</td></tr></tbody></table>
+  </div>
+  <div class="op-card"><b>حركة الرصيد</b><div id="led" style="margin-top:10px;color:#707a8a">—</div></div>
+  <p style="color:#707a8a;font-size:12px;line-height:1.8">رصيد أوربت يُستخدم للدفع داخل المنصة فقط (كورسات وغيرها)، وما يتحول لفلوس نقدية.</p>
+</div>
+<script src="/assets/p2p/p2p-common.js?v=20261209-142145"></script>
+<script>
+(function(){
+  OP.header('orders');
+  function load(){
+    OP.req('/p2p/me').then(function(m){ document.getElementById('bal').textContent=OP.usd(m.balance_cents); document.getElementById('open').textContent=m.open_orders; });
+    OP.req('/p2p/orders').then(function(d){
+      var L=d.orders||[];
+      document.getElementById('list').innerHTML=L.length?L.map(function(o){
+        return '<tr><td>#'+o.id+'<br><small style="color:#707a8a">'+OP.time(o.created_at)+'</small></td><td>'+(o.role==='buyer'?'<b style="color:#2ebd85">شراء</b>':'<b style="color:#c99400">بيع (وكيل)</b>')+'</td><td><b>'+OP.usd(o.usd_cents)+'</b><br><small style="color:#707a8a">'+OP.iqd(o.iqd_amount)+'</small></td><td>'+OP.esc(o.counterpart)+'</td><td>'+OP.badge(o.status)+'</td><td><a class="op-btn op-ghost" href="/p2p-order.html?id='+o.id+'">فتح</a></td></tr>';
+      }).join(''):'<tr><td colspan="6" class="op-empty">ما عندك طلبات بعد. <a href="/p2p.html" style="color:#c99400;font-weight:800">اشترِ رصيد ←</a></td></tr>';
+    }).catch(function(e){document.getElementById('list').innerHTML='<tr><td colspan="6" class="op-empty">'+OP.esc(e.message)+'</td></tr>'});
+    OP.req('/p2p/ledger').then(function(d){ var I=d.items||[]; document.getElementById('led').innerHTML=I.length?I.map(function(x){ var k={release:'شراء رصيد من وكيل',spend:'دفع',admin_user:'تعديل من الإدارة'}[x.kind]||x.kind; var n=String(x.note||'').indexOf('course:')===0?' — كورس':''; return '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f0f1f2"><span>'+k+n+(x.order_id?' #'+x.order_id:'')+' <small>'+OP.time(x.created_at)+'</small></span><b style="color:'+(x.amount_cents<0?'#c9283e':'#1a8f62')+'">'+OP.usd(x.amount_cents,true)+'</b></div>'; }).join(''):'ماكو حركات بعد.'; }).catch(function(){});
+  }
+  load(); setInterval(function(){ if(!document.hidden) load(); },15000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+const express = require('express');
+const db = require('../db/connection');
+const { requireAuth, attachUser } = require('../middleware/auth');
+const { uploadProof, proofSignatureGuard } = require('../middleware/upload');
+const { clamavUploadGuard } = require('../middleware/clamavUploadGuard');
+// ORBIT_CLAMAV_ROUTE_GUARD_V1
+const { getActiveMembership } = require('../utils/pricing');
+const { logAction } = require('../utils/audit');
+
+const { isActivePaymentMethod, normalizePaymentMethodCode } = require('../utils/paymentMethods');
+
+const router = express.Router();
+
+// ---- List available tiers (public) ----
+router.get('/tiers', (req, res) => {
+  const tiers = db.prepare('SELECT * FROM membership_tiers ORDER BY sort_order ASC').all();
+  res.json({ tiers });
+});
+
+// ---- My current membership ----
+router.get('/mine', requireAuth, (req, res) => {
+  const active = getActiveMembership(req.user.id);
+  const history = db.prepare(`
+    SELECT um.*, mt.code AS tier_code, mt.name_ar, mt.name_en
+    FROM user_memberships um JOIN membership_tiers mt ON mt.id = um.tier_id
+    WHERE um.user_id = ? ORDER BY um.created_at DESC
+  `).all(req.user.id);
+  res.json({ active, history });
+});
+
+// ---- Request a membership tier (manual payment, becomes 'pending') ----
+router.post('/subscribe', requireAuth, uploadProof.single('proof'), proofSignatureGuard, clamavUploadGuard, (req, res) => {
+  const { tierCode, billingCycle } = req.body || {};
+  const paymentMethod =
+    normalizePaymentMethodCode(req.body?.paymentMethod);
+  const tier = db.prepare('SELECT * FROM membership_tiers WHERE code = ?').get(tierCode);
+  if (!tier) return res.status(400).json({ error: 'invalid_tier', message: 'الباقة غير موجودة' });
+  if (!isActivePaymentMethod(paymentMethod)) {
+    return res.status(400).json({ error: 'invalid_payment_method', message: 'طريقة الدفع غير صالحة' });
+  }
+  const cycle = billingCycle === 'annual' ? 'annual' : 'monthly';
+  if (!req.file) return res.status(400).json({ error: 'missing_proof', message: 'يجب رفع صورة إثبات التحويل' });
+
+  const proofUrl = `/uploads/proofs/${req.file.filename}`;
+  const info = db.prepare(`
+    INSERT INTO user_memberships (user_id, tier_id, status, payment_method, billing_cycle, proof_image_url)
+    VALUES (?, ?, 'pending', ?, ?, ?)
+  `).run(req.user.id, tier.id, paymentMethod, cycle, proofUrl);
+
+  logAction({ actorId: req.user.id, action: 'membership_requested', targetType: 'user_membership', targetId: info.lastInsertRowid, meta: { tierCode, cycle } });
+  res.status(201).json({ membershipId: info.lastInsertRowid, status: 'pending' });
+});
+
+module.exports = router;

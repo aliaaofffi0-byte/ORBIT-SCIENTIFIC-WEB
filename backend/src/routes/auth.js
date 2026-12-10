@@ -16,6 +16,7 @@ const { getSettingInt } = require('../utils/settings');
 
 const router = express.Router();
 const loginSecurity = require('../utils/loginSecurity');
+const backupCodes = require('../utils/backupCodes');
 // ORBIT_AUTH_NO_STORE_V1 (review H13): auth answers (sessions, codes, QR secrets) are never cached.
 router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); res.set('Pragma', 'no-cache'); next(); });
 function orbitSafeEqual(a, b) {
@@ -34,21 +35,6 @@ function orbitFindUserByEmail(email) {
 }
 function orbitUserEmails(user) {
   return [user.email, ...db.prepare('SELECT email FROM user_login_emails WHERE user_id = ?').all(user.id).map(r => r.email)];
-}
-function orbitConsumeRecovery(userId, code) {
-  // ORBIT_ATOMIC_RECOVERY_V1 (review H13): one check-and-burn transaction, so two
-  // parallel requests cannot both use the same code or go past 5 attempts.
-  const ok = db.transaction(() => {
-    const row = db.prepare('SELECT * FROM totp_recovery_codes WHERE user_id = ?').get(userId);
-    if (!row || row.code_hash === 'used') return false;
-    const burn = () => db.prepare("UPDATE totp_recovery_codes SET code_hash = 'used', expires_at = ? WHERE user_id = ?").run(new Date().toISOString(), userId);
-    if (new Date(row.expires_at).getTime() < Date.now() || row.attempts >= 5) { burn(); return false; }
-    if (!orbitSafeEqual(hashToken(code), row.code_hash)) { db.prepare('UPDATE totp_recovery_codes SET attempts = attempts + 1 WHERE user_id = ?').run(userId); return false; }
-    burn(); // keep the row so the one-minute resend limit still applies
-    return true;
-  }).immediate();
-  if (ok) logAction({ actorId: userId, action: '2fa_recovery_code_used', targetType: 'user', targetId: userId });
-  return ok;
 }
 
 const loginLimiter = rateLimit({
@@ -336,8 +322,10 @@ router.post('/login', loginLimiter, (req, res) => {
   if (user.totp_enabled) {
     if (!totpCode) return res.status(200).json({ requiresTotp: true });
     const orbitCode = String(totpCode).trim();
-    if (/^\d{8}$/.test(orbitCode)) {
-      if (!orbitConsumeRecovery(user.id, orbitCode)) { loginSecurity.recordFailure('login', lockKey, req.ip); return res.status(401).json({ error: 'invalid_recovery_code', message: 'رمز الاستعادة غير صحيح أو منتهي' }); }
+    // ORBIT_PRINTED_RECOVERY_CODES_V1: a printed recovery code (e.g. 7KQM-3XRP) works once instead of the app code.
+    if (backupCodes.looksLikeBackupCode(orbitCode)) {
+      if (!backupCodes.consume(user.id, orbitCode)) { loginSecurity.recordFailure('login', lockKey, req.ip); return res.status(401).json({ error: 'invalid_recovery_code', message: 'رمز الاستعادة غير صحيح أو مستخدم سابقًا' }); }
+      try { logAction({ actorId: user.id, action: '2fa_recovery_code_used', targetType: 'user', targetId: user.id, meta: { remaining: backupCodes.remaining(user.id) } }); } catch (e) {}
     } else {
       const verified = consumeTotpCode({ userId: user.id, secret: user.totp_secret, token: orbitCode });
       if (!verified) { loginSecurity.recordFailure('login', lockKey, req.ip); return res.status(401).json({ error: 'invalid_totp', message: 'رمز التحقق غير صحيح' }); }
@@ -645,7 +633,7 @@ router.post('/2fa/enable', requireAuth, twoFactorLimiter, (req, res) => {
   }
 
   logAction({ actorId: user.id, action: '2fa_enabled', targetType: 'user', targetId: user.id });
-  return res.json({ ok: true });
+  return res.json({ ok: true, recoveryCodes: backupCodes.generate(user.id) });
 });
 
 // ---- 2FA disable: require current password and active TOTP ----
@@ -679,6 +667,7 @@ router.post('/2fa/disable', requireAuth, twoFactorLimiter, (req, res) => {
   })();
 
   revokeOtherSessionsForUser(user.id, req.sessionToken); // review M-h
+  backupCodes.clear(user.id);
   logAction({ actorId: user.id, action: '2fa_disabled', targetType: 'user', targetId: user.id });
   return res.json({ ok: true });
 });
@@ -833,24 +822,6 @@ router.delete('/sessions/:id', requireAuth, (req, res) => {
 
 
 // ---- 2FA recovery: 8-digit code sent to every login email of the account ----
-router.post('/2fa-recovery/request', loginLimiter, async (req, res) => {
-  const email = String(req.body?.email || '').trim().toLowerCase(), password = String(req.body?.password || '');
-  const generic = { ok: true, message: 'إذا كانت البيانات صحيحة فسيصلك رمز استعادة من 8 أرقام على بريدك خلال دقيقة.' };
-  if (loginSecurity.blockedFor('login', email, req.ip)) return res.json(generic);
-  const user = isValidEmail(email) && password ? orbitFindUserByEmail(email) : null;
-  if (user && !bcrypt.compareSync(password, user.password_hash)) { loginSecurity.recordFailure('login', email, req.ip); return res.json(generic); }
-  if (!user || user.status !== 'active' || !user.totp_enabled) return res.json(generic);
-  const prev = db.prepare('SELECT sent_at FROM totp_recovery_codes WHERE user_id = ?').get(user.id);
-  if (prev && Date.now() - new Date(prev.sent_at).getTime() < 60000) return res.status(429).json({ error: 'wait_before_resend', message: 'انتظر دقيقة قبل طلب رمز جديد' });
-  const code = String(require('crypto').randomInt(10000000, 100000000));
-  const html = '<div dir="rtl" style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#10233f"><h2 style="color:#0b2545">رمز استعادة الدخول</h2><p>استخدم هذا الرمز مكان رمز تطبيق المصادقة. صالح لمدة 10 دقائق ولمرة واحدة.</p><p style="font-size:30px;letter-spacing:6px;font-weight:bold;direction:ltr">' + code + '</p><p>إذا لم تطلب هذا الرمز، غيّر كلمة المرور فورًا.</p></div>';
-  let sent = 0;
-  for (const to of orbitUserEmails(user)) { try { await sendMail({ to, subject: 'رمز استعادة الدخول - Orbit', html }); sent++; } catch (e) { console.error('2FA recovery mail failed:', e.message); } }
-  if (sent) db.prepare('INSERT INTO totp_recovery_codes(user_id,code_hash,expires_at,attempts,sent_at) VALUES(?,?,?,0,?) ON CONFLICT(user_id) DO UPDATE SET code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0,sent_at=excluded.sent_at')
-    .run(user.id, hashToken(code), new Date(Date.now() + 600000).toISOString(), new Date().toISOString());
-  logAction({ actorId: user.id, action: '2fa_recovery_code_sent', targetType: 'user', targetId: user.id, meta: { sent } });
-  res.json(generic);
-});
 
 // ---- ORBIT_ADMIN_2FA_ENROLL_V1 (review H1) ----
 // An admin without 2FA cannot sign in, so 2FA is enrolled from the login page:
@@ -894,7 +865,21 @@ router.post('/admin-2fa/enroll/finish', loginLimiter, twoFactorLimiter, async (r
   logAction({ actorId: found.user.id, action: '2fa_enabled', targetType: 'user', targetId: found.user.id, meta: { via: 'login_enroll' } });
   const html = '<div dir="rtl" style="font-family:Arial,sans-serif">تم تفعيل التحقق الثنائي (2FA) على حساب الإدارة ' + found.user.email + '. إذا لم تقم بذلك، تواصل مع الدعم فورًا.</div>';
   for (const to of orbitUserEmails(found.user)) { try { await sendMail({ to, subject: 'تم تفعيل التحقق الثنائي - Orbit', html }); } catch (e) { console.error('2FA enroll notice failed:', e.message); } }
-  res.json({ ok: true, message: 'تم تفعيل التحقق الثنائي. سجّل الدخول الآن بكلمة المرور والرمز من التطبيق.' });
+  res.json({ ok: true, recoveryCodes: backupCodes.generate(found.user.id), message: 'تم تفعيل التحقق الثنائي. اطبع رموز الاستعادة واحفظها، ثم سجّل الدخول بكلمة المرور والرمز من التطبيق.' });
+});
+
+// ---- Printed recovery codes: how many are left, and renew (needs password + app code) ----
+router.get('/2fa/recovery-codes', requireAuth, (req, res) => {
+  res.json({ enabled: !!req.user.totp_enabled || !!req.user.totpEnabled, remaining: backupCodes.remaining(req.user.id) });
+});
+router.post('/2fa/recovery-codes', requireAuth, twoFactorLimiter, (req, res) => {
+  const user = db.prepare('SELECT id, password_hash, totp_enabled, totp_secret FROM users WHERE id = ?').get(req.user.id);
+  if (!user || !user.totp_enabled || !user.totp_secret) return res.status(400).json({ error: 'not_enabled', message: 'فعّل التحقق الثنائي أولاً.' });
+  if (!bcrypt.compareSync(String(req.body?.currentPassword || ''), user.password_hash)) return res.status(401).json({ error: 'wrong_password', message: 'كلمة المرور الحالية غير صحيحة' });
+  const code = String(req.body?.code || '').trim();
+  if (!/^\d{6}$/.test(code) || !consumeTotpCode({ userId: user.id, secret: user.totp_secret, token: code })) return res.status(401).json({ error: 'invalid_code', message: 'رمز التطبيق غير صحيح' });
+  logAction({ actorId: user.id, action: '2fa_recovery_codes_renewed', targetType: 'user', targetId: user.id });
+  res.json({ ok: true, recoveryCodes: backupCodes.generate(user.id) });
 });
 
 module.exports = router;

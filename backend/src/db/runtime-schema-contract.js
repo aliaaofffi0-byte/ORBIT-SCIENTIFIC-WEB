@@ -125,6 +125,7 @@ function collectRuntimeSchemaGaps() {
       'payment_proof_hashes',
       'orbit_login_attempts',
       'orbit_deleted_records',
+      'totp_backup_codes',
       'course_reviews',
       'instructor_profiles',
       'instructor_articles',

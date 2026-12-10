@@ -1,4 +1,4 @@
-// Review H5, H6, H7, M-h: Apple sandbox in production, competition prize and timer,
+// Review H6, H7, M-h: competition prize and timer,
 // archived lesson delete, sessions after a password change.
 // Run: npm test
 const test = require('node:test');
@@ -84,12 +84,6 @@ test('H6: a won prize waits for admin approval and never touches an active cours
   const admin = addUser(ctx.db, { email: 'prize-admin@test.local', role: 'admin' });
   const subId = ctx.db.prepare('SELECT id FROM subscriptions WHERE user_id = ? AND course_id = ?').get(player, course).id;
   assert.equal(approveSubscription(subId, admin).status, 'active', 'an admin can approve the prize without a transfer proof');
-});
-
-test('H5: production accepts only App Store (not Sandbox) purchases unless allowed', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'services', 'appleIapVerification.js'), 'utf8');
-  assert.match(src, /ORBIT_APPLE_NO_SANDBOX_IN_PROD_V1/);
-  assert.match(src, /process\.env\.NODE_ENV !== 'production' \|\| process\.env\.ORBIT_APPLE_ALLOW_SANDBOX === '1'/);
 });
 
 test('M-h: changing the password signs out the other devices, not this one', async () => {

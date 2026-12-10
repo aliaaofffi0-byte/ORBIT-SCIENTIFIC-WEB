@@ -42,3 +42,8 @@
 - Lesson delete: archived to `orbit_deleted_records` (migration 037), then deleted following foreign keys only; one implementation for both admin routes.
 - Sessions: 30-day maximum age; changing the password or turning off 2FA signs out the other devices.
 - P2P (Binance-style) is the payment method: open by default (ORBIT_P2P_ENABLED=0 closes it); paying from balance activates the course at once, approved by the system, never by the buyer.
+
+## fix52 (2026-12-10)
+- 2FA recovery: the e-mailed code is removed; ten printed one-time codes (hashed, migration 038) are shown when 2FA is turned on and can be renewed from security.html with password + app code.
+- Payments are P2P (Binance-style) and manual proof only: the ZainCash API, card gateway, recurring charging and Apple in-app purchase routes and services are deleted; old PHASE8 test scripts and test-openai.js removed.
+- Off-site backup: encrypted daily copy to Google Drive with rclone (server-config/offsite/).

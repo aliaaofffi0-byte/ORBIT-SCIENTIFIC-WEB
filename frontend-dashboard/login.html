@@ -89,7 +89,7 @@ table{border-collapse:collapse}
     <p>أدخل بيانات حسابك للوصول إلى بوابة الإدارة.</p>
     <div class="field"><label for="loginEmail">البريد الإلكتروني</label><div class="input-wrap"><input id="loginEmail" type="email" autocomplete="username" placeholder="name@example.com" required></div></div>
     <div class="field"><label for="loginPassword">كلمة المرور</label><div class="input-wrap"><input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••" required><button class="password-toggle" type="button" id="togglePassword">إظهار</button></div></div>
-    <div class="field hidden" id="totpField"><label for="loginTotp">رمز التحقق (2FA)</label><div class="input-wrap"><input id="loginTotp" inputmode="numeric" placeholder="123456"></div></div>
+    <div class="field hidden" id="totpField"><label for="loginTotp">رمز التحقق (2FA)</label><div class="input-wrap"><input id="loginTotp" autocomplete="one-time-code" placeholder="123456"></div><div style="font-size:13px;color:#475569;margin-top:6px">ضاع جهازك؟ اكتب أحد رموز الاستعادة المطبوعة (مثل 7KQM-3XRP) بنفس الخانة.</div></div>
     <div class="row"><label class="remember"><input type="checkbox" checked disabled> تذكرني</label><a id="forgotLink">نسيت كلمة المرور؟</a></div>
     <button class="btn primary" type="submit" id="loginSubmitBtn">الدخول إلى بوابة الإدارة</button>
     <div class="error" id="loginError"></div>
@@ -129,6 +129,7 @@ table{border-collapse:collapse}
       <div class="field"><label for="enrollCode">الرمز من التطبيق (6 أرقام)</label><div class="input-wrap"><input class="code-input" id="enrollCode" inputmode="numeric" maxlength="6" placeholder="000000"></div></div>
       <button class="btn primary" type="submit" id="enrollFinishBtn">تأكيد وتفعيل</button>
     </div>
+    <div id="enrollCodes" style="display:none"></div>
     <div class="error" id="enrollError"></div>
     <div class="success" id="enrollSuccess"></div>
     <div class="register-note"><a id="enrollBack">العودة لتسجيل الدخول</a></div>
@@ -301,12 +302,15 @@ document.getElementById('adminEnrollForm').addEventListener('submit', async (e) 
   try {
     const d = await orbitEnrollPost('finish', { code });
     orbitEnrollMsg('enrollSuccess', d.message || 'تم التفعيل.');
-    setTimeout(() => {
+    document.getElementById('enrollQrArea').classList.add('hidden');
+    const goLogin = () => {
       showOnly(loginForm); document.getElementById('adminEnrollForm').classList.add('hidden');
       document.getElementById('totpField').classList.remove('hidden');
       document.getElementById('loginTotp').value = '';
       const s = document.getElementById('loginSuccess'); s.textContent = 'تم تفعيل 2FA. اكتب الرمز الجديد من التطبيق واضغط دخول.'; s.style.display = 'block';
-    }, 1500);
+    };
+    if (d.recoveryCodes && d.recoveryCodes.length) window.orbitShowRecoveryCodes(document.getElementById('enrollCodes'), d.recoveryCodes, goLogin);
+    else setTimeout(goLogin, 1500);
   } catch (err) { orbitEnrollMsg('enrollError', err.message); btn.disabled = false; }
 });
 document.getElementById('enrollBack').onclick = () => { showOnly(loginForm); document.getElementById('adminEnrollForm').classList.add('hidden'); };
@@ -423,6 +427,20 @@ if (params.get('ref')) {
   showOnly(registerForm);
 }
 </script>
-<script>/* ORBIT_2FA_RECOVERY_LINK */(function(){var f=document.getElementById('totpField');if(!f)return;var a=document.createElement('a');a.href='#';a.textContent='ضاع جهازك؟ أرسل رمز استعادة على الإيميل';a.style.cssText='display:inline-block;margin-top:8px;font-size:13px;color:#2563eb;text-decoration:underline';var m=document.createElement('div');m.style.cssText='font-size:13px;margin-top:6px;color:#334155;line-height:1.6';f.appendChild(a);f.appendChild(m);a.addEventListener('click',function(e){e.preventDefault();var form=f.closest('form')||document;var ei=document.getElementById('loginEmail')||form.querySelector('input[type=email]')||form.querySelector('input[name=email]');var pi=document.getElementById('loginPassword')||form.querySelector('input[type=password]');var em=ei?ei.value.trim():'',pw=pi?pi.value:'';if(!em||!pw){m.textContent='اكتب البريد وكلمة المرور أولاً';return;}m.textContent='جارٍ الإرسال...';fetch('/api/auth/2fa-recovery/request',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify({email:em,password:pw})}).then(function(r){return r.json()}).then(function(d){m.textContent=(d&&d.message?d.message:'تم الإرسال')+' اكتب الرمز (8 أرقام) بخانة رمز التحقق واضغط دخول.';}).catch(function(){m.textContent='تعذر الإرسال، حاول بعد دقيقة.';});});})();</script>
+
+<script>/* ORBIT_PRINTED_RECOVERY_CODES_V1: show the printed recovery codes once */
+window.orbitShowRecoveryCodes=function(box,codes,onDone){
+  box.innerHTML='';box.style.display='block';
+  var h=document.createElement('div');h.style.cssText='background:#fff7e6;border:1px solid #f5c26b;border-radius:12px;padding:14px;margin:12px 0;color:#3b2a00;line-height:1.7';
+  var t=document.createElement('b');t.textContent='رموز الاستعادة — اطبعها أو اكتبها واحفظها بمكان آمن';h.appendChild(t);
+  var p=document.createElement('div');p.style.fontSize='13px';p.textContent='كل رمز يشتغل مرة وحدة بدل رمز التطبيق إذا ضاع جهازك. ما راح تشوفها مرة ثانية، وما تنرسل بالإيميل.';h.appendChild(p);
+  var g=document.createElement('div');g.style.cssText='display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0;direction:ltr;font-family:monospace;font-size:17px;font-weight:700;text-align:center';
+  codes.forEach(function(c){var d=document.createElement('div');d.style.cssText='background:#fff;border:1px dashed #d9a441;border-radius:8px;padding:6px';d.textContent=c;g.appendChild(d);});h.appendChild(g);
+  var pr=document.createElement('button');pr.type='button';pr.className='btn';pr.textContent='طباعة';pr.onclick=function(){var w=window.open('','_blank');if(!w)return;var doc=w.document;doc.open();doc.write('<html dir="rtl"><body style="font-family:monospace;font-size:20px"></body></html>');doc.close();var b=doc.body;var hh=doc.createElement('h3');hh.textContent='Orbit — رموز استعادة 2FA';b.appendChild(hh);codes.forEach(function(c){var d=doc.createElement('div');d.textContent=c;b.appendChild(d);});w.print();};h.appendChild(pr);
+  var lab=document.createElement('label');lab.style.cssText='display:block;margin-top:10px';var cb=document.createElement('input');cb.type='checkbox';lab.appendChild(cb);lab.appendChild(document.createTextNode(' حفظت الرموز'));h.appendChild(lab);
+  var ok=document.createElement('button');ok.type='button';ok.className='btn primary';ok.textContent='متابعة';ok.disabled=true;ok.style.marginTop='8px';cb.onchange=function(){ok.disabled=!cb.checked;};ok.onclick=function(){box.innerHTML='';box.style.display='none';if(onDone)onDone();};h.appendChild(ok);
+  box.appendChild(h);
+};
+</script>
 </body>
 </html>

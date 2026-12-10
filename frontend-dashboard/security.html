@@ -143,6 +143,13 @@ button{
       <p class="ok" style="display:block">
         المصادقة الثنائية مفعّلة على حساب الإدارة.
       </p>
+      <div id="codesBox" style="display:none"></div>
+      <h3 style="margin-top:18px">رموز الاستعادة المطبوعة</h3>
+      <p class="muted" id="remainingText">…</p>
+      <p class="muted">لإنشاء 10 رموز جديدة (تلغي القديمة): اكتب كلمة المرور الحالية ورمز التطبيق.</p>
+      <input id="renewPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور الحالية" style="margin-bottom:8px">
+      <input id="renewCode" inputmode="numeric" maxlength="6" placeholder="رمز التطبيق 000000" autocomplete="one-time-code">
+      <button id="renewBtn" class="primary">إنشاء رموز استعادة جديدة</button>
     </div>
 
     <div id="ok" class="ok"></div>
@@ -243,13 +250,51 @@ document.getElementById('enableBtn').onclick = async () => {
 
     setupArea.classList.add('hidden');
     enabledArea.classList.remove('hidden');
+    if (data.recoveryCodes) window.orbitShowRecoveryCodes(document.getElementById('codesBox'), data.recoveryCodes, loadRemaining);
 
   }catch(e){
     showError(e.message);
   }
 };
 
-authCheck();
+async function loadRemaining(){
+  try{
+    const r = await fetch('/api/auth/2fa/recovery-codes',{credentials:'include'});
+    const d = await r.json();
+    document.getElementById('remainingText').textContent = d.remaining
+      ? ('باقي ' + d.remaining + ' رموز غير مستخدمة.')
+      : 'ماكو رموز استعادة بعد. أنشئها هسه واطبعها.';
+  }catch(e){}
+}
+
+document.getElementById('renewBtn').onclick = async () => {
+  try{
+    const r = await fetch('/api/auth/2fa/recovery-codes',{
+      method:'POST', credentials:'include', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ currentPassword: document.getElementById('renewPassword').value, code: document.getElementById('renewCode').value.trim() })
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.message || 'تعذر إنشاء الرموز');
+    document.getElementById('renewPassword').value=''; document.getElementById('renewCode').value='';
+    window.orbitShowRecoveryCodes(document.getElementById('codesBox'), d.recoveryCodes, loadRemaining);
+  }catch(e){ showError(e.message); }
+};
+
+authCheck().then(loadRemaining);
+</script>
+<script>/* ORBIT_PRINTED_RECOVERY_CODES_V1: show the printed recovery codes once */
+window.orbitShowRecoveryCodes=function(box,codes,onDone){
+  box.innerHTML='';box.style.display='block';
+  var h=document.createElement('div');h.style.cssText='background:#fff7e6;border:1px solid #f5c26b;border-radius:12px;padding:14px;margin:12px 0;color:#3b2a00;line-height:1.7';
+  var t=document.createElement('b');t.textContent='رموز الاستعادة — اطبعها أو اكتبها واحفظها بمكان آمن';h.appendChild(t);
+  var p=document.createElement('div');p.style.fontSize='13px';p.textContent='كل رمز يشتغل مرة وحدة بدل رمز التطبيق إذا ضاع جهازك. ما راح تشوفها مرة ثانية، وما تنرسل بالإيميل.';h.appendChild(p);
+  var g=document.createElement('div');g.style.cssText='display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0;direction:ltr;font-family:monospace;font-size:17px;font-weight:700;text-align:center';
+  codes.forEach(function(c){var d=document.createElement('div');d.style.cssText='background:#fff;border:1px dashed #d9a441;border-radius:8px;padding:6px';d.textContent=c;g.appendChild(d);});h.appendChild(g);
+  var pr=document.createElement('button');pr.type='button';pr.className='btn';pr.textContent='طباعة';pr.onclick=function(){var w=window.open('','_blank');if(!w)return;var doc=w.document;doc.open();doc.write('<html dir="rtl"><body style="font-family:monospace;font-size:20px"></body></html>');doc.close();var b=doc.body;var hh=doc.createElement('h3');hh.textContent='Orbit — رموز استعادة 2FA';b.appendChild(hh);codes.forEach(function(c){var d=doc.createElement('div');d.textContent=c;b.appendChild(d);});w.print();};h.appendChild(pr);
+  var lab=document.createElement('label');lab.style.cssText='display:block;margin-top:10px';var cb=document.createElement('input');cb.type='checkbox';lab.appendChild(cb);lab.appendChild(document.createTextNode(' حفظت الرموز'));h.appendChild(lab);
+  var ok=document.createElement('button');ok.type='button';ok.className='btn primary';ok.textContent='متابعة';ok.disabled=true;ok.style.marginTop='8px';cb.onchange=function(){ok.disabled=!cb.checked;};ok.onclick=function(){box.innerHTML='';box.style.display='none';if(onDone)onDone();};h.appendChild(ok);
+  box.appendChild(h);
+};
 </script>
 </body>
 </html>

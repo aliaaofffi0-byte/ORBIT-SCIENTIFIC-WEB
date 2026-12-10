@@ -47,8 +47,11 @@ router.post('/subscribe', requireAuth, uploadProof.single('proof'), proofSignatu
     VALUES (?, ?, 'pending', ?, ?, ?)
   `).run(req.user.id, tier.id, paymentMethod, cycle, proofUrl);
 
-  logAction({ actorId: req.user.id, action: 'membership_requested', targetType: 'user_membership', targetId: info.lastInsertRowid, meta: { tierCode, cycle } });
-  res.status(201).json({ membershipId: info.lastInsertRowid, status: 'pending' });
+  const price = cycle === 'annual' && tier.annual_price_cents ? tier.annual_price_cents : tier.monthly_price_cents;
+  const iqd = require('../utils/iqdAmount').expectedIqd(price, 'USD');
+  db.prepare('UPDATE user_memberships SET expected_iqd = ?, iqd_rate = ? WHERE id = ?').run(iqd.expected_iqd, iqd.iqd_rate, info.lastInsertRowid);
+  logAction({ actorId: req.user.id, action: 'membership_requested', targetType: 'user_membership', targetId: info.lastInsertRowid, meta: { tierCode, cycle, ...iqd } });
+  res.status(201).json({ membershipId: info.lastInsertRowid, status: 'pending', expectedIqd: iqd.expected_iqd });
 });
 
 module.exports = router;

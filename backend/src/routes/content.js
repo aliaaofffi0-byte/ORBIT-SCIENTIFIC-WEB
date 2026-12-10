@@ -134,6 +134,22 @@ function orbitParseTranslationJSON(text) {
   throw new Error('invalid_translation_json');
 }
 
+const orbitI18nNew = new Map(); let orbitI18nDay = { day: '', count: 0 };
+function orbitI18nNewBudget(req, wanted) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (orbitI18nDay.day !== today) orbitI18nDay = { day: today, count: 0 };
+  const dailyLeft = Math.max(0, Number(process.env.ORBIT_I18N_DAILY_NEW || 5000) - orbitI18nDay.count);
+  const key = req.user && req.user.id ? 'u:' + req.user.id : 'ip:' + String(req.ip || 'unknown');
+  const cap = req.user && req.user.id ? 600 : 60;
+  const now = Date.now();
+  let slot = orbitI18nNew.get(key);
+  if (!slot || now - slot.start >= 3600000) slot = { start: now, count: 0 };
+  const n = Math.max(0, Math.min(wanted, cap - slot.count, dailyLeft));
+  slot.count += n; orbitI18nNew.set(key, slot); orbitI18nDay.count += n;
+  if (orbitI18nNew.size > 20000) orbitI18nNew.clear();
+  return n;
+}
+
 router.post('/i18n/translate', async (req, res) => {
   try {
     if (!orbitI18nAllow(req)) {
@@ -175,6 +191,13 @@ router.post('/i18n/translate', async (req, res) => {
       else missing.push(text);
     }
 
+    // ORBIT_I18N_BUDGET_V1 (review M-b): cached translations are free for everyone. New strings
+    // (paid OpenAI calls) are limited per address (60/hour for visitors, 600/hour signed in) and
+    // to ORBIT_I18N_DAILY_NEW (default 5000) for the whole site per day; the rest stay untranslated.
+    if (missing.length) {
+      const allowed = orbitI18nNewBudget(req, missing.length);
+      for (const text of missing.splice(allowed)) translations.push({ source: text, translation: text, cached: false, limited: true });
+    }
     if (missing.length) {
       const numbered = missing.map((text, id) => ({ id, text }));
       const instructions = target === 'en'
@@ -658,15 +681,8 @@ router.post('/admin/instructor-accounts', orbitAdminOnly, (req, res) => {
   }
 });
 
-// orbit-fix18: weekly exchange rate (IQD per USD) set by admin
-try {
-  db.exec(`CREATE TABLE IF NOT EXISTS orbit_exchange_rates (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    iqd_per_usd REAL NOT NULL,
-    set_by INTEGER,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  )`);
-} catch (e) { console.error('[exchange-rate table]', e.message); }
+// orbit-fix18: weekly exchange rate (IQD per USD) set by admin.
+// review M-m: the table is created by migration 035, never at startup.
 function orbitCurrentRate() {
   try { return db.prepare('SELECT iqd_per_usd, created_at FROM orbit_exchange_rates ORDER BY id DESC LIMIT 1').get() || null; } catch (e) { return null; }
 }
@@ -747,35 +763,7 @@ const P2P_PAY_MINUTES = 15;      // buyer must pay and press "paid" within this 
 const P2P_RELEASE_MINUTES = 60;  // after "paid", buyer may appeal if the agent has not released
 const P2P_METHODS = { zaincash: 'زين كاش', asiahawala: 'آسيا حوالة', qicard: 'كي كارد', fastpay: 'FastPay', superqi: 'سوبر كي', bank: 'تحويل بنكي' };
 const P2P_DOCS = require('path').join(__dirname, '..', '..', 'data', 'p2p-files'); // review H9/H12: no hardcoded /root path
-(function p2pSchema() {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS p2p_agents (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL UNIQUE REFERENCES users(id),
-      display_name TEXT NOT NULL, phone TEXT, city TEXT, note TEXT, methods_json TEXT NOT NULL DEFAULT '[]', id_doc TEXT,
-      status TEXT NOT NULL DEFAULT 'pending', admin_note TEXT,
-      balance_cents INTEGER NOT NULL DEFAULT 0, locked_cents INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL DEFAULT (datetime('now')), approved_at TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now')));
-    CREATE TABLE IF NOT EXISTS p2p_ads (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id INTEGER NOT NULL REFERENCES p2p_agents(id),
-      price_iqd INTEGER NOT NULL, min_cents INTEGER NOT NULL, max_cents INTEGER NOT NULL, methods_json TEXT NOT NULL DEFAULT '[]',
-      terms TEXT, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')));
-    CREATE TABLE IF NOT EXISTS p2p_orders (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, ad_id INTEGER NOT NULL REFERENCES p2p_ads(id), agent_id INTEGER NOT NULL REFERENCES p2p_agents(id),
-      buyer_id INTEGER NOT NULL REFERENCES users(id), usd_cents INTEGER NOT NULL, price_iqd INTEGER NOT NULL, iqd_amount INTEGER NOT NULL,
-      method TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending_payment', pay_deadline TEXT NOT NULL, paid_at TEXT, release_after TEXT,
-      released_at TEXT, cancelled_at TEXT, cancel_reason TEXT, proof_file TEXT, appeal_by INTEGER, appeal_reason TEXT, appeal_at TEXT,
-      resolved_by INTEGER, resolution TEXT, resolution_note TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')));
-    CREATE INDEX IF NOT EXISTS idx_p2p_orders_buyer ON p2p_orders(buyer_id);
-    CREATE INDEX IF NOT EXISTS idx_p2p_orders_agent ON p2p_orders(agent_id);
-    CREATE TABLE IF NOT EXISTS p2p_messages (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL REFERENCES p2p_orders(id), sender_id INTEGER, system INTEGER NOT NULL DEFAULT 0,
-      body TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')));
-    CREATE TABLE IF NOT EXISTS p2p_balances (user_id INTEGER PRIMARY KEY REFERENCES users(id), balance_cents INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT (datetime('now')));
-    CREATE TABLE IF NOT EXISTS p2p_ledger (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, user_id INTEGER, agent_id INTEGER, order_id INTEGER,
-      amount_cents INTEGER NOT NULL, note TEXT, created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')));
-  `);
-})();
+// review M-m: the P2P tables are created by migration 035, never at startup.
 function p2pNow(min) { return new Date(Date.now() + (min || 0) * 60000).toISOString().slice(0, 19).replace('T', ' '); }
 function p2pAgentOf(userId) { return userId ? db.prepare('SELECT * FROM p2p_agents WHERE user_id = ?').get(userId) : null; }
 function p2pBalance(userId) { const r = db.prepare('SELECT balance_cents FROM p2p_balances WHERE user_id = ?').get(userId); return r ? r.balance_cents : 0; }
@@ -1199,20 +1187,7 @@ function orbitMultipartFile(req) {
 
 
 // ===================== orbit-monitor-v1: error & performance monitoring =====================
-(function monSchema() {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS orbit_issues (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, fingerprint TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, title TEXT NOT NULL, page TEXT,
-      count INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'new', note TEXT,
-      first_seen TEXT NOT NULL DEFAULT (datetime('now')), last_seen TEXT NOT NULL DEFAULT (datetime('now')), resolved_at TEXT, reopened INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE IF NOT EXISTS orbit_issue_events (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, issue_id INTEGER NOT NULL REFERENCES orbit_issues(id) ON DELETE CASCADE,
-      user_key TEXT, role TEXT, page TEXT, net_type TEXT, online INTEGER, rtt INTEGER, device TEXT, browser TEXT, duration_ms INTEGER, detail_json TEXT,
-      created_at TEXT NOT NULL DEFAULT (datetime('now')));
-    CREATE INDEX IF NOT EXISTS idx_oie_issue ON orbit_issue_events(issue_id, id);
-    CREATE INDEX IF NOT EXISTS idx_oie_created ON orbit_issue_events(created_at);
-  `);
-})();
+// review M-m: the monitoring tables are created by migration 035, never at startup.
 const MON_KINDS = { js_error: 'خطأ بالكود', api_fail: 'فشل طلب بيانات', api_slow: 'طلب بيانات بطيء', page_slow: 'صفحة بطيئة', resource_fail: 'ملف ما تحمّل', net_offline: 'انقطاع إنترنت', server_error: 'خطأ بالسيرفر', server_slow: 'السيرفر بطيء', custom: 'ملاحظة' };
 const monRate = new Map();
 let monPending = [], monTimer = null, monLastMail = 0, monLastPrune = 0;

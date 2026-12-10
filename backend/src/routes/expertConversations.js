@@ -697,6 +697,8 @@ router.post(
 router.post(
   '/conversations/:id/attachments',
   requireAuth,
+  // review M-d: check the user belongs to the conversation before accepting any file.
+  (req, res, next) => { if (!assertConversationAccess(req, res)) return; next(); },
   upload.array('files', 5),
 
   (req, res, next) => {
@@ -945,6 +947,22 @@ router.patch(
       return res.status(400).json({
         error: 'invalid_status'
       });
+    }
+
+    // ORBIT_CONVERSATION_STATUS_RULES_V1 (review M-g): participants follow fixed steps;
+    // only the expert marks an agreement; a closed conversation is reopened only by an admin.
+    if (req.user.role !== 'admin') {
+      const isExpert = Number(conversation.expert_user_id) === Number(req.user.id);
+      const steps = {
+        open: ['negotiating', 'closed'],
+        negotiating: ['open', 'agreed', 'closed'],
+        agreed: ['closed'],
+        closed: []
+      };
+      const from = String(conversation.status || 'open');
+      if (!(steps[from] || []).includes(status) || (status === 'agreed' && !isExpert)) {
+        return res.status(409).json({ error: 'status_change_not_allowed', message: 'لا يمكن تغيير حالة المحادثة بهذه الطريقة' });
+      }
     }
 
 

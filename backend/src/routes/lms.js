@@ -277,6 +277,16 @@ router.post('/lectures/:id/quiz/start', requireAuth, (req,res) => {
   const existing = db.prepare(`SELECT * FROM lesson_quiz_attempts WHERE quiz_id=? AND user_id=? AND status='in_progress' ORDER BY id DESC LIMIT 1`).get(quiz.id,req.user.id);
   let attempt=existing;
   if (!attempt) {
+    // ORBIT_QUIZ_RETRY_LIMIT_V1 (review M-f): a failed quiz can be retried after a pause,
+    // and at most 8 times a day, so the question bank cannot be harvested by rapid retries.
+    const lastFail = db.prepare(`SELECT finished_at FROM lesson_quiz_attempts WHERE quiz_id=? AND user_id=? AND status='completed' AND passed=0 ORDER BY id DESC LIMIT 1`).get(quiz.id, req.user.id);
+    const waitMin = Number(process.env.ORBIT_QUIZ_RETRY_MINUTES || 10);
+    if (lastFail && lastFail.finished_at) {
+      const left = Math.ceil((new Date(String(lastFail.finished_at).replace(' ', 'T') + 'Z').getTime() + waitMin * 60000 - Date.now()) / 60000);
+      if (left > 0) return res.status(429).json({ error: 'retry_later', retry_after_minutes: left, message: 'راجع الدرس وحاول مرة ثانية بعد ' + left + ' دقيقة' });
+    }
+    const today = db.prepare(`SELECT COUNT(*) c FROM lesson_quiz_attempts WHERE quiz_id=? AND user_id=? AND started_at > datetime('now','-1 day')`).get(quiz.id, req.user.id).c;
+    if (today >= 8) return res.status(429).json({ error: 'daily_limit', message: 'وصلت الحد اليومي لمحاولات هذا الاختبار. حاول باچر.' });
     const ids = shuffle(db.prepare('SELECT id FROM lesson_quiz_questions WHERE quiz_id=? AND active=1').all(quiz.id).map(x=>x.id)).slice(0,quiz.questions_per_attempt);
     if (!ids.length) return res.status(409).json({error:'quiz_has_no_questions'});
     const info=db.prepare(`INSERT INTO lesson_quiz_attempts(quiz_id,lecture_id,user_id,question_ids_json) VALUES(?,?,?,?)`).run(quiz.id,lecture.id,req.user.id,JSON.stringify(ids));
@@ -320,7 +330,8 @@ router.post('/quiz-attempts/:id/finish', requireAuth, (req,res) => {
   res.json({
     score_percent:score,
     passed,
-    results,
+    // review M-f: which answers were right (and the explanations) are shown only after passing.
+    results: passed ? results : [],
     next_lecture_id:passed&&next?next.id:null,
     certificate
   });

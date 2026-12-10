@@ -1,5 +1,4 @@
 const fs = require('fs');
-const { execFileSync } = require('child_process');
 
 // ORBIT_CLAMAV_UPLOAD_GUARD_V1
 
@@ -33,9 +32,12 @@ function removeFiles(files) {
   }
 }
 
-function scanFile(filePath) {
+// review M-d: the scan runs in the background (execFile), so one upload never freezes the server.
+const { promisify } = require('util');
+const execFileAsync = promisify(require('child_process').execFile);
+async function scanFile(filePath) {
   try {
-    execFileSync(
+    await execFileAsync(
       'clamdscan',
       [
         '--no-summary',
@@ -57,8 +59,8 @@ function scanFile(filePath) {
   } catch (err) {
 
     const code =
-      typeof err.status === 'number'
-        ? err.status
+      typeof err.code === 'number' ? err.code
+        : typeof err.status === 'number' ? err.status
         : null;
 
     const output =
@@ -84,7 +86,7 @@ function scanFile(filePath) {
   }
 }
 
-function clamavUploadGuard(req, res, next) {
+async function clamavUploadGuard(req, res, next) {
   const files = collectFiles(req);
 
   if (!files.length) {
@@ -93,7 +95,7 @@ function clamavUploadGuard(req, res, next) {
 
   for (const file of files) {
 
-    const result = scanFile(file.path);
+    const result = await scanFile(file.path);
 
     if (!result.clean) {
 

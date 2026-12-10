@@ -330,7 +330,17 @@ async function notifyStaff({ conversation, info, pageUrl, latestMessage, reason,
   }
 }
 
-router.post('/message', anasMessageLimiter, async (req, res) => {
+// ORBIT_ANAS_GUEST_LIMIT_V1 (review M-b): visitors who are not signed in get 15 messages a day
+// per address; signed-in users keep the normal per-minute limit.
+const anasGuestDailyLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  max: Number(process.env.ORBIT_ANAS_GUEST_DAILY || 15),
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => !!(req.user && req.user.id),
+  message: { error: 'guest_limit', message: 'وصلت حد الرسائل للزوار اليوم. سجّل دخول حتى تكمل ويه أنس.' }
+});
+router.post('/message', anasMessageLimiter, anasGuestDailyLimiter, async (req, res) => {
   const {
     message,
     conversationId,

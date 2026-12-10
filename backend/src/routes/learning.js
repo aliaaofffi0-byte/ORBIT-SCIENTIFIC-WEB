@@ -209,10 +209,22 @@ router.get('/courses/:courseId/exam', requireAuth, (req, res) => {
 
 router.post('/exams/:id/start', requireAuth, (req, res) => {
   try {
+    // ORBIT_EXAM_RETRY_LIMIT_V1 (review M-f): after a failed final exam, wait before trying again;
+    // questions come in a different order for each attempt.
+    const lastFail = db.prepare(`SELECT finished_at FROM exam_attempts WHERE exam_id = ? AND user_id = ? AND status = 'completed' AND passed = 0 ORDER BY id DESC LIMIT 1`).get(Number(req.params.id), req.user.id);
+    const waitH = Number(process.env.ORBIT_EXAM_RETRY_HOURS || 24);
+    const inProgress = db.prepare(`SELECT 1 FROM exam_attempts WHERE exam_id = ? AND user_id = ? AND status = 'in_progress'`).get(Number(req.params.id), req.user.id);
+    if (!inProgress && lastFail && lastFail.finished_at) {
+      const left = Math.ceil((new Date(String(lastFail.finished_at).replace(' ', 'T') + 'Z').getTime() + waitH * 3600000 - Date.now()) / 3600000);
+      if (left > 0) return res.status(429).json({ error: 'retry_later', retry_after_hours: left, message: 'تكدر تعيد الامتحان بعد ' + left + ' ساعة' });
+    }
     const attempt = examEngine.startAttempt(Number(req.params.id), req.user.id);
-    const questions = db.prepare(`
+    const ordered = db.prepare(`
       SELECT id, question_text_ar, question_text_en, choices_json, sort_order FROM exam_questions WHERE exam_id = ? ORDER BY sort_order ASC
     `).all(req.params.id);
+    // Same order for the same attempt (stable on reload), different between attempts.
+    const seed = require('crypto').createHash('sha256').update(String(attempt.id)).digest();
+    const questions = ordered.map((q, i) => ({ q, k: seed[i % seed.length] * 1000 + i })).sort((a, b) => a.k - b.k).map((x) => x.q);
     const exam = db.prepare('SELECT time_limit_seconds FROM exams WHERE id = ?').get(req.params.id);
     res.json({ attempt, questions, timeLimitSeconds: exam.time_limit_seconds });
   } catch (e) {

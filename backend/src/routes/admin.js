@@ -26,9 +26,18 @@ router.get('/stats', (req, res) => {
   });
 });
 
+
+// review M-o: big admin lists are paged (?limit=&offset=, default 500, at most 2000) so they cannot grow without bound.
+function orbitPage(req) {
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 500, 1), 2000);
+  const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+  return { limit, offset };
+}
+
 // ---- Users ----
 router.get('/users', (req, res) => {
-  const rows = db.prepare('SELECT id, email, first_name, last_name, phone, role, status, locale, created_at FROM users ORDER BY created_at DESC').all();
+  const pg = orbitPage(req);
+  const rows = db.prepare('SELECT id, email, first_name, last_name, phone, role, status, locale, created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?').all(pg.limit, pg.offset);
   res.json({ users: rows });
 });
 
@@ -56,14 +65,14 @@ router.get('/subscriptions', (req, res) => {
     rows = db.prepare(`
       SELECT s.*, u.email, u.first_name, u.last_name, c.title_ar, c.title_en
       FROM subscriptions s JOIN users u ON u.id = s.user_id JOIN courses c ON c.id = s.course_id
-      WHERE s.status = ? ORDER BY s.created_at DESC
-    `).all(status);
+      WHERE s.status = ? ORDER BY s.created_at DESC LIMIT ? OFFSET ?
+    `).all(status, orbitPage(req).limit, orbitPage(req).offset);
   } else {
     rows = db.prepare(`
       SELECT s.*, u.email, u.first_name, u.last_name, c.title_ar, c.title_en
       FROM subscriptions s JOIN users u ON u.id = s.user_id JOIN courses c ON c.id = s.course_id
-      ORDER BY s.created_at DESC
-    `).all();
+      ORDER BY s.created_at DESC LIMIT ? OFFSET ?
+    `).all(orbitPage(req).limit, orbitPage(req).offset);
   }
   res.json({ subscriptions: rows });
 });

@@ -184,7 +184,7 @@ app.use('/api/lms', require('./src/routes/lms'));
 app.use('/api/career', require('./src/routes/career'));
 app.use('/api/admin', require('./src/routes/admin'));
 app.use('/api/anas', require('./src/routes/anas'));
-app.use('/api/anas-v3', require('./src/routes/anasV3'));
+// review M-b/M-q: the unused anas-v3 assistant (no page calls it) is no longer mounted.
 app.use('/api/research-experts', require('./src/routes/researchExperts'));
 // ORBIT_PUBLISH_PHASE1
 app.use('/api/publish', require('./src/routes/publish'));

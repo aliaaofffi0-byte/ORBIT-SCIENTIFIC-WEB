@@ -461,7 +461,9 @@ router.post('/orders/:id/messages', requireAuth, (req,res)=>{
   const o=db.prepare(`SELECT * FROM research_orders WHERE id=?`).get(int(req.params.id));
   if(!o||!orderAccess(o,req.user)) return res.status(403).json({error:'forbidden'});
   const body=text(req.body.body,5000); if(!body) return res.status(400).json({error:'empty_message'});
-  const recent=db.prepare(`SELECT body FROM research_messages WHERE order_id=? ORDER BY id DESC LIMIT 8`).all(o.id).reverse().map(x=>x.body);
+  // review M-a: only the sender's own recent messages are read together, so one party's words
+  // can never get the other party blocked or suspended.
+  const recent=db.prepare(`SELECT body FROM research_messages WHERE order_id=? AND sender_id=? ORDER BY id DESC LIMIT 8`).all(o.id,req.user.id).reverse().map(x=>x.body);
   const check=inspectMessage(body,recent);
   if(check.blocked){
     const m=db.prepare(`INSERT INTO research_messages(order_id,sender_id,sender_role,body,blocked,block_reasons) VALUES(?,?,?,?,1,?)`)

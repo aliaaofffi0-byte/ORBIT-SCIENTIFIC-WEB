@@ -164,7 +164,8 @@ router.patch('/profile', requireAuth, (req, res) => {
     typeof lastName === 'string' ? lastName.trim().slice(0, 80) : null,
     cleanUsername,
     typeof phone === 'string' ? phone.trim().slice(0, 30) : null,
-    typeof avatarUrl === 'string' ? avatarUrl.trim().slice(0, 500) : null,
+    // review M-e: a user can only point to their own uploaded picture (or nothing).
+    (typeof avatarUrl === 'string' && new RegExp('^/uploads/avatars/user-' + req.user.id + '-[A-Za-z0-9.-]+$').test(avatarUrl.trim())) ? avatarUrl.trim() : null,
     req.user.id
   );
 
@@ -259,6 +260,8 @@ router.delete(
     if (previousAvatar.startsWith('/uploads/avatars/')) {
       try {
         const filename = path.basename(previousAvatar);
+        // review M-e: only ever delete this user's own file.
+        if (!filename.startsWith('user-' + req.user.id + '-')) throw new Error('not_own_avatar');
         const fullPath = path.join(avatarDir, filename);
 
         if (fs.existsSync(fullPath)) {

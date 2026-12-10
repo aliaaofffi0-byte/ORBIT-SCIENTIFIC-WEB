@@ -53,3 +53,17 @@
 - /api/health returns the package version and the deployed Git commit (REVISION file written by the deploy).
 - Server starts without an OpenAI key; anas-v4 style examples optional; /auth/me reports emailVerified; nobody approves their own payment; bank/transfer detail changes are audited; reset token never in a URL; old ../frontend mount removed; dashboard loads its own copies of scripts (no cross-origin scripts); .env.example cleaned (NODE_ENV=production); server IP removed from STAGING.md; nginx gzip config.
 - M-i: payment proofs never served by /uploads, however the path is encoded.
+
+## fix54 (2026-12-10) — review medium items
+- M-a experts are judged only on their own messages; M-g conversation status follows fixed steps (only the expert marks "agreed", closed stays closed for participants).
+- M-b visitors get 15 assistant messages a day; new paid translations are budgeted per address and per day; the unused anas-v3 assistant is removed.
+- M-c the assistant no longer reads internal settings/competitions, and the visitor's text is passed as data.
+- M-d virus scanning no longer blocks the server; conversation access is checked before any upload.
+- M-e users can only point to and delete their own profile picture.
+- M-f failed quizzes hide the right answers and need a 10-minute pause (8 a day); a failed final exam waits 24 hours; exam questions are shuffled per attempt.
+- M-j the server stores the dinar amount to transfer and the rate used (migration 039).
+- M-n password checks no longer block the server (async bcrypt).
+- M-o admin user/subscription lists are paged.
+- M-p a user with money records cannot be hard-deleted (migration 040 trigger).
+- M-m tables are created only by migrations, never at startup.
+- M-q dead code removed (anas-v3, old migrations folders).

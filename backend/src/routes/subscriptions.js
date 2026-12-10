@@ -47,8 +47,10 @@ router.post('/', requireAuth, uploadProof.single('proof'), proofSignatureGuard, 
     subId = info.lastInsertRowid;
   }
 
-  logAction({ actorId: req.user.id, action: 'subscription_requested', targetType: 'subscription', targetId: subId, meta: { courseId, paymentMethod } });
-  res.status(201).json({ subscriptionId: subId, status: 'pending', pricing });
+  const iqd = require('../utils/iqdAmount').expectedIqd(pricing.finalPriceCents, course.currency);
+  db.prepare('UPDATE subscriptions SET expected_iqd = ?, iqd_rate = ? WHERE id = ?').run(iqd.expected_iqd, iqd.iqd_rate, subId);
+  logAction({ actorId: req.user.id, action: 'subscription_requested', targetType: 'subscription', targetId: subId, meta: { courseId, paymentMethod, ...iqd } });
+  res.status(201).json({ subscriptionId: subId, status: 'pending', pricing, expectedIqd: iqd.expected_iqd });
 });
 
 // ---- My subscriptions ----

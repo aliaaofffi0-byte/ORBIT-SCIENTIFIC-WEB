@@ -50,6 +50,8 @@ Generated 2026-12-10 10:53 from the live server.
 | `/api/anas/message` | POST `/api/anas/message` (backend/src/routes/anas.js) | frontend-dashboard/assets/anas.js, frontend-site/anas-v4/assets/anas-v4.js, frontend-site/assets/anas.js |
 | `/api/anas/mine/X` | GET `/api/anas/mine/:id` (backend/src/routes/anas.js) | frontend-dashboard/assets/anas.js, frontend-site/assets/anas.js |
 | `/api/auth` | **not found** | frontend-dashboard/login.html, frontend-site/login.html |
+| `/api/auth/admin-2fa/enroll/start` | POST `/api/auth/admin-2fa/enroll/start` (backend/src/routes/auth.js) — email + password, admin without 2FA only | frontend-dashboard/login.html |
+| `/api/auth/admin-2fa/enroll/finish` | POST `/api/auth/admin-2fa/enroll/finish` (backend/src/routes/auth.js) — email + password + code | frontend-dashboard/login.html |
 | `/api/auth/2fa-recovery/request` | POST `/api/auth/2fa-recovery/request` (backend/src/routes/auth.js) | frontend-dashboard/login.html, frontend-site/login.html |
 | `/api/auth/2fa/enable` | POST `/api/auth/2fa/enable` (backend/src/routes/auth.js) | frontend-dashboard/security.html |
 | `/api/auth/2fa/setup` | POST `/api/auth/2fa/setup` (backend/src/routes/auth.js) | frontend-dashboard/security.html |
@@ -228,7 +230,7 @@ Generated 2026-12-10 10:53 from the live server.
 - GET `/api/auth/sessions` — backend/src/routes/auth.js
 - DELETE `/api/auth/sessions/:id` — backend/src/routes/auth.js
 - POST `/api/auth/verification/resend` — backend/src/routes/auth.js
-- POST `/api/auth/verify-email` — backend/src/routes/auth.js
+- POST `/api/auth/verify-email` — backend/src/routes/auth.js (needs email, code and the account password)
 - GET `/api/career/applications/mine` — backend/src/routes/career.js
 - GET `/api/career/jobs` — backend/src/routes/career.js
 - POST `/api/career/jobs/:id/apply` — backend/src/routes/career.js

@@ -111,6 +111,7 @@ button{
     <div id="statusBox" class="muted">جاري التحقق من الحساب...</div>
 
     <div id="setupArea" class="hidden">
+      <input id="currentPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور الحالية" style="margin-bottom:10px">
       <button id="setupBtn" class="primary">إنشاء رمز QR</button>
 
       <div id="qrArea" class="hidden">
@@ -196,10 +197,13 @@ document.getElementById('setupBtn').onclick = async () => {
   err.style.display = 'none';
 
   try{
+    const currentPassword = document.getElementById('currentPassword').value;
+    if(!currentPassword) throw new Error('اكتب كلمة المرور الحالية أولاً.');
     const r = await fetch('/api/auth/2fa/setup',{
       method:'POST',
       credentials:'include',
-      headers:{'Content-Type':'application/json'}
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({currentPassword})
     });
 
     const data = await r.json();
@@ -228,7 +232,7 @@ document.getElementById('enableBtn').onclick = async () => {
       method:'POST',
       credentials:'include',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({code})
+      body:JSON.stringify({code, currentPassword: document.getElementById('currentPassword').value})
     });
 
     const data = await r.json();

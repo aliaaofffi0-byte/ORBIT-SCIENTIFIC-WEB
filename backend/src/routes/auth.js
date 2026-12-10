@@ -15,6 +15,13 @@ const { sendWelcomeWhatsApp } = require('../utils/whatsapp');
 const { getSettingInt } = require('../utils/settings');
 
 const router = express.Router();
+const loginSecurity = require('../utils/loginSecurity');
+// ORBIT_AUTH_NO_STORE_V1 (review H13): auth answers (sessions, codes, QR secrets) are never cached.
+router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); res.set('Pragma', 'no-cache'); next(); });
+function orbitSafeEqual(a, b) {
+  const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || ''));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
 const ORBIT_DUMMY_HASH = bcrypt.hashSync('orbit-dummy-password-for-timing', 12); // ORBIT_LOGIN_NO_ENUMERATION_V1
 
 // ORBIT_LOGIN_ALIASES_V1 — second login email for the same account + 2FA recovery code by email
@@ -29,14 +36,19 @@ function orbitUserEmails(user) {
   return [user.email, ...db.prepare('SELECT email FROM user_login_emails WHERE user_id = ?').all(user.id).map(r => r.email)];
 }
 function orbitConsumeRecovery(userId, code) {
-  const row = db.prepare('SELECT * FROM totp_recovery_codes WHERE user_id = ?').get(userId);
-  if (!row || row.code_hash === 'used') return false;
-  const burn = () => db.prepare("UPDATE totp_recovery_codes SET code_hash = 'used', expires_at = ? WHERE user_id = ?").run(new Date().toISOString(), userId);
-  if (new Date(row.expires_at).getTime() < Date.now() || row.attempts >= 5) { burn(); return false; }
-  if (hashToken(code) !== row.code_hash) { db.prepare('UPDATE totp_recovery_codes SET attempts = attempts + 1 WHERE user_id = ?').run(userId); return false; }
-  burn(); // keep the row so the one-minute resend limit still applies
-  logAction({ actorId: userId, action: '2fa_recovery_code_used', targetType: 'user', targetId: userId });
-  return true;
+  // ORBIT_ATOMIC_RECOVERY_V1 (review H13): one check-and-burn transaction, so two
+  // parallel requests cannot both use the same code or go past 5 attempts.
+  const ok = db.transaction(() => {
+    const row = db.prepare('SELECT * FROM totp_recovery_codes WHERE user_id = ?').get(userId);
+    if (!row || row.code_hash === 'used') return false;
+    const burn = () => db.prepare("UPDATE totp_recovery_codes SET code_hash = 'used', expires_at = ? WHERE user_id = ?").run(new Date().toISOString(), userId);
+    if (new Date(row.expires_at).getTime() < Date.now() || row.attempts >= 5) { burn(); return false; }
+    if (!orbitSafeEqual(hashToken(code), row.code_hash)) { db.prepare('UPDATE totp_recovery_codes SET attempts = attempts + 1 WHERE user_id = ?').run(userId); return false; }
+    burn(); // keep the row so the one-minute resend limit still applies
+    return true;
+  }).immediate();
+  if (ok) logAction({ actorId: userId, action: '2fa_recovery_code_used', targetType: 'user', targetId: userId });
+  return ok;
 }
 
 const loginLimiter = rateLimit({
@@ -113,13 +125,24 @@ router.post('/register', loginLimiter, async (req, res, next) => {
   const existing = db.prepare('SELECT * FROM users WHERE email = ?').get(normalizedEmail);
   if (!existing && db.prepare('SELECT 1 FROM user_login_emails WHERE email = ?').get(normalizedEmail)) return res.status(409).json({ error: 'email_taken', message: 'هذا البريد الإلكتروني مستخدم بالفعل' });
   if (existing) {
-    if (!existing.email_verified) {
-      return res.status(409).json({
-        error: 'email_pending_verification',
-        message: 'هذا البريد مسجّل وينتظر التفعيل. استخدم زر إعادة إرسال الرمز.',
-        needsVerification: true,
-        email: normalizedEmail,
-      });
+    if (!existing.email_verified && existing.status === 'active') {
+      // ORBIT_PREHIJACK_FIX_V1 (review H2): an unverified account belongs to whoever
+      // owns the mailbox. Registering again replaces the password and name, and the
+      // new code only activates the account together with this new password.
+      if (existing.email_verification_sent_at && Date.now() - new Date(existing.email_verification_sent_at + 'Z').getTime() < 60_000) {
+        return res.status(429).json({ error: 'resend_too_soon', message: 'انتظر دقيقة قبل طلب رمز جديد.', needsVerification: true, email: normalizedEmail });
+      }
+      db.prepare(`UPDATE users SET password_hash = ?, first_name = ?, last_name = ?, phone = ?, locale = ?, updated_at = datetime('now')
+        WHERE id = ? AND email_verified = 0`).run(bcrypt.hashSync(password, 12), firstName, lastName, phone || null, locale === 'en' ? 'en' : 'ar', existing.id);
+      revokeAllSessionsForUser(existing.id);
+      try {
+        await issueVerificationCode(db.prepare('SELECT * FROM users WHERE id = ?').get(existing.id));
+      } catch (err) {
+        console.error('[registration email error]', { code: err.code, message: err.message });
+        return res.status(502).json({ error: 'email_delivery_failed', message: 'تم حفظ الحساب، لكن تعذر إرسال رمز التحقق حاليًا. حاول إعادة الإرسال بعد دقيقة.', needsVerification: true, email: normalizedEmail });
+      }
+      logAction({ actorId: existing.id, action: 'unverified_account_reregistered', targetType: 'user', targetId: existing.id });
+      return res.status(201).json({ needsVerification: true, email: normalizedEmail, message: 'أرسلنا رمز تحقق جديد إلى بريدك الإلكتروني.' });
     }
     return res.status(409).json({ error: 'email_taken', message: 'البريد الإلكتروني مستخدم مسبقًا' });
   }
@@ -200,25 +223,39 @@ router.post('/register', loginLimiter, async (req, res, next) => {
 
 router.post('/verify-email', loginLimiter, async (req, res) => {
   // ORBIT_VERIFY_REMEMBERME_FIX_V1
-  const { email, code, rememberMe = false } = req.body || {};
+  const { email, code, password, rememberMe = false } = req.body || {};
   if (!isValidEmail(email) || !/^\d{6}$/.test(String(code || ''))) {
     return res.status(400).json({ error: 'invalid_code', message: 'أدخل رمز التحقق المكوّن من 6 أرقام' });
   }
-  const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email.toLowerCase());
+  // ORBIT_PREHIJACK_FIX_V1 (review H2): the code activates the account only with its password.
+  if (!password) return res.status(400).json({ error: 'password_required', message: 'اكتب كلمة المرور التي أنشأت بها الحساب ثم اضغط تأكيد.' });
+  const normalized = email.toLowerCase();
+  const wait = loginSecurity.blockedFor('verify', normalized, req.ip);
+  if (wait) return res.status(429).json(loginSecurity.tooManyMessage(wait));
+  const user = db.prepare('SELECT * FROM users WHERE email = ?').get(normalized);
   if (!user) return res.status(400).json({ error: 'invalid_code', message: 'رمز التحقق غير صحيح' });
   if (user.email_verified) return res.status(409).json({ error: 'already_verified', message: 'تم تفعيل هذا الحساب مسبقًا' });
   if (!user.email_verification_code_hash || !user.email_verification_expires_at ||
       new Date(user.email_verification_expires_at).getTime() < Date.now()) {
     return res.status(400).json({ error: 'expired_code', message: 'انتهت صلاحية الرمز. اطلب رمزًا جديدًا.' });
   }
-  if (hashToken(String(code)) !== user.email_verification_code_hash) {
+  if (!orbitSafeEqual(hashToken(String(code)), user.email_verification_code_hash)) {
+    loginSecurity.recordFailure('verify', normalized, req.ip);
     return res.status(400).json({ error: 'invalid_code', message: 'رمز التحقق غير صحيح' });
   }
+  if (!bcrypt.compareSync(String(password), user.password_hash)) {
+    loginSecurity.recordFailure('verify', normalized, req.ip);
+    return res.status(400).json({ error: 'verify_password_mismatch', message: 'كلمة المرور لا تطابق آخر تسجيل لهذا البريد. سجّل من جديد بنفس البريد لتصلك رمز جديد.' });
+  }
 
-  db.prepare(`
+  // Consume the code atomically: a second request with the same code changes nothing.
+  const done = db.prepare(`
     UPDATE users SET email_verified = 1, email_verification_code_hash = NULL,
-      email_verification_expires_at = NULL, updated_at = datetime('now') WHERE id = ?
-  `).run(user.id);
+      email_verification_expires_at = NULL, updated_at = datetime('now')
+    WHERE id = ? AND email_verified = 0 AND email_verification_code_hash = ? AND password_hash = ?
+  `).run(user.id, user.email_verification_code_hash, user.password_hash);
+  if (done.changes !== 1) return res.status(409).json({ error: 'verification_conflict', message: 'تغيّر الحساب أثناء التأكيد. اطلب رمزًا جديدًا.' });
+  loginSecurity.clear('verify', normalized, req.ip);
   const verifiedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
   const shouldRemember = rememberMe === true;
   const rawToken = createSession(user.id, req, shouldRemember);
@@ -269,6 +306,9 @@ router.post('/login', loginLimiter, (req, res) => {
   if (!isValidEmail(email) || !password) {
     return res.status(400).json({ error: 'invalid_input', message: 'البريد أو كلمة المرور غير صالحة' });
   }
+  const lockKey = String(email).trim().toLowerCase();
+  const wait = loginSecurity.blockedFor('login', lockKey, req.ip);
+  if (wait) return res.status(429).json(loginSecurity.tooManyMessage(wait));
   const user = orbitFindUserByEmail(email);
 
   const genericError = {
@@ -279,29 +319,31 @@ router.post('/login', loginLimiter, (req, res) => {
   // ORBIT_LOGIN_NO_ENUMERATION_V1: same answer and similar timing whether or not the email exists.
   if (!user) {
     bcrypt.compareSync(String(password), ORBIT_DUMMY_HASH);
+    loginSecurity.recordFailure('login', lockKey, req.ip);
     return res.status(401).json(genericError);
   }
-  const valid = bcrypt.compareSync(password, user.password_hash);
-  if (!valid) return res.status(401).json(genericError);
+  const valid = bcrypt.compareSync(String(password), user.password_hash);
+  if (!valid) { loginSecurity.recordFailure('login', lockKey, req.ip); return res.status(401).json(genericError); }
   // Account state is only revealed to someone who knows the password.
   if (user.status !== 'active') return res.status(403).json({ error: 'account_disabled', message: 'هذا الحساب معطّل، تواصل مع الدعم' });
   if (!user.email_verified) return res.status(403).json({ error: 'email_not_verified', message: 'يجب تأكيد البريد الإلكتروني أولًا', needsVerification: true, email: user.email });
 
   // ORBIT_ADMIN_2FA_REQUIRED_V1: an admin account cannot sign in without 2FA.
   if (user.role === 'admin' && !user.totp_enabled && process.env.ORBIT_ADMIN_2FA_OPTIONAL !== '1') {
-    return res.status(403).json({ error: 'admin_2fa_required', message: 'حساب الإدارة يحتاج تفعيل التحقق الثنائي (2FA) قبل الدخول. تواصل مع مالك المنصة.' });
+    return res.status(403).json({ error: 'admin_2fa_required', enrollAvailable: true, message: 'حساب الإدارة يحتاج تفعيل التحقق الثنائي (2FA) قبل الدخول. فعّله الآن من هذه الصفحة.' });
   }
 
   if (user.totp_enabled) {
     if (!totpCode) return res.status(200).json({ requiresTotp: true });
     const orbitCode = String(totpCode).trim();
     if (/^\d{8}$/.test(orbitCode)) {
-      if (!orbitConsumeRecovery(user.id, orbitCode)) return res.status(401).json({ error: 'invalid_recovery_code', message: 'رمز الاستعادة غير صحيح أو منتهي' });
+      if (!orbitConsumeRecovery(user.id, orbitCode)) { loginSecurity.recordFailure('login', lockKey, req.ip); return res.status(401).json({ error: 'invalid_recovery_code', message: 'رمز الاستعادة غير صحيح أو منتهي' }); }
     } else {
       const verified = consumeTotpCode({ userId: user.id, secret: user.totp_secret, token: orbitCode });
-      if (!verified) return res.status(401).json({ error: 'invalid_totp', message: 'رمز التحقق غير صحيح' });
+      if (!verified) { loginSecurity.recordFailure('login', lockKey, req.ip); return res.status(401).json({ error: 'invalid_totp', message: 'رمز التحقق غير صحيح' }); }
     }
   }
+  loginSecurity.clear('login', lockKey, req.ip);
 
   const shouldRemember = rememberMe === true || rememberMe === 'true' || rememberMe === 1 || rememberMe === '1';
 
@@ -472,15 +514,17 @@ router.post('/password-reset/confirm', loginLimiter, (req, res) => {
   if (new Date(user.password_reset_expires_at).getTime() < Date.now()) {
     return res.status(400).json({ error: 'expired_token', message: 'انتهت صلاحية الرابط' });
   }
-  if (hashToken(token) !== user.password_reset_token_hash) {
+  if (!orbitSafeEqual(hashToken(token), user.password_reset_token_hash)) {
     return res.status(400).json({ error: 'invalid_token', message: 'الرابط غير صالح' });
   }
 
+  // ORBIT_ATOMIC_RESET_V1 (review H13): the token is consumed in the same UPDATE that
+  // changes the password, so the same token can never be used twice.
   const passwordHash = bcrypt.hashSync(newPassword, 12);
-  const tx = db.transaction(() => {
-    db.prepare('UPDATE users SET password_hash = ?, password_reset_token_hash = NULL, password_reset_expires_at = NULL WHERE id = ?').run(passwordHash, user.id);
-  });
-  tx();
+  const used = db.prepare('UPDATE users SET password_hash = ?, password_reset_token_hash = NULL, password_reset_expires_at = NULL WHERE id = ? AND password_reset_token_hash = ?')
+    .run(passwordHash, user.id, user.password_reset_token_hash);
+  if (used.changes !== 1) return res.status(400).json({ error: 'invalid_token', message: 'الرابط غير صالح أو استُخدم مسبقًا' });
+  db.prepare('DELETE FROM password_reset_otps WHERE user_id = ?').run(user.id);
   revokeAllSessionsForUser(user.id); // force re-login everywhere after a password change
   logAction({ actorId: user.id, action: 'password_reset_completed', targetType: 'user', targetId: user.id });
   res.json({ ok: true });
@@ -511,14 +555,25 @@ router.post('/password-reset/otp/request', loginLimiter, async (req,res)=>{
   res.json({ok:true,expiresIn:600,message:'إذا كانت البيانات مرتبطة بحساب، فسيصلك رمز التحقق خلال دقائق.'});
 });
 router.post('/password-reset/otp/verify', loginLimiter, (req,res)=>{
+  // ORBIT_ATOMIC_OTP_V1 (review H13): attempts are counted and the code is consumed
+  // inside one IMMEDIATE transaction, so parallel guesses cannot pass the 5-attempt limit.
   const email=String(req.body?.email||'').trim().toLowerCase(), code=String(req.body?.code||'').trim();
   if(!isValidEmail(email)||!/^[0-9]{6}$/.test(code)) return res.status(400).json({error:'invalid_code',message:'أدخل رمزًا صحيحًا من 6 أرقام'});
   const user=orbitFindUserByEmail(email); if(!user) return res.status(400).json({error:'invalid_code',message:'الرمز غير صحيح أو منتهي'});
-  const row=db.prepare('SELECT * FROM password_reset_otps WHERE user_id=?').get(user.id); if(!row||new Date(row.expires_at).getTime()<Date.now()){db.prepare('DELETE FROM password_reset_otps WHERE user_id=?').run(user.id);return res.status(400).json({error:'expired_code',message:'انتهت صلاحية الرمز. اطلب رمزًا جديدًا'});}
-  if(row.attempts>=5){db.prepare('DELETE FROM password_reset_otps WHERE user_id=?').run(user.id);return res.status(429).json({error:'too_many_attempts',message:'تم تجاوز عدد المحاولات. اطلب رمزًا جديدًا'});}
-  if(hashToken(code)!==row.code_hash){db.prepare('UPDATE password_reset_otps SET attempts=attempts+1 WHERE user_id=?').run(user.id);return res.status(400).json({error:'invalid_code',message:'رمز التحقق غير صحيح'});}
-  const rawToken=generateToken(32), tokenHash=hashToken(rawToken), expires=new Date(Date.now()+10*60*1000).toISOString();
-  db.transaction(()=>{db.prepare('UPDATE users SET password_reset_token_hash=?,password_reset_expires_at=? WHERE id=?').run(tokenHash,expires,user.id);db.prepare('DELETE FROM password_reset_otps WHERE user_id=?').run(user.id);})();
+  const rawToken=generateToken(32);
+  const outcome=db.transaction(()=>{
+    const row=db.prepare('SELECT * FROM password_reset_otps WHERE user_id=?').get(user.id);
+    if(!row||new Date(row.expires_at).getTime()<Date.now()){db.prepare('DELETE FROM password_reset_otps WHERE user_id=?').run(user.id);return 'expired';}
+    if(row.attempts>=5){db.prepare('DELETE FROM password_reset_otps WHERE user_id=?').run(user.id);return 'too_many';}
+    db.prepare('UPDATE password_reset_otps SET attempts=attempts+1 WHERE user_id=?').run(user.id);
+    if(!orbitSafeEqual(hashToken(code),row.code_hash)) return 'wrong';
+    db.prepare('DELETE FROM password_reset_otps WHERE user_id=?').run(user.id);
+    db.prepare('UPDATE users SET password_reset_token_hash=?,password_reset_expires_at=? WHERE id=?').run(hashToken(rawToken),new Date(Date.now()+10*60*1000).toISOString(),user.id);
+    return 'ok';
+  }).immediate();
+  if(outcome==='expired') return res.status(400).json({error:'expired_code',message:'انتهت صلاحية الرمز. اطلب رمزًا جديدًا'});
+  if(outcome==='too_many') return res.status(429).json({error:'too_many_attempts',message:'تم تجاوز عدد المحاولات. اطلب رمزًا جديدًا'});
+  if(outcome==='wrong') return res.status(400).json({error:'invalid_code',message:'رمز التحقق غير صحيح'});
   logAction({actorId:user.id,action:'password_reset_otp_verified',targetType:'user',targetId:user.id}); res.json({ok:true,uid:user.id,resetToken:rawToken,expiresIn:600});
 });
 // ---- End Orbit v6.3.0 secure password recovery OTP ----
@@ -536,9 +591,13 @@ const twoFactorLimiter = rateLimit({
 // ---- 2FA setup: store pending secret only ----
 router.post('/2fa/setup', requireAuth, twoFactorLimiter, async (req, res) => {
   try {
-    const user = db.prepare('SELECT id, email, totp_enabled FROM users WHERE id = ?').get(req.user.id);
+    const user = db.prepare('SELECT id, email, password_hash, totp_enabled FROM users WHERE id = ?').get(req.user.id);
     if (!user) return res.status(404).json({ error: 'user_not_found' });
     if (user.totp_enabled) return res.status(409).json({ error: 'already_enabled' });
+    // ORBIT_2FA_REAUTH_V1 (review H13): a stolen session cannot attach its own authenticator.
+    if (!bcrypt.compareSync(String(req.body?.currentPassword || ''), user.password_hash)) {
+      return res.status(401).json({ error: 'wrong_password', message: 'كلمة المرور الحالية غير صحيحة' });
+    }
 
     const secret = speakeasy.generateSecret({ name: `Orbit (${user.email})` });
     db.prepare('UPDATE users SET totp_pending_secret = ? WHERE id = ?')
@@ -558,12 +617,15 @@ router.post('/2fa/enable', requireAuth, twoFactorLimiter, (req, res) => {
   if (!/^\d{6}$/.test(code)) return res.status(400).json({ error: 'invalid_code' });
 
   const user = db.prepare(
-    'SELECT id, totp_enabled, totp_pending_secret FROM users WHERE id = ?'
+    'SELECT id, password_hash, totp_enabled, totp_pending_secret FROM users WHERE id = ?'
   ).get(req.user.id);
 
   if (!user) return res.status(404).json({ error: 'user_not_found' });
   if (user.totp_enabled) return res.status(409).json({ error: 'already_enabled' });
   if (!user.totp_pending_secret) return res.status(400).json({ error: 'not_setup' });
+  if (!bcrypt.compareSync(String(req.body?.currentPassword || ''), user.password_hash)) {
+    return res.status(401).json({ error: 'wrong_password', message: 'كلمة المرور الحالية غير صحيحة' });
+  }
 
   const verified = consumeTotpCode({ userId: user.id, secret: user.totp_pending_secret, token: code });
   if (!verified) return res.status(400).json({ error: 'invalid_code' });
@@ -771,8 +833,10 @@ router.delete('/sessions/:id', requireAuth, (req, res) => {
 router.post('/2fa-recovery/request', loginLimiter, async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase(), password = String(req.body?.password || '');
   const generic = { ok: true, message: 'إذا كانت البيانات صحيحة فسيصلك رمز استعادة من 8 أرقام على بريدك خلال دقيقة.' };
+  if (loginSecurity.blockedFor('login', email, req.ip)) return res.json(generic);
   const user = isValidEmail(email) && password ? orbitFindUserByEmail(email) : null;
-  if (!user || user.status !== 'active' || !user.totp_enabled || !bcrypt.compareSync(password, user.password_hash)) return res.json(generic);
+  if (user && !bcrypt.compareSync(password, user.password_hash)) { loginSecurity.recordFailure('login', email, req.ip); return res.json(generic); }
+  if (!user || user.status !== 'active' || !user.totp_enabled) return res.json(generic);
   const prev = db.prepare('SELECT sent_at FROM totp_recovery_codes WHERE user_id = ?').get(user.id);
   if (prev && Date.now() - new Date(prev.sent_at).getTime() < 60000) return res.status(429).json({ error: 'wait_before_resend', message: 'انتظر دقيقة قبل طلب رمز جديد' });
   const code = String(require('crypto').randomInt(10000000, 100000000));
@@ -783,6 +847,51 @@ router.post('/2fa-recovery/request', loginLimiter, async (req, res) => {
     .run(user.id, hashToken(code), new Date(Date.now() + 600000).toISOString(), new Date().toISOString());
   logAction({ actorId: user.id, action: '2fa_recovery_code_sent', targetType: 'user', targetId: user.id, meta: { sent } });
   res.json(generic);
+});
+
+// ---- ORBIT_ADMIN_2FA_ENROLL_V1 (review H1) ----
+// An admin without 2FA cannot sign in, so 2FA is enrolled from the login page:
+// step 1 checks the password and returns a QR code, step 2 checks the password and a
+// code from the app and turns 2FA on. No session is created; the admin then signs in
+// normally with the password and the 6-digit code. The owner gets an email each time.
+function orbitAdminForEnroll(req, res) {
+  const email = String(req.body?.email || '').trim().toLowerCase(), password = String(req.body?.password || '');
+  const bad = () => res.status(401).json({ error: 'invalid_credentials', message: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' });
+  if (!isValidEmail(email) || !password) { bad(); return null; }
+  const wait = loginSecurity.blockedFor('login', email, req.ip);
+  if (wait) { res.status(429).json(loginSecurity.tooManyMessage(wait)); return null; }
+  const user = orbitFindUserByEmail(email);
+  if (!user) { bcrypt.compareSync(password, ORBIT_DUMMY_HASH); loginSecurity.recordFailure('login', email, req.ip); bad(); return null; }
+  if (!bcrypt.compareSync(password, user.password_hash)) { loginSecurity.recordFailure('login', email, req.ip); bad(); return null; }
+  if (user.role !== 'admin' || user.status !== 'active' || !user.email_verified) { res.status(403).json({ error: 'not_allowed', message: 'هذه الخطوة لحسابات الإدارة فقط.' }); return null; }
+  if (user.totp_enabled) { res.status(409).json({ error: 'already_enabled', message: 'التحقق الثنائي مفعّل مسبقًا. سجّل الدخول بالرمز.' }); return null; }
+  return { user, email };
+}
+router.post('/admin-2fa/enroll/start', loginLimiter, twoFactorLimiter, async (req, res) => {
+  const found = orbitAdminForEnroll(req, res); if (!found) return;
+  const secret = speakeasy.generateSecret({ name: `Orbit (${found.user.email})` });
+  db.prepare('UPDATE users SET totp_pending_secret = ? WHERE id = ? AND totp_enabled = 0').run(secret.base32, found.user.id);
+  const qr = await qrcode.toDataURL(secret.otpauth_url);
+  logAction({ actorId: found.user.id, action: '2fa_setup_started', targetType: 'user', targetId: found.user.id, meta: { via: 'login_enroll' } });
+  res.json({ ok: true, secret: secret.base32, qrCodeDataUrl: qr });
+});
+router.post('/admin-2fa/enroll/finish', loginLimiter, twoFactorLimiter, async (req, res) => {
+  const found = orbitAdminForEnroll(req, res); if (!found) return;
+  const code = String(req.body?.code || '').trim();
+  if (!/^\d{6}$/.test(code)) return res.status(400).json({ error: 'invalid_code', message: 'أدخل رمزًا من 6 أرقام.' });
+  const pending = db.prepare('SELECT totp_pending_secret FROM users WHERE id = ?').get(found.user.id);
+  if (!pending || !pending.totp_pending_secret) return res.status(400).json({ error: 'not_setup', message: 'ابدأ من خطوة إنشاء رمز QR.' });
+  if (!consumeTotpCode({ userId: found.user.id, secret: pending.totp_pending_secret, token: code })) {
+    loginSecurity.recordFailure('login', found.email, req.ip);
+    return res.status(400).json({ error: 'invalid_code', message: 'الرمز غير صحيح. تأكد من وقت الهاتف وجرّب الرمز الجديد.' });
+  }
+  const r = db.prepare(`UPDATE users SET totp_secret = totp_pending_secret, totp_pending_secret = NULL, totp_enabled = 1
+    WHERE id = ? AND totp_enabled = 0 AND totp_pending_secret = ?`).run(found.user.id, pending.totp_pending_secret);
+  if (r.changes !== 1) return res.status(409).json({ error: 'activation_not_confirmed', message: 'تعذر التفعيل، أعد المحاولة.' });
+  logAction({ actorId: found.user.id, action: '2fa_enabled', targetType: 'user', targetId: found.user.id, meta: { via: 'login_enroll' } });
+  const html = '<div dir="rtl" style="font-family:Arial,sans-serif">تم تفعيل التحقق الثنائي (2FA) على حساب الإدارة ' + found.user.email + '. إذا لم تقم بذلك، تواصل مع الدعم فورًا.</div>';
+  for (const to of orbitUserEmails(found.user)) { try { await sendMail({ to, subject: 'تم تفعيل التحقق الثنائي - Orbit', html }); } catch (e) { console.error('2FA enroll notice failed:', e.message); } }
+  res.json({ ok: true, message: 'تم تفعيل التحقق الثنائي. سجّل الدخول الآن بكلمة المرور والرمز من التطبيق.' });
 });
 
 module.exports = router;

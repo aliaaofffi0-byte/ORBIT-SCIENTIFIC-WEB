@@ -333,35 +333,23 @@ router.post(
       to an approved/active expert profile.
     */
 
+    // ORBIT_ACTIVE_EXPERT_CHECK_V1 (review H13): only an active, not suspended
+    // expert whose user account is active can receive a new conversation.
     let expert = null;
-
-    const expertQueries = [
-
-      `
-      SELECT *
-      FROM research_experts
-      WHERE user_id = ?
-      LIMIT 1
-      `,
-
-      `
-      SELECT *
-      FROM expert_profiles
-      WHERE user_id = ?
-      LIMIT 1
-      `
-    ];
-
-
-    for (const sql of expertQueries) {
-
-      try {
-
-        expert = db.prepare(sql).get(expertUserId);
-
-        if (expert) break;
-
-      } catch (_) {}
+    try {
+      expert = db.prepare(`
+        SELECT e.*
+        FROM research_experts e
+        JOIN users u ON u.id = e.user_id
+        WHERE e.user_id = ?
+          AND e.active = 1
+          AND COALESCE(e.suspended, 0) = 0
+          AND u.status = 'active'
+        LIMIT 1
+      `).get(expertUserId);
+    } catch (err) {
+      console.error('[expert conversation] expert lookup failed:', err.message);
+      return res.status(503).json({ error: 'experts_unavailable' });
     }
 
 

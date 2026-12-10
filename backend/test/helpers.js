@@ -18,8 +18,12 @@ function freePort() {
 function freshDb() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'orbit-test-'));
   const file = path.join(dir, 'orbit.db');
+  const init = new Database(file);
+  init.exec(fs.readFileSync(SCHEMA, 'utf8'));
+  init.close();
+  // Production gets new tables through migrations; apply any that schema.sql does not have yet.
+  require('node:child_process').execFileSync(process.execPath, ['src/db/migrate.js'], { cwd: ROOT, env: { ...process.env, DB_PATH: file }, stdio: 'ignore' });
   const db = new Database(file);
-  db.exec(fs.readFileSync(SCHEMA, 'utf8'));
   return { db, file, dir };
 }
 

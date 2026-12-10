@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 
 const { execFileSync } = require('child_process');
+const { safePngFile } = require('./pngIntegrity');
 
 // ORBIT_PROOF_SIGNATURE_VALIDATION_V1
 
@@ -35,10 +36,10 @@ function validateProofSignature(file) {
     '.pdf':  ['application/pdf']
   };
 
-  return Boolean(
-    allowed[ext] &&
-    allowed[ext].includes(mime)
-  );
+  if (!(allowed[ext] && allowed[ext].includes(mime))) return false;
+  // ORBIT_PNG_INTEGRITY_V1 (review H13): a PNG must end exactly at IEND.
+  if (mime === 'image/png' && !safePngFile(file.path)) return false;
+  return true;
 }
 
 function proofSignatureGuard(req, res, next) {
@@ -90,27 +91,34 @@ const uploadProof = multer({
 });
 
 
-// orbitProofDedupe: the same payment proof file cannot be used twice
-const orbitProofDb = (() => { try { return require('../db'); } catch (e) { try { return require('../config/db'); } catch (e2) { return null; } } })();
-function orbitProofHashDb() {
-  let db = orbitProofDb; if (db && db.db) db = db.db; if (db && db.default) db = db.default;
-  if (!db || typeof db.prepare !== 'function') { const D = require('better-sqlite3'); db = new D(path.join(__dirname, '..', '..', 'data', 'orbit.db')); }
-  db.prepare("CREATE TABLE IF NOT EXISTS payment_proof_hashes (sha256 TEXT PRIMARY KEY, user_id INTEGER, route TEXT, file_name TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
-  return db;
-}
+// orbitProofDedupe: the same payment proof file cannot be used twice.
+// ORBIT_PROOF_DEDUPE_V2 (review H13):
+//  - uses the app's own database connection (DB_PATH), not a second hardcoded file;
+//  - claims the hash atomically (INSERT OR IGNORE), so two parallel uploads of one file cannot both pass;
+//  - releases the hash when the request does not succeed, so a rejected attempt can be retried;
+//  - fails closed: if the check cannot run, the upload is refused instead of skipped.
 function orbitProofDedupe(req, res, next) {
+  if (!req.file || !req.file.path) return next();
+  let h;
   try {
-    if (!req.file || !req.file.path) return next();
-    const h = crypto.createHash('sha256').update(fs.readFileSync(req.file.path)).digest('hex');
-    const db = orbitProofHashDb();
-    const prev = db.prepare('SELECT user_id, route, created_at FROM payment_proof_hashes WHERE sha256 = ?').get(h);
-    if (prev) {
+    const db = require('../db/connection');
+    h = crypto.createHash('sha256').update(fs.readFileSync(req.file.path)).digest('hex');
+    const claimed = db.prepare('INSERT OR IGNORE INTO payment_proof_hashes (sha256, user_id, route, file_name) VALUES (?, ?, ?, ?)')
+      .run(h, req.user ? req.user.id : null, String(req.originalUrl || '').slice(0, 120), path.basename(req.file.path));
+    if (claimed.changes !== 1) {
       try { fs.unlinkSync(req.file.path); } catch (e) {}
       return res.status(409).json({ error: 'duplicate_proof', message: 'إثبات الدفع هذا مستخدم بطلب سابق. ارفع إثبات التحويل الخاص بهذا الطلب، وإذا رُفض طلبك السابق وتريد إعادة إرساله تواصل مع الدعم.' });
     }
-    db.prepare('INSERT INTO payment_proof_hashes (sha256, user_id, route, file_name) VALUES (?, ?, ?, ?)').run(h, req.user ? req.user.id : null, req.originalUrl.slice(0, 120), path.basename(req.file.path));
+    res.on('finish', () => {
+      if (res.statusCode < 400) return;
+      try { db.prepare('DELETE FROM payment_proof_hashes WHERE sha256 = ? AND file_name = ?').run(h, path.basename(req.file.path)); } catch (e) { console.error('[orbitProofDedupe] release failed', e.message); }
+    });
     next();
-  } catch (e) { console.error('[orbitProofDedupe]', e.message); next(); }
+  } catch (e) {
+    console.error('[orbitProofDedupe]', e.message);
+    try { fs.unlinkSync(req.file.path); } catch (e2) {}
+    return res.status(503).json({ error: 'proof_check_unavailable', message: 'تعذر فحص ملف الإثبات الآن. حاول مرة أخرى بعد دقيقة.' });
+  }
 }
 
 module.exports = {

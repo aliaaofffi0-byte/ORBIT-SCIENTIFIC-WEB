@@ -26,3 +26,12 @@
 - سوق الخبراء وسوق P2P مغلقان عند الإطلاق.
 - مطابقة المدفوعات اليدوية مع كشف الحساب يومياً في الأسابيع الأولى.
 - مراجعة الدكتور علي هادي لأسئلة الكويزات والامتحان، وربط حسابه عند وصول إيميله.
+
+## fix49 — review H1, H2, H13 (2026-12-10)
+- Per-account login lockout (10 failures per account+IP, 30 per account, 15-minute block); table `orbit_login_attempts` (migration 036).
+- Email verification needs the account password; registering again on an unverified email replaces its password (account pre-hijack).
+- 2FA setup/enable need the current password; new admins enrol 2FA from the dashboard login page.
+- Reset links, reset codes, 2FA recovery codes and verification codes are consumed atomically.
+- `Cache-Control: no-store` on every /api/auth answer.
+- Payment-proof dedupe uses the app database, claims atomically, releases failed uploads, fails closed; PNG proofs must end at IEND.
+- A conversation can only be opened with an active, not suspended expert.

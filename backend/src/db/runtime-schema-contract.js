@@ -123,6 +123,7 @@ function collectRuntimeSchemaGaps() {
       'totp_recovery_codes',
       'payment_methods',
       'payment_proof_hashes',
+      'orbit_login_attempts',
       'course_reviews',
       'instructor_profiles',
       'instructor_articles',

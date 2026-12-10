@@ -233,6 +233,7 @@ html[dir="ltr"] input[type="password"]{
     <h2>تأكيد البريد الإلكتروني</h2>
     <p id="verifyIntro">أرسلنا رمزًا من 6 أرقام إلى بريدك. أدخله هنا لتفعيل حسابك.</p>
     <div class="field"><label for="verifyEmail">البريد الإلكتروني</label><div class="input-wrap"><input id="verifyEmail" type="email" readonly></div></div>
+    <div class="field"><label for="verifyPassword">كلمة المرور</label><div class="input-wrap"><input id="verifyPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور التي أنشأت بها الحساب" required></div></div>
     <div class="field"><label for="verifyCode">رمز التحقق</label><div class="input-wrap"><input class="code-input" id="verifyCode" inputmode="numeric" maxlength="6" placeholder="000000" required></div></div>
     <button class="btn primary" type="submit" id="verifySubmitBtn">تأكيد الحساب</button>
     <div class="error" id="verifyError"></div>
@@ -348,6 +349,7 @@ loginForm.addEventListener('submit', async (e) => {
   } catch (err) {
     if (err.code === 'email_not_verified') {
       document.getElementById('verifyEmail').value = document.getElementById('loginEmail').value.trim();
+      document.getElementById('verifyPassword').value = document.getElementById('loginPassword').value;
       showOnly(verifyForm);
       return;
     }
@@ -377,12 +379,14 @@ registerForm.addEventListener('submit', async (e) => {
     successBox.textContent = result.message || 'تم إرسال رمز التحقق إلى بريدك.';
     successBox.style.display = 'block';
     document.getElementById('verifyEmail').value = result.email || payload.email;
+    document.getElementById('verifyPassword').value = payload.password;
     document.getElementById('verifyIntro').textContent = `أرسلنا رمزًا من 6 أرقام إلى ${result.email || payload.email}. أدخله لتفعيل الحساب.`;
     setTimeout(() => showOnly(verifyForm), 1200);
   } catch (err) {
     if (err.code === 'email_pending_verification' || err.code === 'email_delivery_failed') {
       const email = document.getElementById('regEmail').value.trim();
       document.getElementById('verifyEmail').value = email;
+      document.getElementById('verifyPassword').value = document.getElementById('regPassword').value;
       document.getElementById('verifyIntro').textContent =
         err.code === 'email_delivery_failed'
           ? 'تم حفظ حسابك، لكن تعذر إرسال الرمز. اضغط إعادة إرسال الرمز بعد دقيقة.'
@@ -407,6 +411,7 @@ verifyForm.addEventListener('submit', async (e) => {
     const result = await OrbitAPI.verifyEmail({
       email: document.getElementById('verifyEmail').value.trim(),
       code: document.getElementById('verifyCode').value.trim(),
+      password: document.getElementById('verifyPassword').value,
     });
     successBox.innerHTML = `${result.message || 'تم تفعيل الحساب بنجاح.'}<br><a class="whatsapp-link" href="${result.whatsappContactUrl}" target="_blank" rel="noopener">تواصل معنا عبر واتساب</a>`;
     successBox.style.display = 'block';

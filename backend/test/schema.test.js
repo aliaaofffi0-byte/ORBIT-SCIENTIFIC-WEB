@@ -31,8 +31,11 @@ test('C5: `npm run migrate` on an empty database builds every production table, 
   migratedFile = tmp('migrated.db');
   migrate(migratedFile);
   const m = shape(new Database(migratedFile, { readonly: true }));
-  const pdb = new Database(':memory:'); pdb.exec(fs.readFileSync(SCHEMA, 'utf8'));
-  const p = shape(pdb);
+  // Production = database/schema.sql plus the migrations it has not applied yet.
+  const prodFile = tmp('production.db');
+  const pinit = new Database(prodFile); pinit.exec(fs.readFileSync(SCHEMA, 'utf8')); pinit.close();
+  migrate(prodFile);
+  const p = shape(new Database(prodFile, { readonly: true }));
   const missingTables = [...p.tables].filter((t) => !m.tables.has(t));
   assert.deepEqual(missingTables, [], 'tables in production but not built by migrations');
   const extraTables = [...m.tables].filter((t) => !p.tables.has(t));

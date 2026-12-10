@@ -118,11 +118,28 @@ table{border-collapse:collapse}
 
 
   <!-- Email verification form -->
+  <!-- ORBIT_ADMIN_2FA_ENROLL_V1: a new admin turns on 2FA here before the first sign-in -->
+  <form class="card hidden" id="adminEnrollForm">
+    <h2>تفعيل التحقق الثنائي لحساب الإدارة</h2>
+    <p>حساب الإدارة لا يدخل بدون تحقق ثنائي. ثبّت تطبيق Google Authenticator أو Microsoft Authenticator، ثم اضغط إنشاء رمز QR وامسحه بالتطبيق.</p>
+    <button class="btn primary" type="button" id="enrollStartBtn">إنشاء رمز QR</button>
+    <div id="enrollQrArea" class="hidden" style="text-align:center;margin-top:14px">
+      <img id="enrollQr" alt="QR" style="max-width:220px;background:#fff;padding:8px;border-radius:12px">
+      <p style="font-size:13px">إذا ما تكدر تمسح، اكتب هذا المفتاح بالتطبيق: <code id="enrollSecret" style="direction:ltr;display:inline-block;word-break:break-all"></code></p>
+      <div class="field"><label for="enrollCode">الرمز من التطبيق (6 أرقام)</label><div class="input-wrap"><input class="code-input" id="enrollCode" inputmode="numeric" maxlength="6" placeholder="000000"></div></div>
+      <button class="btn primary" type="submit" id="enrollFinishBtn">تأكيد وتفعيل</button>
+    </div>
+    <div class="error" id="enrollError"></div>
+    <div class="success" id="enrollSuccess"></div>
+    <div class="register-note"><a id="enrollBack">العودة لتسجيل الدخول</a></div>
+  </form>
+
   <form class="card hidden" id="verifyForm">
     <a class="back" href="index.html">← العودة إلى الموقع</a>
     <h2>تأكيد البريد الإلكتروني</h2>
     <p id="verifyIntro">أرسلنا رمزًا من 6 أرقام إلى بريدك. أدخله هنا لتفعيل حسابك.</p>
     <div class="field"><label for="verifyEmail">البريد الإلكتروني</label><div class="input-wrap"><input id="verifyEmail" type="email" readonly></div></div>
+    <div class="field"><label for="verifyPassword">كلمة المرور</label><div class="input-wrap"><input id="verifyPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور التي أنشأت بها الحساب" required></div></div>
     <div class="field"><label for="verifyCode">رمز التحقق</label><div class="input-wrap"><input class="code-input" id="verifyCode" inputmode="numeric" maxlength="6" placeholder="000000" required></div></div>
     <button class="btn primary" type="submit" id="verifySubmitBtn">تأكيد الحساب</button>
     <div class="error" id="verifyError"></div>
@@ -236,8 +253,14 @@ loginForm.addEventListener('submit', async (e) => {
     }
     redirectAfterLogin(result.user);
   } catch (err) {
+    if (err.code === 'admin_2fa_required') {
+      orbitShowAdminEnroll();
+      btn.disabled = false;
+      return;
+    }
     if (err.code === 'email_not_verified') {
       document.getElementById('verifyEmail').value = document.getElementById('loginEmail').value.trim();
+      document.getElementById('verifyPassword').value = document.getElementById('loginPassword').value;
       showOnly(verifyForm);
       return;
     }
@@ -246,6 +269,47 @@ loginForm.addEventListener('submit', async (e) => {
     btn.disabled = false;
   }
 });
+
+function orbitShowAdminEnroll() {
+  const f = document.getElementById('adminEnrollForm');
+  showOnly(f); f.classList.remove('hidden');
+  document.getElementById('enrollQrArea').classList.add('hidden');
+  document.getElementById('enrollError').style.display = 'none';
+  document.getElementById('enrollSuccess').style.display = 'none';
+}
+function orbitEnrollPost(path, extra) {
+  return fetch('/api/auth/admin-2fa/enroll/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+    body: JSON.stringify(Object.assign({ email: document.getElementById('loginEmail').value.trim(), password: document.getElementById('loginPassword').value }, extra || {})) })
+    .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.message || 'تعذر إكمال الطلب'); return d; });
+}
+function orbitEnrollMsg(id, text) { const box = document.getElementById(id); box.textContent = text; box.style.display = 'block'; document.getElementById(id === 'enrollError' ? 'enrollSuccess' : 'enrollError').style.display = 'none'; }
+document.getElementById('enrollStartBtn').onclick = async function () {
+  this.disabled = true;
+  try {
+    const d = await orbitEnrollPost('start');
+    document.getElementById('enrollQr').src = d.qrCodeDataUrl;
+    document.getElementById('enrollSecret').textContent = d.secret;
+    document.getElementById('enrollQrArea').classList.remove('hidden');
+  } catch (e) { orbitEnrollMsg('enrollError', e.message); }
+  this.disabled = false;
+};
+document.getElementById('adminEnrollForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const code = document.getElementById('enrollCode').value.trim();
+  if (!/^[0-9]{6}$/.test(code)) { orbitEnrollMsg('enrollError', 'أدخل رمزًا من 6 أرقام.'); return; }
+  const btn = document.getElementById('enrollFinishBtn'); btn.disabled = true;
+  try {
+    const d = await orbitEnrollPost('finish', { code });
+    orbitEnrollMsg('enrollSuccess', d.message || 'تم التفعيل.');
+    setTimeout(() => {
+      showOnly(loginForm); document.getElementById('adminEnrollForm').classList.add('hidden');
+      document.getElementById('totpField').classList.remove('hidden');
+      document.getElementById('loginTotp').value = '';
+      const s = document.getElementById('loginSuccess'); s.textContent = 'تم تفعيل 2FA. اكتب الرمز الجديد من التطبيق واضغط دخول.'; s.style.display = 'block';
+    }, 1500);
+  } catch (err) { orbitEnrollMsg('enrollError', err.message); btn.disabled = false; }
+});
+document.getElementById('enrollBack').onclick = () => { showOnly(loginForm); document.getElementById('adminEnrollForm').classList.add('hidden'); };
 
 registerForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -267,12 +331,14 @@ registerForm.addEventListener('submit', async (e) => {
     successBox.textContent = result.message || 'تم إرسال رمز التحقق إلى بريدك.';
     successBox.style.display = 'block';
     document.getElementById('verifyEmail').value = result.email || payload.email;
+    document.getElementById('verifyPassword').value = payload.password;
     document.getElementById('verifyIntro').textContent = `أرسلنا رمزًا من 6 أرقام إلى ${result.email || payload.email}. أدخله لتفعيل الحساب.`;
     setTimeout(() => showOnly(verifyForm), 1200);
   } catch (err) {
     if (err.code === 'email_pending_verification' || err.code === 'email_delivery_failed') {
       const email = document.getElementById('regEmail').value.trim();
       document.getElementById('verifyEmail').value = email;
+      document.getElementById('verifyPassword').value = document.getElementById('regPassword').value;
       document.getElementById('verifyIntro').textContent =
         err.code === 'email_delivery_failed'
           ? 'تم حفظ حسابك، لكن تعذر إرسال الرمز. اضغط إعادة إرسال الرمز بعد دقيقة.'
@@ -297,6 +363,7 @@ verifyForm.addEventListener('submit', async (e) => {
     const result = await OrbitAPI.verifyEmail({
       email: document.getElementById('verifyEmail').value.trim(),
       code: document.getElementById('verifyCode').value.trim(),
+      password: document.getElementById('verifyPassword').value,
     });
     successBox.innerHTML = `${result.message || 'تم تفعيل الحساب بنجاح.'}<br><a class="whatsapp-link" href="${result.whatsappContactUrl}" target="_blank" rel="noopener">تواصل معنا عبر واتساب</a>`;
     successBox.style.display = 'block';

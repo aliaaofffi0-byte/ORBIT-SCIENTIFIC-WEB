@@ -5265,7 +5265,7 @@ document.querySelectorAll('.nav a[data-section]').forEach(function(a){
           '<td><small>بحوث: '+e(a.publication_files)+' · نماذج: '+e(a.portfolio_files)+'</small></td>'+
           '<td><span class="badge badge-pending">'+e(L[st]||st)+'</span>'+(a.reviewer_notes?'<br><small>'+e(a.reviewer_notes)+'</small>':'')+'</td>'+
           '<td>'+acts+'</td></tr>';
-      }).join('')+'</tbody></table><p style="margin-top:10px"><small>لعرض ملفات الخبير (CV والشهادات والبحوث) افتح <a href="https://orbitiraq.com/research-experts-admin.html" target="_blank" rel="noopener">صفحة إدارة الخبراء الكاملة</a>.</small></p>';
+      }).join('')+'</tbody></table><p style="margin-top:10px"><small>لعرض ملفات الخبير (CV والشهادات والبحوث) افتح <a href="/research-experts-admin.html" target="_blank" rel="noopener">صفحة إدارة الخبراء الكاملة</a>.</small></p>';
     }catch(err){ box.innerHTML='<p style="color:#a32020">تعذر تحميل الطلبات: '+e(err.message)+'</p>'; }
   }
   sec.addEventListener('click', async function(ev){

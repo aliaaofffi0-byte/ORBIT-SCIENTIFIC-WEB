@@ -67,3 +67,7 @@
 - M-p a user with money records cannot be hard-deleted (migration 040 trigger).
 - M-m tables are created only by migrations, never at startup.
 - M-q dead code removed (anas-v3, old migrations folders).
+
+## fix55 (2026-12-10) — review H4 (rest)
+- Expert management page moved to dashboard.orbitiraq.com; the public address only forwards there.
+- CSP script-src no longer allows any https: site, only this site and assets.mediadelivery.net (video player). 'unsafe-inline' stays until the inline scripts are moved to files.

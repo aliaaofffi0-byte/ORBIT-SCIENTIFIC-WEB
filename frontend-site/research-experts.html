@@ -97,7 +97,7 @@ table{border-collapse:collapse}
       <a href="#services">الخدمات</a>
       <a href="/research-experts-dashboard.html">طلباتي</a>
       <a href="/research-expert-apply.html" id="joinExpertLink">انضم كخبير</a>
-      <a href="/research-experts-admin.html" id="oreAdminLink" style="display:none">الإدارة</a><script>fetch("/api/auth/me",{credentials:"include"}).then(function(r){return r.ok?r.json():null}).then(function(d){var u=d&&(d.user||d);if(u&&u.role==="admin"){var l=document.getElementById("oreAdminLink");if(l)l.style.display=""}}).catch(function(){});</script>
+      <a href="https://dashboard.orbitiraq.com/research-experts-admin.html" id="oreAdminLink" style="display:none">الإدارة</a><script>fetch("/api/auth/me",{credentials:"include"}).then(function(r){return r.ok?r.json():null}).then(function(d){var u=d&&(d.user||d);if(u&&u.role==="admin"){var l=document.getElementById("oreAdminLink");if(l)l.style.display=""}}).catch(function(){});</script>
       <button type="button" class="mobile btn btn-primary" id="startProjectTop">ابدأ مشروعك</button>
     </nav>
   </div>

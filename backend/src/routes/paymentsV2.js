@@ -22,38 +22,34 @@ const router = express.Router();
 // No raw card storage.
 // No CVV storage.
 
+// ORBIT_MANUAL_PROOF_ONLY_FINAL_V3
+// Automatic payment routes (ZainCash, card, recurring charging, Apple in-app
+// purchase) are closed for every method, whatever the letter case, encoding or
+// trailing slash. Express routing is case-insensitive, so the check works on a
+// normalised path. They can only be reopened on purpose through env flags.
+function orbitNormalisedPaymentPath(raw) {
+  let p = String(raw || '');
+  for (let i = 0; i < 3; i++) { try { const d = decodeURIComponent(p); if (d === p) break; p = d; } catch (e) { break; } }
+  p = p.toLowerCase().replace(/\\/g, '/').replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  return p || '/';
+}
 router.use((req, res, next) => {
-
-  const method =
-    String(req.method || '').toUpperCase();
-
-  const path =
-    String(req.path || '');
-
-  if (method === 'POST') {
-
-    const blockedAutomaticPaymentRoutes = [
-      /^\/card\/checkout$/,
-      /^\/membership\/card\/start$/,
-      /^\/recurring\/process-due$/,
-      /^\/recurring\/[^/]+\/resume$/,
-      /^\/zaincash\/referral-upgrade\/start$/,
-      /^\/zaincash\/course\/[^/]+\/start$/
-    ];
-
-    if (
-      blockedAutomaticPaymentRoutes.some(
-        re => re.test(path)
-      )
-    ) {
-      return res.status(409).json({
-        error: 'manual_proof_payment_only',
-        message:
-          'يتم الدفع عن طريق التحويل ثم رفع إثبات الدفع للمراجعة.'
-      });
-    }
+  const path = orbitNormalisedPaymentPath(req.path);
+  const method = String(req.method || '').toUpperCase();
+  const automatic =
+    /^\/(zaincash|card)(\/|$)/.test(path) ||
+    /^\/membership\/card(\/|$)/.test(path) ||
+    /^\/recurring\/process-due$/.test(path) ||
+    /^\/recurring\/[^/]+\/resume$/.test(path) ||
+    (method === 'POST' && path === '/transactions');
+  const apple = /^\/apple(\/|$)/.test(path);
+  if ((automatic && process.env.ORBIT_AUTOMATIC_PAYMENTS_ENABLED !== '1') ||
+      (apple && process.env.ORBIT_APPLE_IAP_ENABLED !== '1')) {
+    return res.status(409).json({
+      error: 'manual_proof_payment_only',
+      message: 'يتم الدفع عن طريق التحويل ثم رفع إثبات الدفع للمراجعة.'
+    });
   }
-
   next();
 });
 

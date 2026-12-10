@@ -217,6 +217,19 @@ function inspectMessage(message, recent=[]){
   return {blocked:reasons.length>0&&!scientific,reasons:[...new Set(reasons)]};
 }
 
+// ORBIT_EXPERTS_MARKET_KILL_SWITCH_V1: the experts market is closed at launch.
+// Applying to become an expert stays open; consultations, requests, offers and
+// orders are refused unless ORBIT_EXPERTS_MARKET_ENABLED=1. Admin routes are not affected.
+router.use((req, res, next) => {
+  if (process.env.ORBIT_EXPERTS_MARKET_ENABLED === '1') return next();
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  const p = String(req.path || '').toLowerCase();
+  if (/^\/(consultations|requests|offers|orders)(\/|$)/.test(p)) {
+    return res.status(503).json({ error: 'experts_market_closed', message: 'سوق الخبراء مغلق حاليًا.' });
+  }
+  next();
+});
+
 router.get('/services', (_req,res)=>{
   res.json({services:db.prepare(`SELECT * FROM research_service_catalog WHERE active=1 ORDER BY sort_order,id`).all()});
 });
@@ -232,7 +245,12 @@ router.get('/experts', (_req,res)=>{
   res.json({experts});
 });
 router.get('/experts/:slug', (req,res)=>{
-  const expert=db.prepare(`SELECT p.*,u.id user_id,u.first_name,u.last_name,a.*
+  // ORBIT_EXPERT_PUBLIC_FIELDS_V1: public columns only (no phone, email, whatsapp, CV, payment proof, reviewer notes).
+  const expert=db.prepare(`SELECT p.slug,p.average_rating,p.completed_orders,p.response_minutes,p.completion_rate,p.dispute_rate,p.badge,
+    p.application_id,u.id user_id,u.first_name,u.last_name,
+    a.full_name_ar,a.full_name_en,a.academic_title,a.highest_degree,a.general_specialty,a.precise_specialty,
+    a.university,a.college,a.department,a.current_workplace,a.country,a.bio_ar,a.bio_en,a.years_experience,a.languages,
+    a.orcid_url,a.google_scholar_url,a.researchgate_url,a.scopus_author_id,a.publications_count
     FROM research_expert_profiles p JOIN users u ON u.id=p.user_id
     JOIN research_expert_applications a ON a.id=p.application_id
     WHERE p.slug=? AND p.active=1 AND a.status='active'`).get(req.params.slug);
@@ -245,6 +263,7 @@ router.get('/experts/:slug', (req,res)=>{
     WHERE application_id=? AND public_display_allowed=1 AND review_status='approved' ORDER BY id DESC`).all(expert.application_id);
   const reviews=db.prepare(`SELECT r.*,u.first_name,u.last_name FROM research_reviews r JOIN users u ON u.id=r.student_id
     WHERE r.expert_user_id=? ORDER BY r.id DESC LIMIT 20`).all(expert.user_id);
+  delete expert.application_id;
   res.json({expert,services,portfolio,reviews});
 });
 

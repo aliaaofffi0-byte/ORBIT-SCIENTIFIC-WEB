@@ -10,7 +10,8 @@
     "seed": "node src/db/seed.js",
     "dev": "node server.js",
     "db:check-runtime": "node src/db/runtime-schema-contract.js",
-    "db:prepare-runtime": "node src/db/prepare-runtime-schema.js"
+    "db:prepare-runtime": "node src/db/prepare-runtime-schema.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
   },
   "dependencies": {
     "@apple/app-store-server-library": "^3.1.0",

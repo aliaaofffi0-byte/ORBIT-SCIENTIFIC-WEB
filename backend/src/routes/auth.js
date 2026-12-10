@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const speakeasy = require('speakeasy');
@@ -14,6 +15,7 @@ const { sendWelcomeWhatsApp } = require('../utils/whatsapp');
 const { getSettingInt } = require('../utils/settings');
 
 const router = express.Router();
+const ORBIT_DUMMY_HASH = bcrypt.hashSync('orbit-dummy-password-for-timing', 12); // ORBIT_LOGIN_NO_ENUMERATION_V1
 
 // ORBIT_LOGIN_ALIASES_V1 — second login email for the same account + 2FA recovery code by email
 function orbitFindUserByEmail(email) {
@@ -63,7 +65,7 @@ function publicUser(u) {
 
 // ---- Registration + email verification ----
 function generateVerificationCode() {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(crypto.randomInt(100000, 1000000)); // ORBIT_SECURE_OTP_V1: cryptographic generator
 }
 
 function verificationEmailHtml({ firstName, code }) {
@@ -271,20 +273,24 @@ router.post('/login', loginLimiter, (req, res) => {
 
   const genericError = {
     error: 'invalid_credentials',
-    message: 'البريد الإلكتروني أو كلمة المرور غير صحيحة'
+    message: 'البريد الإلكتروني أو كلمة المرور غير صحيحة. إذا ما عندك حساب، أنشئ حسابًا جديدًا.'
   };
 
+  // ORBIT_LOGIN_NO_ENUMERATION_V1: same answer and similar timing whether or not the email exists.
   if (!user) {
-    return res.status(404).json({
-      error: 'account_not_found',
-      message: 'لا يوجد حساب مسجل بهذه البيانات. تأكد من البريد الإلكتروني أو أنشئ حسابًا جديدًا.'
-    });
+    bcrypt.compareSync(String(password), ORBIT_DUMMY_HASH);
+    return res.status(401).json(genericError);
   }
+  const valid = bcrypt.compareSync(password, user.password_hash);
+  if (!valid) return res.status(401).json(genericError);
+  // Account state is only revealed to someone who knows the password.
   if (user.status !== 'active') return res.status(403).json({ error: 'account_disabled', message: 'هذا الحساب معطّل، تواصل مع الدعم' });
   if (!user.email_verified) return res.status(403).json({ error: 'email_not_verified', message: 'يجب تأكيد البريد الإلكتروني أولًا', needsVerification: true, email: user.email });
 
-  const valid = bcrypt.compareSync(password, user.password_hash);
-  if (!valid) return res.status(401).json(genericError);
+  // ORBIT_ADMIN_2FA_REQUIRED_V1: an admin account cannot sign in without 2FA.
+  if (user.role === 'admin' && !user.totp_enabled && process.env.ORBIT_ADMIN_2FA_OPTIONAL !== '1') {
+    return res.status(403).json({ error: 'admin_2fa_required', message: 'حساب الإدارة يحتاج تفعيل التحقق الثنائي (2FA) قبل الدخول. تواصل مع مالك المنصة.' });
+  }
 
   if (user.totp_enabled) {
     if (!totpCode) return res.status(200).json({ requiresTotp: true });
@@ -344,7 +350,7 @@ router.delete('/account', requireAuth, (req, res, next) => {
     const avatarUrlBeforeDeletion = db.prepare('SELECT avatar_url FROM users WHERE id = ?').get(userId)?.avatar_url || null;
     const deletedEmail = `deleted-${userId}-${Date.now()}@deleted.orbit.invalid`;
     const randomPassword = bcrypt.hashSync(
-      `${userId}:${Date.now()}:${Math.random()}:${Math.random()}`,
+      `${userId}:${Date.now()}:${crypto.randomBytes(32).toString("hex")}`,
       12
     );
 
@@ -438,12 +444,16 @@ router.post('/password-reset/request', loginLimiter, async (req, res) => {
       db.prepare('UPDATE users SET password_reset_token_hash = ?, password_reset_expires_at = ? WHERE id = ?')
         .run(tokenHash, expiresAt, user.id);
       const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password?token=${rawToken}&uid=${user.id}`;
-      await sendMail({
-        to: user.email,
-        subject: 'إعادة تعيين كلمة المرور - Orbit',
-        html: `<p>اضغط على الرابط التالي لإعادة تعيين كلمة المرور (صالح لمدة ساعة واحدة، ولمرة واحدة فقط):</p><p><a href="${resetUrl}">${resetUrl}</a></p>`,
-      });
-      logAction({ actorId: user.id, action: 'password_reset_requested', targetType: 'user', targetId: user.id });
+      try { // ORBIT_RESET_MAIL_SAFE_V1: a mail failure must not stop the server or reveal whether the email exists
+        await sendMail({
+          to: user.email,
+          subject: 'إعادة تعيين كلمة المرور - Orbit',
+          html: `<p>اضغط على الرابط التالي لإعادة تعيين كلمة المرور (صالح لمدة ساعة واحدة، ولمرة واحدة فقط):</p><p><a href="${resetUrl}">${resetUrl}</a></p>`,
+        });
+        logAction({ actorId: user.id, action: 'password_reset_requested', targetType: 'user', targetId: user.id });
+      } catch (e) {
+        console.error('Password reset mail failed:', e.message);
+      }
     }
   }
   res.json({ ok: true, message: 'إذا كان البريد مسجّلاً، سيصلك رابط إعادة التعيين' });

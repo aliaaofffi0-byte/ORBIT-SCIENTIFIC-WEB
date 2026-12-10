@@ -1,4 +1,5 @@
 require('dotenv').config();
+require('./src/utils/asyncErrors'); // ORBIT_ASYNC_ERRORS_V1: async route errors go to the error handler instead of stopping the server
 const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
@@ -208,6 +209,7 @@ if (fs.existsSync(frontendDir)) {
 
 // Centralized error handler - never leaks stack traces to the client, always logs server-side.
 app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
   if (err && err.code === 'cors_forbidden') {
     console.warn('[security] blocked cross-origin request');
     return res.status(403).json({

@@ -71,6 +71,11 @@ function approveMembership(membershipId, adminId) {
   const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
 
   {
+    // H8: expire the other active membership first (same transaction), so the
+    // "one active membership per user" unique index is never violated.
+    // If activation below fails, the whole transaction rolls back.
+    db.prepare(`UPDATE user_memberships SET status = 'expired' WHERE user_id = ? AND status = 'active' AND id != ?`).run(um.user_id, membershipId);
+
     const result = db.prepare(`
       UPDATE user_memberships SET status = 'active', started_at = ?, expires_at = ?, reviewed_by = ?, reviewed_at = datetime('now')
       WHERE id = ? AND status = 'pending'
@@ -81,9 +86,6 @@ function approveMembership(membershipId, adminId) {
       e.code = 'CONFLICT';
       throw e;
     }
-
-    // Expire other active memberships only after this request is activated.
-    db.prepare(`UPDATE user_memberships SET status = 'expired' WHERE user_id = ? AND status = 'active' AND id != ?`).run(um.user_id, membershipId);
   }
 
   // ORBIT_DIAMOND_REFERRAL_ONLY_V1

@@ -117,7 +117,24 @@ function collectRuntimeSchemaGaps() {
       'instructor_user_links',
       'password_reset_otps',
       'i18n_runtime_cache',
-      'anas_messages'
+      'anas_messages',
+      // C5: tables the code needs that used to exist only on production
+      'user_login_emails',
+      'totp_recovery_codes',
+      'payment_methods',
+      'payment_proof_hashes',
+      'course_reviews',
+      'instructor_profiles',
+      'instructor_articles',
+      'magazine_issues',
+      'magazine_articles',
+      'expert_conversations',
+      'expert_conversation_messages',
+      'expert_conversation_attachments',
+      'research_experts',
+      'research_expert_services',
+      'research_marketplace_settings',
+      'lms_upgrade_history'
     ]) {
       if (!hasObject(db, 'table', table)) {
         missing.push(`table:${table}`);

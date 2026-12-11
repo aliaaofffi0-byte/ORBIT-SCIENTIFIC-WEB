@@ -32,6 +32,7 @@ if [ -d $SB ]; then
   [ -f commit.txt ] && cp commit.txt "$SB/REVISION"
   for f in $REMOVE; do rm -f "$SB/$f"; done
   [ "$MIGRATE" = "1" ] && (cd $SB && DB_PATH=$SB/data/orbit.db node src/db/migrate.js 2>&1 | sed 's/^/  staging: /' | tail -4)
+  if id orbit-staging >/dev/null 2>&1 && [ "$(stat -c %G $SB)" = "orbit-staging" ]; then for f in $FILES; do chown root:orbit-staging "$SB/$f"; chmod 640 "$SB/$f"; done; chown orbit-staging:orbit-staging $SB/data/orbit.db* 2>/dev/null; fi
   pm2 restart orbit-staging --update-env >/dev/null 2>&1; sleep 5
   echo "  staging health: $(curl -s -o /dev/null -w '%{http_code}' https://staging.orbitiraq.com/api/health)"
 fi
@@ -50,7 +51,8 @@ if [ "$MIGRATE" = "1" ]; then
   sed 's/^/  live: /' /tmp/mig-$TS.log | tail -5
   (cd $LIVE && DB_PATH=$LIVE/data/orbit.db node src/db/runtime-schema-contract.js 2>&1 | tail -1 | sed 's/^/  live: /')
 fi
-id orbit >/dev/null 2>&1 && [ "$(stat -c %U $LIVE)" = "orbit" ] && find $LIVE -path $LIVE/node_modules -prune -o ! -user orbit -exec chown -h orbit:orbit {} + 2>/dev/null
+# Code stays owned by root (the app user can only read it); only data/uploads/storage/logs belong to the app user.
+if id orbit >/dev/null 2>&1 && [ "$(stat -c %G $LIVE)" = "orbit" ]; then for f in $FILES; do chown root:orbit "$LIVE/$f"; chmod 640 "$LIVE/$f"; done; chown orbit:orbit $LIVE/data/orbit.db* 2>/dev/null; fi
 pm2 restart orbit-backend --update-env >/dev/null 2>&1; for i in $(seq 1 20); do sleep 1; [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4010/api/health)" = "200" ] && break; done
 [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4010/api/health)" = "200" ] || rollback "server did not come back"
 echo "  live updated, health 200 | file backup: $B"

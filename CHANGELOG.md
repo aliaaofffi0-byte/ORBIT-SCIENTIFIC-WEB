@@ -104,3 +104,18 @@
 - Old expert market (pm2 `orbit-research-experts`, port 4025, ran as root) stopped and removed; nginx `/research-experts` answers 410; `/opt/orbit-research-experts` closed (700).
 - Root never runs code the app can change: `/root/backend` is `root:orbit`, read-only for `orbit`; only `data/`, `uploads/`, `storage/`, `logs/` belong to `orbit`; `.env` 640. Avatar job runs as `orbit` from `/usr/local/lib/orbit/`. Deploys keep this ownership.
 - Staging runs as its own user `orbit-staging` (backend and mail catcher) with its own `node_modules` (was a link into the live app); it cannot read live settings or data. Public upload folders are configurable (`PUBLIC_UPLOADS_DIR`, `PUBLIC_WEB_ROOT`), so staging writes to its own folders. Staging is still on the same server: full separation needs a second server.
+
+## fix64 (2026-12-11) — second review conditions (written from the review's notes; to be confirmed against the reviewer's list)
+P2P instant activation (Binance-style) is kept, with these guards:
+1. Approved as the system (`reviewed_by` NULL), never the buyer (fix51).
+2. Server kill switch `ORBIT_P2P_ENABLED=0` (fix51).
+3. Money enters P2P only through an admin top-up of an agent (ledger `topup`, note required); a buyer's balance only comes from an agent's release or an admin's appeal decision.
+4. Daily spend limit per account from balance: `ORBIT_P2P_DAILY_SPEND_CAP_CENTS` (default 50000 = $500).
+5. The referral commission on a balance purchase is held (`p2p_held_commissions`, migration 042) until an admin releases or rejects it; an admin cannot review a commission that is theirs.
+6. Daily reconciliation: top-ups − withdrawals = agents + students + spent on courses, plus every instant activation of the day: `GET /api/content/admin/p2p/reconciliation`, a screen under "وكلاء P2P" in the dashboard, and a morning e-mail to the admins (`scripts/p2p-daily-report.js`, cron 08:17 Baghdad, user `orbit`).
+
+`unsafe-inline` stays for now, held by tests (`test/csp-inline.test.js`):
+1. `script-src` is exactly `'self' 'unsafe-inline' blob: https://assets.mediadelivery.net` (no `https:`, no `unsafe-eval`), with `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'self'`.
+2. Inline scripts (90) and inline handlers (102) may only go down; new code goes in files (the new admin screen is `assets/orbit-admin-p2p-checks.js`).
+3. Pages that show what users typed escape it (an escape helper or `orbit-safe-html.js`).
+Target for removing the last inline scripts: to be agreed with the reviewer (proposed: 31 Jan 2027).

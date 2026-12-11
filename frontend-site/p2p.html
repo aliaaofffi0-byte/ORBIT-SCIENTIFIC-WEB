@@ -50,7 +50,7 @@
 (function(){
   OP.header('market');
   var ads=[], methods={}, cur=null;
-  function stats(s){ return s.orders_30d+' طلب (30 يوم) | '+s.completion+'% إنجاز'+(s.avg_release_min?' | ~'+s.avg_release_min+' د للتحرير':''); }
+  function stats(s){ return s.orders_30d+' طلب (30 يوم) | '+s.completion+'% إنجاز'+(s.avg_release_min?' | ~'+s.avg_release_min+' د للتحرير':'')+(s.feedback_total?' | 👍 '+s.positive_rate+'% ('+s.feedback_total+' تقييم)':''); }
   function render(){
     var amt=Number(document.getElementById('fAmt').value)||0, m=document.getElementById('fMethod').value;
     var list=ads.filter(function(a){ if(m && a.methods.indexOf(m)<0) return false; if(amt && (amt*100<a.min_cents || amt*100>a.max_cents)) return false; return true; });

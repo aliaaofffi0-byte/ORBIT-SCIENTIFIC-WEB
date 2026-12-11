@@ -119,3 +119,8 @@ P2P instant activation (Binance-style) is kept, with these guards:
 2. Inline scripts (90) and inline handlers (102) may only go down; new code goes in files (the new admin screen is `assets/orbit-admin-p2p-checks.js`).
 3. Pages that show what users typed escape it (an escape helper or `orbit-safe-html.js`).
 Target for removing the last inline scripts: to be agreed with the reviewer (proposed: 31 Jan 2027).
+
+## fix66 (2026-12-11) — P2P feedback, like Binance
+- After a completed order (`released` or decided for the buyer) the buyer rates the agent 👍/👎 with a short comment (one per order, editable): `POST /api/content/p2p/orders/:id/feedback`, table `p2p_feedback` (migration 043).
+- Agent stats show the positive rate and the number of ratings on the market list and in the order; `GET /api/content/p2p/agents/:id/feedback` lists recent ratings with the buyer's name masked.
+- Order page: rating box in `assets/p2p/p2p-feedback.js` (external file, no new inline script). Test `p2p-feedback.test.js`; tests 51/51.

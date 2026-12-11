@@ -806,7 +806,9 @@ function p2pStats(agentId) {
       AVG(CASE WHEN status = 'released' AND paid_at IS NOT NULL THEN (julianday(released_at) - julianday(paid_at)) * 1440 END) avg_min
     FROM p2p_orders WHERE agent_id = ? AND created_at > datetime('now', '-30 days')`).get(agentId);
   const total = db.prepare("SELECT COUNT(*) c FROM p2p_orders WHERE agent_id = ? AND status = 'released'").get(agentId).c;
-  return { orders_30d: r.done || 0, completion: r.counted ? Math.round((r.done || 0) * 100 / r.counted) : 100, avg_release_min: r.avg_min ? Math.max(1, Math.round(r.avg_min)) : null, total_orders: total };
+  const fb = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(positive),0) pos FROM p2p_feedback WHERE agent_id = ?').get(agentId);
+  return { orders_30d: r.done || 0, completion: r.counted ? Math.round((r.done || 0) * 100 / r.counted) : 100, avg_release_min: r.avg_min ? Math.max(1, Math.round(r.avg_min)) : null, total_orders: total,
+    feedback_total: fb.n, feedback_positive: fb.pos, feedback_negative: fb.n - fb.pos, positive_rate: fb.n ? Math.round(fb.pos * 100 / fb.n) : null };
 }
 function p2pCleanMethods(list) {
   if (!Array.isArray(list)) return [];
@@ -924,7 +926,9 @@ router.get('/p2p/orders/:id', requireAuth, (req, res) => {
     res.json({ role, server_time: p2pNow(0), order: { id: o.id, status: o.status, usd_cents: o.usd_cents, iqd_amount: o.iqd_amount, price_iqd: o.price_iqd, method: o.method, method_name: P2P_METHODS[o.method] || o.method,
       pay_deadline: o.pay_deadline, paid_at: o.paid_at, release_after: o.release_after, released_at: o.released_at, cancelled_at: o.cancelled_at, cancel_reason: o.cancel_reason, created_at: o.created_at,
       has_proof: !!o.proof_file, appeal_by: o.appeal_by ? (o.appeal_by === o.buyer_id ? 'buyer' : (o.appeal_by === o.agent_user_id ? 'agent' : 'admin')) : null, appeal_reason: o.appeal_reason, resolution: o.resolution, resolution_note: o.resolution_note,
-      agent_name: o.agent_name, buyer_name: p2pUserName(o.buyer_id), pay_to: pay, agent_stats: p2pStats(o.agent_id) },
+      agent_name: o.agent_name, buyer_name: p2pUserName(o.buyer_id), pay_to: pay, agent_stats: p2pStats(o.agent_id),
+      can_rate: role === 'buyer' && P2P_RATEABLE.includes(o.status),
+      feedback: (() => { const f = db.prepare('SELECT positive, comment, created_at FROM p2p_feedback WHERE order_id = ?').get(o.id); return f ? { positive: !!f.positive, comment: f.comment || '', created_at: f.created_at } : null; })() },
       messages: msgs.map(m => ({ id: m.id, mine: m.sender_id === req.user.id, system: !!m.system, from: m.system ? 'system' : (m.sender_id === o.buyer_id ? 'buyer' : (m.sender_id === o.agent_user_id ? 'agent' : 'admin')), body: m.body, created_at: m.created_at })) });
   } catch (e) { p2pErr(res, e, 'get'); }
 });
@@ -986,6 +990,27 @@ router.post('/p2p/orders/:id/appeal', requireAuth, (req, res) => {
     p2pMail(role === 'buyer' ? o.agent_user_id : o.buyer_id, 'اعتراض على طلب #' + o.id, '<p>انفتح اعتراض على الطلب #' + o.id + '. ارفع أي إثبات بالمحادثة، والإدارة راح تقرر.</p>');
     res.json({ ok: true });
   } catch (e) { p2pErr(res, e, 'appeal'); }
+});
+// ---- Binance-style feedback: the buyer rates the agent after a completed order ----
+const P2P_RATEABLE = ['released', 'resolved_buyer'];
+router.post('/p2p/orders/:id/feedback', requireAuth, (req, res) => {
+  try {
+    const { o, role } = p2pLoad(req, req.params.id);
+    if (role !== 'buyer') throw p2pFail(403, 'التقييم للمشتري بس');
+    if (!P2P_RATEABLE.includes(o.status)) throw p2pFail(409, 'تكدر تقيّم بعد ما يكتمل الطلب');
+    const b = req.body || {};
+    if (typeof b.positive !== 'boolean') throw p2pFail(400, 'اختار تقييم إيجابي أو سلبي');
+    const comment = String(b.comment || '').replace(/\s+/g, ' ').trim().slice(0, 200) || null;
+    db.prepare(`INSERT INTO p2p_feedback (order_id, agent_id, buyer_id, positive, comment) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(order_id) DO UPDATE SET positive = excluded.positive, comment = excluded.comment, updated_at = datetime('now')`).run(o.id, o.agent_id, o.buyer_id, b.positive ? 1 : 0, comment);
+    res.json({ ok: true, stats: p2pStats(o.agent_id) });
+  } catch (e) { p2pErr(res, e, 'feedback'); }
+});
+router.get('/p2p/agents/:id/feedback', (req, res) => {
+  const rows = db.prepare(`SELECT f.positive, f.comment, f.created_at, u.first_name FROM p2p_feedback f JOIN users u ON u.id = f.buyer_id
+    JOIN p2p_agents a ON a.id = f.agent_id WHERE f.agent_id = ? AND a.status = 'active' ORDER BY f.id DESC LIMIT 30`).all(Number(req.params.id));
+  // buyer names are shortened (first letter only), like Binance
+  res.json({ items: rows.map(r => ({ positive: !!r.positive, comment: r.comment || '', created_at: r.created_at, buyer: (String(r.first_name || '؟').trim().charAt(0) || '؟') + '***' })) });
 });
 router.post('/p2p/orders/:id/messages', requireAuth, (req, res) => {
   try {

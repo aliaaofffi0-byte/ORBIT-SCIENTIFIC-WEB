@@ -56,6 +56,7 @@
 </div></div>
 
 <script src="/assets/p2p/p2p-common.js?v=20261209-142145"></script>
+<script src="/assets/p2p/p2p-feedback.js?v=1" defer></script>
 <script>
 (function(){
   OP.header('orders');
@@ -81,7 +82,7 @@
     var h='';
     h+='<dl class="op-kv"><dt>'+(buyer?'المبلغ اللي تحوّله':'المبلغ اللي يوصلك')+'</dt><dd class="od-big">'+OP.iqd(o.iqd_amount)+' <button class="od-copy" type="button" data-copy="'+o.iqd_amount+'">نسخ</button></dd>'+
       '<dt>السعر</dt><dd>'+o.price_iqd.toLocaleString('en-US')+' د.ع / $</dd><dt>الرصيد</dt><dd>'+OP.usd(o.usd_cents)+'</dd><dt>وسيلة الدفع</dt><dd>'+OP.esc(o.method_name)+'</dd>'+
-      '<dt>'+(buyer?'الوكيل':'المشتري')+'</dt><dd>'+OP.esc(buyer?o.agent_name:o.buyer_name)+(buyer?' <small style="color:#707a8a;font-weight:400">('+o.agent_stats.completion+'% إنجاز، '+o.agent_stats.total_orders+' طلب)</small>':'')+'</dd><dt>تاريخ الطلب</dt><dd>'+OP.time(o.created_at)+'</dd></dl>';
+      '<dt>'+(buyer?'الوكيل':'المشتري')+'</dt><dd>'+OP.esc(buyer?o.agent_name:o.buyer_name)+(buyer?' <small style="color:#707a8a;font-weight:400">('+o.agent_stats.completion+'% إنجاز، '+o.agent_stats.total_orders+' طلب'+(o.agent_stats.feedback_total?'، 👍 '+o.agent_stats.positive_rate+'% من '+o.agent_stats.feedback_total+' تقييم':'')+')</small>':'')+'</dd><dt>تاريخ الطلب</dt><dd>'+OP.time(o.created_at)+'</dd></dl>';
     if(buyer && (s1||s2)){
       h+='<div class="od-pay"><b>حوّل على هذا الحساب بالضبط:</b>'+(o.pay_to.length?o.pay_to.map(function(p){return '<div class="ln"><span>'+OP.esc(o.method_name)+'</span><b>'+OP.esc(p.account)+' <button class="od-copy" type="button" data-copy="'+OP.esc(p.account)+'">نسخ</button></b></div>'+(p.holder?'<div class="ln"><span>باسم</span><b>'+OP.esc(p.holder)+'</b></div>':'')}).join(''):'<div class="ln">اطلب رقم الحساب من الوكيل بالمحادثة</div>')+
         '<div style="color:#9a6d00;font-size:12px;margin-top:8px">⚠️ لا تكتب "أوربت" أو "P2P" بملاحظة التحويل. حوّل من حساب باسمك.</div></div>';

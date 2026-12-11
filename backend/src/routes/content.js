@@ -1076,6 +1076,13 @@ router.post('/p2p/pay-course', requireAuth, (req, res) => {
       try { price = require('../utils/pricing').calculateCoursePrice(req.user.id, c).finalPriceCents; } catch (e) {}
       const sub = db.prepare('SELECT * FROM subscriptions WHERE user_id = ? AND course_id = ?').get(req.user.id, c.id);
       if (sub && sub.status === 'active') throw p2pFail(409, 'الكورس مفعل عندك');
+      // Second review, P2P instant activation: a daily limit on what one account can spend
+      // from balance (ORBIT_P2P_DAILY_SPEND_CAP_CENTS, default 50000 = $500; 0 = no limit).
+      const cap = Number(process.env.ORBIT_P2P_DAILY_SPEND_CAP_CENTS || 50000);
+      if (cap > 0) {
+        const spentToday = -Number(db.prepare("SELECT COALESCE(SUM(amount_cents),0) s FROM p2p_ledger WHERE kind = 'spend' AND user_id = ? AND created_at >= datetime('now','start of day')").get(req.user.id).s || 0);
+        if (spentToday + price > cap) throw p2pFail(429, 'وصلت الحد اليومي للدفع من الرصيد (' + (cap / 100).toFixed(2) + '$). تكدر تكمل باچر أو تدفع بالتحويل اليدوي.');
+      }
       const bal = p2pBalance(req.user.id);
       if (bal < price) throw p2pFail(409, 'رصيدك ' + (bal / 100).toFixed(2) + '$ وسعر الكورس ' + (price / 100).toFixed(2) + '$');
       const r = db.prepare("UPDATE p2p_balances SET balance_cents = balance_cents - ?, updated_at = datetime('now') WHERE user_id = ? AND balance_cents >= ?").run(price, req.user.id, price);
@@ -1096,6 +1103,38 @@ router.post('/p2p/pay-course', requireAuth, (req, res) => {
     try { logAction({ actorId: req.user.id, action: 'course_paid_orbit_balance', targetType: 'course', targetId: null, meta: out }); } catch (e) {}
     res.json({ ok: true, status: 'active', message: 'تم الدفع من رصيدك وتفعيل الكورس.', paid_cents: out.price, balance_cents: p2pBalance(req.user.id) });
   } catch (e) { p2pErr(res, e, 'pay-course'); }
+});
+
+// ---- admin: daily check of P2P money and held referral commissions (second review) ----
+router.get('/admin/p2p/reconciliation', orbitAdminOnly, (req, res) => {
+  try { res.json(require('../utils/p2pReconcile').reconcile(req.query.day)); } catch (e) { p2pErr(res, e, 'reconcile'); }
+});
+router.get('/admin/p2p/held-commissions', orbitAdminOnly, (req, res) => {
+  const st = ['pending', 'released', 'rejected'].includes(String(req.query.status)) ? String(req.query.status) : 'pending';
+  res.json({ items: db.prepare(`SELECT h.*, u.email buyer_email, c.slug course, r.referrer_id
+      FROM p2p_held_commissions h JOIN users u ON u.id = h.buyer_user_id JOIN subscriptions s ON s.id = h.subscription_id
+      JOIN courses c ON c.id = s.course_id LEFT JOIN referrals r ON r.referred_id = h.buyer_user_id
+      WHERE h.status = ? ORDER BY h.id DESC LIMIT 500`).all(st) });
+});
+router.post('/admin/p2p/held-commissions/:id/:decision', orbitAdminOnly, (req, res) => {
+  try {
+    const decision = String(req.params.decision);
+    if (!['release', 'reject'].includes(decision)) throw p2pFail(400, 'release أو reject');
+    const note = String((req.body || {}).note || '').trim().slice(0, 300) || null;
+    const out = db.transaction(() => {
+      const h = db.prepare('SELECT * FROM p2p_held_commissions WHERE id = ?').get(Number(req.params.id));
+      if (!h) throw p2pFail(404, 'غير موجود');
+      if (h.status !== 'pending') throw p2pFail(409, 'تمت مراجعتها سابقًا');
+      const ref = db.prepare('SELECT referrer_id FROM referrals WHERE referred_id = ?').get(h.buyer_user_id);
+      if (Number(h.buyer_user_id) === Number(req.user.id) || (ref && Number(ref.referrer_id) === Number(req.user.id))) throw p2pFail(409, 'ما تكدر تراجع عمولة تخصك');
+      db.prepare("UPDATE p2p_held_commissions SET status = ?, reviewed_by = ?, reviewed_at = datetime('now'), note = ? WHERE id = ? AND status = 'pending'").run(decision === 'release' ? 'released' : 'rejected', req.user.id, note, h.id);
+      let credited = null;
+      if (decision === 'release') credited = require('../utils/referral').creditReferralCommissionIfEligible({ buyerUserId: h.buyer_user_id, amountPaidCents: h.amount_paid_cents, sourceType: 'subscription', sourceId: h.subscription_id });
+      return { id: h.id, status: decision === 'release' ? 'released' : 'rejected', credited: !!credited };
+    })();
+    try { logAction({ actorId: req.user.id, action: 'p2p_held_commission_' + out.status, targetType: 'p2p_held_commission', targetId: out.id, meta: { note } }); } catch (e) {}
+    res.json({ ok: true, ...out });
+  } catch (e) { p2pErr(res, e, 'held-commission'); }
 });
 
 // ---- admin ----

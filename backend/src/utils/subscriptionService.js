@@ -38,7 +38,11 @@ function approveSubscription(subscriptionId, adminId) {
 
   logAction({ actorId: adminId, action: 'subscription_approved', targetType: 'subscription', targetId: subscriptionId, meta: { userId: sub.user_id, courseId: sub.course_id } });
 
-  if (sub.price_paid_cents && sub.price_paid_cents > 0) {
+  if (sub.price_paid_cents && sub.price_paid_cents > 0 && adminId == null && sub.purchase_source === 'orbit_balance') {
+    // Second review, P2P instant activation: the course opens at once, but the referral
+    // commission on it waits for an admin (p2p_held_commissions).
+    db.prepare('INSERT OR IGNORE INTO p2p_held_commissions (subscription_id, buyer_user_id, amount_paid_cents) VALUES (?, ?, ?)').run(subscriptionId, sub.user_id, sub.price_paid_cents);
+  } else if (sub.price_paid_cents && sub.price_paid_cents > 0) {
     creditReferralCommissionIfEligible({
       buyerUserId: sub.user_id,
       amountPaidCents: sub.price_paid_cents,

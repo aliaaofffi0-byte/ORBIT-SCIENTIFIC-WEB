@@ -1,9 +1,7 @@
 # Staging (test site)
 
-Not set up yet: staging.orbitiraq.com does not point to this server yet (now: no record).
-
-To set it up, add two DNS records of type A at the domain provider, both pointing to the server's public IP address (see the Hostinger panel):
-- staging.orbitiraq.com
-- staging-dashboard.orbitiraq.com
-
-Then run the same command again. It will create the test site and one test account per role, and write the links and logins here.
+- Site: https://staging.orbitiraq.com
+- Dashboard: https://staging-dashboard.orbitiraq.com
+- Separate backend (pm2 `orbit-staging`) and separate database; emails do not leave the server (local mail sink).
+- Gets every change before the live site (see `server-config/deploy.sh`).
+- Review accounts (student x2, instructor, admin) are given by the owner directly, not stored in the repository. The admin must turn on 2FA at first sign-in.

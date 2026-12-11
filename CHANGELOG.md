@@ -21,9 +21,10 @@
 
 ## باقي بعد الإطلاق
 
-- نقل السكربتات المكتوبة داخل الصفحات إلى ملفات مستقلة، لإزالة `unsafe-inline` (التحذير H4).
+- نقل السكربتات المكتوبة داخل الصفحات (90 سكربت) إلى ملفات مستقلة، لإزالة `unsafe-inline` (آخر جزء من H4، التحذير الوحيد بفحص الجاهزية).
+- تقسيم `content.js` وترتيب ملفات اللوحة المكررة (M-q، مرحلة 4 بخطة الفحص).
 - اختبار مسار الطلب ← العرض ← الطلب المدفوع ← التسليم في سوق الخبراء قبل فتحه.
-- سوق الخبراء وسوق P2P مغلقان عند الإطلاق.
+- سوق الخبراء مغلق عند الإطلاق. الدفع P2P (مثل بايننس) مفتوح، ويُغلق بـ `ORBIT_P2P_ENABLED=0`.
 - مطابقة المدفوعات اليدوية مع كشف الحساب يومياً في الأسابيع الأولى.
 - مراجعة الدكتور علي هادي لأسئلة الكويزات والامتحان، وربط حسابه عند وصول إيميله.
 
@@ -71,3 +72,29 @@
 ## fix55 (2026-12-10) — review H4 (rest)
 - Expert management page moved to dashboard.orbitiraq.com; the public address only forwards there.
 - CSP script-src no longer allows any https: site, only this site and assets.mediadelivery.net (video player). 'unsafe-inline' stays until the inline scripts are moved to files.
+
+## fix56 + fix57 (2026-12-11) — review H4 (admin pages off the public site)
+- The dashboard nginx only serves listed files: added the expert management page and its css/js (`server-config/ops-snapshot/nginx/orbit-dashboard`), and placed the files. `https://orbitiraq.com/research-experts-admin.html` now only forwards to the dashboard.
+
+## Off-site backup (2026-12-11) — review H12 (backups)
+- Daily at 04:30 (server time) the full and database backups are uploaded encrypted (rclone crypt) to Google Drive through the owner's own Google OAuth client; 8 days kept. Scripts: `server-config/offsite/`. First upload and read-back checked (PASS).
+
+## fix58 (2026-12-11) — review H12 (app no longer runs as root)
+- The live backend runs as system user `orbit` (pm2 `uid`), keeping its environment; automatic rollback if health fails. `/root` is pass-through only and other `/root` folders are closed to other users, so the app cannot read backup keys or other root files. Database-writing cron jobs and the notifications/crossref services run as `orbit`; deploys hand new files to `orbit` (`server-config/deploy.sh`). Script: `server-config/fix58/`.
+
+## fix59 + fix61 (2026-12-11) — staging review accounts
+- Staging has one account per role for the independent re-check (2 students, instructor, admin); passwords generated on the server and given by the owner. Removed after the review.
+- Staging had `ORBIT_ADMIN_2FA_OPTIONAL=1` in its `.env` (left from earlier testing): removed. Admin without 2FA is now refused on staging too (live never had it).
+
+## Review status (report of 2026-12-10, main @ 6fde319)
+| Group | Status |
+| --- | --- |
+| C1, C2, C3, C5 | Fixed (C3: automatic payment routes deleted, not hidden) |
+| C4 | Fixed differently by owner decision: P2P balance purchase activates at once (Binance-style), recorded as approved by the system, never by the buyer; server kill switch `ORBIT_P2P_ENABLED` |
+| H1–H3, H5–H13 | Fixed |
+| H4 | Fixed except `unsafe-inline` (90 inline scripts): escaping, admin pages only on the dashboard, `https:` removed from script-src |
+| M-a … M-p | Fixed |
+| M-q | Partly: paymentsV2.js 3010 → 364 lines, dead assistants removed; content.js split and dashboard file clean-up remain |
+| Low items | Fixed |
+| Acceptance 1–3 | Checked on a fresh clone: `npm ci && npm run migrate && npm start` on an empty DB works; `npm test` 43/43; `/api/health` shows version and commit |
+| Acceptance 4 | Waiting for the independent re-check |

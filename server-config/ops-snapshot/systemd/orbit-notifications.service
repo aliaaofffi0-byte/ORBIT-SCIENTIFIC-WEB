@@ -1,0 +1,12 @@
+[Unit]
+Description=ORBIT Notifications Worker
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/root/backend
+Environment=ORBIT_NOTIFICATIONS_ENABLED=1
+Environment=ORBIT_NOTIFICATIONS_REAL_EMAIL=1
+Environment=DB_PATH=/root/backend/data/orbit.db
+ExecStart=/usr/bin/flock -n /run/lock/orbit-notifications.lock /usr/bin/node /root/backend/src/workers/notificationWorker.js

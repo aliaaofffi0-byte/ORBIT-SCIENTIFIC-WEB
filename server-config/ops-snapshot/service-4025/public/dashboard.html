@@ -1,0 +1,38 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لوحة المستخدم</title><link rel="stylesheet" href="./style.css"></head><body><header><div class="brand">لوحة Orbit Research Experts</div><a href="./">الرئيسية</a></header><main><section class="panel"><h2>الدخول</h2><form id="login" class="row"><input name="email" type="email" placeholder="البريد"><input name="password" type="password" placeholder="كلمة المرور"><button class="primary">دخول</button></form><p id="msg"></p></section><section id="mebox" class="panel hidden"></section><div class="tabs"><button onclick="show('requests')">الطلبات</button><button onclick="show('orders')">الأعمال</button><button onclick="show('newreq')">طلب خدمة</button></div><section id="requests" class="panel"></section><section id="orders" class="panel hidden"></section><section id="newreq" class="panel hidden"><h2>طلب خدمة جديد</h2><form id="requestForm"><select name="expert_id" id="expertSel"></select><select name="service_id" id="serviceSel"></select><input name="title" placeholder="عنوان المشروع"><textarea name="description" placeholder="وصف المطلوب"></textarea><input name="deadline" type="date"><input name="expected_budget_iqd" type="number" placeholder="الميزانية المتوقعة"><textarea name="confidentiality_notes" placeholder="ملاحظات السرية"></textarea><input type="file" name="files" multiple><button class="primary">إرسال الطلب</button></form><p id="rmsg"></p></section><dialog id="chatDlg"><div class="chat" id="chat"></div><form id="chatForm"><input name="message" placeholder="اكتب رسالتك"><button class="primary">إرسال</button></form><button onclick="chatDlg.close()">إغلاق</button></dialog></main><script>const B='/research-experts',J={'Content-Type':'application/json'};let user=null,currentOrder=null;function show(id){['requests','orders','newreq'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id))}login.onsubmit=async e=>{e.preventDefault();let r=await fetch(B+'/api/login',{method:'POST',headers:J,body:JSON.stringify(Object.fromEntries(new FormData(login)))});if(!r.ok)return msg.textContent='فشل الدخول';await load()};async function load(){let m=await fetch(B+'/api/me').then(r=>r.json());user=m.user;mebox.classList.remove('hidden');mebox.textContent=`مرحبًا ${user.name} — ${user.role}`;let s=await fetch(B+'/api/services').then(r=>r.json());serviceSel.innerHTML=s.services.map(x=>`<option value="${x.id}">${x.name_ar}</option>`).join('');let e=await fetch(B+'/api/public/experts').then(r=>r.json());expertSel.innerHTML=e.experts.map(x=>`<option value="${x.user_id}">${x.name} — ${x.precise_specialty||''}</option>`).join('');let chosen=localStorage.getItem('selectedExpert');if(chosen)expertSel.value=chosen;let q=await fetch(B+'/api/requests/mine').then(r=>r.json());requests.innerHTML='<h2>الطلبات</h2>'+q.requests.map(x=>`<article class="card"><b>${x.title}</b><p>${x.service_name} — ${x.other_name}</p><span class="status">${x.status}</span>${user.role==='expert'?`<button onclick="offer(${x.id})">إرسال عرض</button>`:''}</article>`).join('');let o=await fetch(B+'/api/orders/mine').then(r=>r.json());orders.innerHTML='<h2>الأعمال</h2>'+o.orders.map(x=>`<article class="card"><b>${x.title}</b><p>${x.service_name} — ${x.other_name}</p><p>${x.gross_iqd} د.ع | Orbit ${x.orbit_iqd} | الخبير ${x.expert_iqd}</p><span class="status">${x.status}</span>${user.role==='student'&&canShowDispute(x)?`<button class="primary" onclick="openDispute(${x.id})">فتح نزاع</button>`:''}<button onclick="openChat(${x.id})">المحادثة</button>${user.role==='student'&&x.status==='awaiting_payment'?`<button onclick="proof(${x.id})">رفع الدفع</button>`:''}${user.role==='expert'&&['paid_escrow','in_progress','revision_requested'].includes(x.status)?`<button onclick="deliver(${x.id})">تسليم</button>`:''}${user.role==='student'&&x.status==='delivered'?`<button onclick="approve(${x.id})">موافقة</button><button onclick="revision(${x.id})">طلب تعديل</button>`:''}</article>`).join('')}function canShowDispute(x){
+  if(['paid_escrow','in_progress','delivered','revision_requested'].includes(x.status)) return true;
+  if(x.status==='completed'){
+    const deadline=Date.parse(x.objection_deadline||'');
+    return Number.isFinite(deadline)&&deadline>Date.now();
+  }
+  return false;
+}
+async function openDispute(id){
+  const reason=prompt('يرجى كتابة سبب فتح النزاع بالتفصيل:');
+  if(reason===null) return;
+  if(!reason.trim()) return alert('يجب كتابة سبب النزاع');
+  if(reason.trim().length>8000) return alert('سبب النزاع أطول من الحد المسموح');
+  if(!confirm('هل تؤكد إرسال طلب فتح النزاع؟')) return;
+  try{
+    const r=await fetch(B+`/api/orders/${id}/dispute`,{
+      method:'POST',
+      headers:J,
+      body:JSON.stringify({reason:reason.trim()})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){
+      const errors={
+        dispute_exists:'يوجد نزاع مسجل لهذا الطلب مسبقاً',
+        invalid_state:'حالة الطلب أو مهلة الاعتراض لا تسمح بفتح النزاع',
+        forbidden:'ليس لديك صلاحية فتح نزاع على هذا الطلب',
+        reason_required:'سبب النزاع مطلوب'
+      };
+      return alert(errors[d.error]||d.message||'تعذر فتح النزاع: '+(d.error||r.status));
+    }
+    alert('تم تسجيل النزاع بنجاح. سيظهر تحديث حالة الطلب.');
+    await load();
+  }catch(e){
+    alert('تعذر الاتصال بالخادم. لم يتم تأكيد تسجيل النزاع.');
+  }
+}
+
+requestForm.onsubmit=async e=>{e.preventDefault();let r=await fetch(B+'/api/requests',{method:'POST',body:new FormData(requestForm)});rmsg.textContent=r.ok?'تم إرسال الطلب':'تعذر الإرسال';if(r.ok)load()};async function offer(id){let scope=prompt('نطاق العمل'),total_iqd=prompt('السعر الكلي'),duration_days=prompt('المدة بالأيام'),free_revisions=prompt('عدد التعديلات'),deliverables=prompt('التسليمات');let r=await fetch(B+`/api/requests/${id}/offers`,{method:'POST',headers:J,body:JSON.stringify({scope,total_iqd,duration_days,free_revisions,deliverables})});if(r.ok)load()}async function proof(id){let i=document.createElement('input');i.type='file';i.onchange=async()=>{let d=new FormData();d.append('proof',i.files[0]);let r=await fetch(B+`/api/orders/${id}/payment-proof`,{method:'POST',body:d});if(r.ok)load()};i.click()}async function deliver(id){let i=document.createElement('input');i.type='file';i.multiple=true;i.onchange=async()=>{let d=new FormData();[...i.files].forEach(f=>d.append('files',f));d.append('notes',prompt('ملاحظات التسليم')||'');let r=await fetch(B+`/api/orders/${id}/deliver`,{method:'POST',body:d});if(r.ok)load()};i.click()}async function approve(id){if((await fetch(B+`/api/orders/${id}/approve`,{method:'POST'})).ok)load()}async function revision(id){if((await fetch(B+`/api/orders/${id}/revision`,{method:'POST'})).ok)load()}async function openChat(id){currentOrder=id;chatDlg.showModal();await chatLoad()}async function chatLoad(){let d=await fetch(B+`/api/orders/${currentOrder}/messages`).then(r=>r.json());chat.innerHTML=d.messages.map(x=>`<div class="bubble ${x.sender_id===user.id?'mine':'other'}">${x.message}<div class="small">${x.created_at}</div></div>`).join('');chat.scrollTop=chat.scrollHeight}chatForm.onsubmit=async e=>{e.preventDefault();let r=await fetch(B+`/api/orders/${currentOrder}/messages`,{method:'POST',headers:J,body:JSON.stringify(Object.fromEntries(new FormData(chatForm)))}),d=await r.json();if(!r.ok)alert(d.message||d.error);chatForm.reset();chatLoad()};</script></body></html>

@@ -1,0 +1,20 @@
+[Unit]
+Description=Orbit Publish Crossref Full Sync
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root/backend
+
+ExecStart=/root/backend/scripts/orbit_publish_crossref_runner.sh
+
+Restart=on-failure
+RestartSec=30
+
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

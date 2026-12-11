@@ -1,0 +1,3 @@
+# Orbit: weekly reminder to update the exchange rate
+SHELL=/bin/sh
+0 6 * * 6 root /usr/bin/node /root/backend/scripts/orbit-exchange-reminder.js >> /var/log/orbit-exchange-reminder.log 2>&1

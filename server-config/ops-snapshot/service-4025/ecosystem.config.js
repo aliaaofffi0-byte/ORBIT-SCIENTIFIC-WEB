@@ -1,0 +1,1 @@
+module.exports={apps:[{name:'orbit-research-experts',script:'src/server.js',cwd:'/opt/orbit-research-experts',env:{NODE_ENV:'production'}}]};

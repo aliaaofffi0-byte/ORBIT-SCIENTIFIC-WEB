@@ -1,0 +1,56 @@
+{
+  "apps": [
+    {
+      "name": "orbit-backend",
+      "pm_exec_path": "/root/backend/server.js",
+      "pm_cwd": "/root/backend",
+      "args": null,
+      "exec_mode": "fork_mode",
+      "instances": null,
+      "max_memory_restart": 314572800,
+      "cron_restart": null,
+      "autorestart": true,
+      "node_args": [],
+      "interpreter": null
+    },
+    {
+      "name": "orbit-research-experts",
+      "pm_exec_path": "/opt/orbit-research-experts/src/server.js",
+      "pm_cwd": "/opt/orbit-research-experts",
+      "args": null,
+      "exec_mode": "fork_mode",
+      "instances": null,
+      "max_memory_restart": null,
+      "cron_restart": null,
+      "autorestart": true,
+      "node_args": [],
+      "interpreter": null
+    },
+    {
+      "name": "orbit-staging-mail",
+      "pm_exec_path": "/root/orbit-staging-site/smtp-sink.js",
+      "pm_cwd": "/root/fix46",
+      "args": null,
+      "exec_mode": "fork_mode",
+      "instances": 1,
+      "max_memory_restart": null,
+      "cron_restart": null,
+      "autorestart": true,
+      "node_args": [],
+      "interpreter": null
+    },
+    {
+      "name": "orbit-staging",
+      "pm_exec_path": "/root/orbit-staging-site/backend/server.js",
+      "pm_cwd": "/root/orbit-staging-site/backend",
+      "args": null,
+      "exec_mode": "fork_mode",
+      "instances": 1,
+      "max_memory_restart": null,
+      "cron_restart": null,
+      "autorestart": true,
+      "node_args": [],
+      "interpreter": null
+    }
+  ]
+}

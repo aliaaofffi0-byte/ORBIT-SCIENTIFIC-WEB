@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily Orbit SQLite database backup
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=30m
+AccuracySec=1m
+Unit=orbit-db-backup.service
+
+[Install]
+WantedBy=timers.target

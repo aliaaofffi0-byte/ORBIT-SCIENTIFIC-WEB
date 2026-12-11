@@ -1,0 +1,1 @@
+17 * * * * root /usr/bin/python3 /root/orbit-avatar-compress.py >/dev/null 2>&1

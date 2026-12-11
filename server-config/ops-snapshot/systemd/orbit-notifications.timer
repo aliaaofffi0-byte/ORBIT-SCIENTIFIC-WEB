@@ -1,0 +1,10 @@
+[Unit]
+Description=Run ORBIT Notifications periodically
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=orbit-notifications.service
+
+[Install]
+WantedBy=timers.target

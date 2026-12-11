@@ -1,0 +1,84 @@
+server {
+    listen 80;
+    listen [::]:80;
+
+    server_name dashboard.orbitiraq.com;
+
+    return 301 https://dashboard.orbitiraq.com$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+
+    server_name dashboard.orbitiraq.com;
+
+    ssl_certificate /etc/letsencrypt/live/orbitiraq.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/orbitiraq.com/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    root /var/www/orbit-dashboard;
+    index admin.html;
+
+    client_max_body_size 70M;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    location = / {
+        etag off;
+        expires epoch;
+        try_files /admin.html =404;
+    }
+
+    location = /admin.html {
+        etag off;
+        expires epoch;
+        try_files /admin.html =404;
+    }
+
+    location = /login.html {
+        etag off;
+        expires epoch;
+        try_files /login.html =404;
+    }
+
+
+    location = /security.html {
+        etag off;
+        expires epoch;
+        try_files /security.html =404;
+    }
+
+    location /assets/ {
+        try_files $uri =404;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:4010/api/;
+        proxy_hide_header X-Frame-Options;
+        proxy_hide_header X-Content-Type-Options;
+        proxy_hide_header Referrer-Policy;
+        proxy_hide_header Permissions-Policy;
+        # orbit-fix21
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_connect_timeout 60s;
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+    }
+
+    # Anything not explicitly required by dashboard is unavailable
+    location / {
+        return 404;
+    }
+}

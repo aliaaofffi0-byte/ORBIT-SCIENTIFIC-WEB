@@ -54,6 +54,21 @@ server {
         try_files /security.html =404;
     }
 
+    # orbit-fix56: expert management page (moved from the public site)
+    location = /research-experts-admin.html {
+        etag off;
+        expires epoch;
+        try_files /research-experts-admin.html =404;
+    }
+
+    location = /research-ui.css {
+        try_files /research-ui.css =404;
+    }
+
+    location = /research-shell.js {
+        try_files /research-shell.js =404;
+    }
+
     location /assets/ {
         try_files $uri =404;
     }

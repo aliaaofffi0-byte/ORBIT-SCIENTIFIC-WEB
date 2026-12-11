@@ -98,3 +98,9 @@
 | Low items | Fixed |
 | Acceptance 1–3 | Checked on a fresh clone: `npm ci && npm run migrate && npm start` on an empty DB works; `npm test` 43/43; `/api/health` shows version and commit |
 | Acceptance 4 | Waiting for the independent re-check |
+
+## fix62 + fix63 (2026-12-11) — second review, high items
+- Fresh install accepts manual P2P payments: migration 041 removes the old 001_init `payment_method IN ('mastercard','zaincash')` CHECKs from `subscriptions`/`user_memberships` (production never had them); test `fresh-install.test.js` builds the database from migrations only. Tests 44/44.
+- Old expert market (pm2 `orbit-research-experts`, port 4025, ran as root) stopped and removed; nginx `/research-experts` answers 410; `/opt/orbit-research-experts` closed (700).
+- Root never runs code the app can change: `/root/backend` is `root:orbit`, read-only for `orbit`; only `data/`, `uploads/`, `storage/`, `logs/` belong to `orbit`; `.env` 640. Avatar job runs as `orbit` from `/usr/local/lib/orbit/`. Deploys keep this ownership.
+- Staging runs as its own user `orbit-staging` (backend and mail catcher) with its own `node_modules` (was a link into the live app); it cannot read live settings or data. Public upload folders are configurable (`PUBLIC_UPLOADS_DIR`, `PUBLIC_WEB_ROOT`), so staging writes to its own folders. Staging is still on the same server: full separation needs a second server.

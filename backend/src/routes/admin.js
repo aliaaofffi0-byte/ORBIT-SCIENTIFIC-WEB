@@ -847,7 +847,7 @@ router.post('/instructor-photo-upload',
       const path = require('path');
 
       const dir =
-        '/var/www/html/uploads/instructors';
+        path.join(process.env.PUBLIC_UPLOADS_DIR || '/var/www/html/uploads', 'instructors');
 
       fs.mkdirSync(dir,{
         recursive:true

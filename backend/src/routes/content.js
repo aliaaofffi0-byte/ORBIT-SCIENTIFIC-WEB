@@ -732,7 +732,7 @@ router.post('/admin/course-cover', orbitAdminOnly, express.raw({ type: 'multipar
     if (!ext) return res.status(400).json({ error: 'bad_type', message: 'الصيغة غير مدعومة، استخدمي JPG أو PNG أو WEBP' });
     const fs = require('fs');
     const crypto = require('crypto');
-    const dir = '/var/www/html/uploads/course-covers';
+    const dir = require('path').join(process.env.PUBLIC_UPLOADS_DIR || '/var/www/html/uploads', 'course-covers');
     fs.mkdirSync(dir, { recursive: true });
     const name = Date.now() + '-' + crypto.randomBytes(6).toString('hex') + '.' + ext;
     fs.writeFileSync(dir + '/' + name, buf, { mode: 0o644 });

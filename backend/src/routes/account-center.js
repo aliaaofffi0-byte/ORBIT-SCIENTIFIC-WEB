@@ -14,7 +14,7 @@ const { avatarSignatureGuard } = require('../middleware/avatarSignatureGuard');
 const { clamavUploadGuard } = require('../middleware/clamavUploadGuard');
 
 // ORBIT_ACCOUNT_AVATAR_UPLOAD_V1
-const avatarDir = process.env.AVATAR_UPLOAD_DIR || '/var/www/html/uploads/avatars';
+const avatarDir = process.env.AVATAR_UPLOAD_DIR || require('path').join(process.env.PUBLIC_UPLOADS_DIR || '/var/www/html/uploads', 'avatars');
 fs.mkdirSync(avatarDir, { recursive: true });
 
 const avatarStorage = multer.diskStorage({

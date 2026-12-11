@@ -126,7 +126,7 @@ function stripHtml(html) {
 }
 
 function getWebsiteRecords() {
-  const webRoot = '/var/www/html';
+  const webRoot = process.env.PUBLIC_WEB_ROOT || '/var/www/html';
 
   if (!fs.existsSync(webRoot)) return [];
 

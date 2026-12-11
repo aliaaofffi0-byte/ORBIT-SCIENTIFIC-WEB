@@ -437,7 +437,7 @@ router.delete('/account', requireAuth, async (req, res, next) => {
         const cleanUrl = String(avatarUrlBeforeDeletion).split(/[?#]/, 1)[0];
         const match = cleanUrl.match(/(?:^|\/)uploads\/avatars\/([^/]+)$/);
         if (match) {
-          const dir = process.env.AVATAR_UPLOAD_DIR || '/var/www/html/uploads/avatars';
+          const dir = process.env.AVATAR_UPLOAD_DIR || require('path').join(process.env.PUBLIC_UPLOADS_DIR || '/var/www/html/uploads', 'avatars');
           const file = path.join(dir, path.basename(match[1]));
           if (!path.basename(match[1]).startsWith('user-' + userId + '-')) throw new Error('not_own_avatar'); // review M-e
           if (fs.existsSync(file)) fs.unlinkSync(file);

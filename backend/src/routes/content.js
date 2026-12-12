@@ -1173,6 +1173,7 @@ router.get('/admin/p2p/agents/:id/id-doc', orbitAdminOnly, (req, res) => {
 router.post('/admin/p2p/agents/:id/status', orbitAdminOnly, (req, res) => {
   const st = String((req.body || {}).status || ''); if (!['active', 'rejected', 'suspended'].includes(st)) return res.status(400).json({ error: 'bad_status' });
   const a = db.prepare('SELECT * FROM p2p_agents WHERE id = ?').get(Number(req.params.id)); if (!a) return res.status(404).json({ error: 'not_found' });
+  if (Number(a.user_id) === Number(req.user.id)) return res.status(409).json({ error: 'self_review', message: 'ما تكدر تغيّر حالة حساب الوكيل مالتك' });
   db.prepare("UPDATE p2p_agents SET status = ?, admin_note = ?, approved_at = CASE WHEN ? = 'active' THEN COALESCE(approved_at, datetime('now')) ELSE approved_at END, updated_at = datetime('now') WHERE id = ?").run(st, String((req.body || {}).note || '').slice(0, 300) || null, st, a.id);
   if (st !== 'active') db.prepare('UPDATE p2p_ads SET active = 0 WHERE agent_id = ?').run(a.id);
   try { logAction({ actorId: req.user.id, action: 'p2p_agent_status', targetType: 'p2p_agent', targetId: a.id, meta: { status: st } }); } catch (e) {}
@@ -1186,6 +1187,7 @@ router.post('/admin/p2p/agents/:id/balance', orbitAdminOnly, (req, res) => {
     if (!note) throw p2pFail(400, 'اكتب ملاحظة (مثلًا: وصل تحويل زين كاش رقم...)');
     db.transaction(() => {
       const a = db.prepare('SELECT * FROM p2p_agents WHERE id = ?').get(Number(req.params.id)); if (!a) throw p2pFail(404, 'الوكيل غير موجود');
+      if (Number(a.user_id) === Number(req.user.id)) throw p2pFail(409, 'ما تكدر تشحن أو تسحب من رصيد الوكيل مالتك');
       if (a.balance_cents + cents < a.locked_cents) throw p2pFail(409, 'أقصى مبلغ تكدر تسحبه هسه ' + (Math.max(0, a.balance_cents - a.locked_cents) / 100).toFixed(2) + '$ (الباقي محجوز بطلبات مفتوحة أو غير موجود)');
       db.prepare("UPDATE p2p_agents SET balance_cents = balance_cents + ?, updated_at = datetime('now') WHERE id = ?").run(cents, a.id);
       db.prepare('INSERT INTO p2p_ledger (kind, agent_id, amount_cents, note, created_by) VALUES (?, ?, ?, ?, ?)').run(cents > 0 ? 'topup' : 'withdraw', a.id, cents, note, req.user.id);
@@ -1212,6 +1214,7 @@ router.post('/admin/p2p/orders/:id/resolve', orbitAdminOnly, (req, res) => {
     db.transaction(() => {
       const o = db.prepare('SELECT * FROM p2p_orders WHERE id = ?').get(Number(req.params.id)); if (!o) throw p2pFail(404, 'الطلب غير موجود');
       if (!['appeal', 'paid'].includes(o.status)) throw p2pFail(409, 'الطلب مو بحالة اعتراض');
+      { const ag = db.prepare('SELECT user_id FROM p2p_agents WHERE id = ?').get(o.agent_id); if (Number(o.buyer_id) === Number(req.user.id) || (ag && Number(ag.user_id) === Number(req.user.id))) throw p2pFail(409, 'ما تكدر تحكم بطلب إنت طرف بيه. لازم أدمن ثاني يحكم'); }
       if (to === 'buyer') { p2pRelease(o, req.user.id, 'admin'); db.prepare("UPDATE p2p_orders SET status = 'resolved_buyer' WHERE id = ?").run(o.id); p2pSys(o.id, 'قرار الإدارة: تحرر الرصيد للمشتري. السبب: ' + note); }
       else { p2pUnlock(o, 'resolved_agent', 'admin'); p2pSys(o.id, 'قرار الإدارة: رجع الرصيد للوكيل. السبب: ' + note); }
       db.prepare("UPDATE p2p_orders SET resolved_by = ?, resolution = ?, resolution_note = ?, updated_at = datetime('now') WHERE id = ?").run(req.user.id, to, note, o.id);

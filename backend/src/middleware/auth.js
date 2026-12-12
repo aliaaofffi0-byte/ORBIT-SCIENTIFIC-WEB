@@ -2,12 +2,29 @@ const db = require('../db/connection');
 const { validateAndTouchSession, COOKIE_NAME } = require('../utils/sessions');
 
 /** Attaches req.user if a valid session cookie is present. Never blocks the request. */
+function adminHosts() {
+  return String(process.env.ORBIT_ADMIN_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
+}
+/** True when the request came through the admin surface. Without ORBIT_ADMIN_HOSTS (dev/tests) every host counts. */
+function adminSurface(req) {
+  const hosts = adminHosts();
+  if (!hosts.length) return true;
+  const host = String(req.get ? (req.get('Host') || '') : '').toLowerCase().replace(/:\d+$/, '');
+  const local = host === '127.0.0.1' || host === 'localhost';
+  if (!local && !hosts.includes(host)) return false;
+  const origin = String(req.get ? (req.get('Origin') || '') : '').trim();
+  if (origin) { let oh = ''; try { oh = new URL(origin).hostname.toLowerCase(); } catch (e) { return false; } if (!hosts.includes(oh) && !(local && (oh === '127.0.0.1' || oh === 'localhost'))) return false; }
+  return true;
+}
 function attachUser(req, res, next) {
   const rawToken = req.cookies ? req.cookies[COOKIE_NAME] : null;
   const session = validateAndTouchSession(rawToken);
   if (session) {
     const user = db.prepare(`SELECT id, email, first_name, last_name, role, status, locale, referral_code, totp_enabled, email_verified FROM users WHERE id = ?`).get(session.user_id);
     if (user && user.status === 'active') {
+      // orbit-fix70: admin powers only on the admin surface (dashboard). On the public
+      // site an admin session acts as a normal user, so no admin request works from there.
+      if (user.role === 'admin' && !adminSurface(req)) { user.role = 'user'; req.adminOffSurface = true; }
       req.user = user;
       req.sessionToken = rawToken;
     }
@@ -65,5 +82,6 @@ function requireInstructor(req, res, next) {
   next();
 }
 
-module.exports = { attachUser, requireAuth, requireAdmin, requireInstructor };
+module.exports = {
+  adminSurface, attachUser, requireAuth, requireAdmin, requireInstructor };
 

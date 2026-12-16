@@ -40,3 +40,8 @@ test('Pages that show what users typed escape it (an escape helper or orbit-safe
     assert.ok(ok, rel + ' renders user text without escaping');
   }
 });
+
+test('nginx: nothing proxies to the closed experts market on port 4025', { skip: !hasRepo }, () => {
+  const conf = fs.readFileSync(path.join(REPO, 'server-config', 'nginx-default.conf'), 'utf8');
+  assert.doesNotMatch(conf, /127\.0\.0\.1:4025/);
+});

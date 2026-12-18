@@ -48,7 +48,7 @@ function addUser(db, { email, password = 'Test-password-123', role = 'user', tot
 
 async function startServer(dbFile, extraEnv = {}) {
   const port = await freePort();
-  const env = { ...process.env, NODE_ENV: 'test', PORT: String(port), DB_PATH: dbFile, OPENAI_API_KEY: 'test-dummy-key', SMTP_HOST: '127.0.0.1', SMTP_PORT: '1', SMTP_USER: 'x', SMTP_PASS: 'x', ...extraEnv };
+  const env = { ...process.env, NODE_ENV: 'test', PORT: String(port), DB_PATH: dbFile, OPENAI_API_KEY: 'test-dummy-key', SMTP_HOST: '127.0.0.1', SMTP_PORT: '1', SMTP_USER: 'x', SMTP_PASS: 'x', ORBIT_MANUAL_PAYMENTS: '1', ...extraEnv };
   const child = spawn(process.execPath, ['server.js'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = ''; child.stdout.on('data', (d) => { log += d; }); child.stderr.on('data', (d) => { log += d; });
   const base = `http://127.0.0.1:${port}`;

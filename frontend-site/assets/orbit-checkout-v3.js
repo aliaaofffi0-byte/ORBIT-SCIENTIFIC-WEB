@@ -232,7 +232,7 @@
     methods =
       methods.filter(
         m =>
-          ['zaincash','mastercard']
+          ['zaincash','mastercard','orbit_balance']
             .includes(m.code)
       );
 

@@ -21,13 +21,17 @@ function reconcile(day) {
       FROM subscriptions s JOIN users u ON u.id = s.user_id JOIN courses c ON c.id = s.course_id
       WHERE s.purchase_source = 'orbit_balance' AND s.reviewed_at BETWEEN ? AND ? ORDER BY s.id`).all(b.from, b.to);
   const spendRows = sum("SELECT COUNT(*) s FROM p2p_ledger WHERE kind = 'spend' AND created_at BETWEEN ? AND ?", b.from, b.to);
+  // fix73: memberships and publishing access can be paid from balance too
+  const otherActivations = sum("SELECT COUNT(*) s FROM user_memberships WHERE proof_image_url LIKE 'orbit-balance:%' AND reviewed_at BETWEEN ? AND ?", b.from, b.to)
+    + sum("SELECT COUNT(*) s FROM orbit_publish_access_requests WHERE proof_image_url LIKE 'orbit-balance:%' AND reviewed_at BETWEEN ? AND ?", b.from, b.to)
+    + sum("SELECT COUNT(*) s FROM orbit_publish_cases WHERE proof_image_url LIKE 'orbit-balance:%' AND created_at BETWEEN ? AND ?", b.from, b.to);
   const held = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(amount_paid_cents),0) s FROM p2p_held_commissions WHERE status = 'pending'").get();
   const openAppeals = sum("SELECT COUNT(*) s FROM p2p_orders WHERE status = 'appeal'");
   const difference = fundedIn - (agents + buyers + spent);
   return {
     day: b.day, by_kind: kinds, instant_activations: activations,
     totals: { funded_in_cents: fundedIn, agents_balance_cents: agents, buyers_balance_cents: buyers, spent_on_courses_cents: spent, difference_cents: difference },
-    balanced: difference === 0 && spendRows === activations.length,
+    balanced: difference === 0 && spendRows === activations.length + otherActivations, other_balance_activations: otherActivations,
     spend_entries: spendRows, held_commissions_pending: held.n, held_commissions_amount_cents: held.s, open_appeals: openAppeals,
   };
 }

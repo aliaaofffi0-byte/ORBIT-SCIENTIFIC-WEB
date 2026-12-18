@@ -29,7 +29,7 @@ router.get('/mine', requireAuth, (req, res) => {
 });
 
 // ---- Request a membership tier (manual payment, becomes 'pending') ----
-router.post('/subscribe', requireAuth, uploadProof.single('proof'), proofSignatureGuard, clamavUploadGuard, (req, res) => {
+router.post('/subscribe', requireAuth, require('../utils/manualPayments').manualPaymentsGuard, uploadProof.single('proof'), proofSignatureGuard, clamavUploadGuard, (req, res) => {
   const { tierCode, billingCycle } = req.body || {};
   const paymentMethod =
     normalizePaymentMethodCode(req.body?.paymentMethod);

@@ -12,7 +12,7 @@ const { isActivePaymentMethod, normalizePaymentMethodCode } = require('../utils/
 const router = express.Router();
 
 // ---- Request to subscribe to a course (manual payment: upload proof, becomes 'pending') ----
-router.post('/', requireAuth, uploadProof.single('proof'), proofSignatureGuard, clamavUploadGuard, (req, res) => {
+router.post('/', requireAuth, require('../utils/manualPayments').manualPaymentsGuard, uploadProof.single('proof'), proofSignatureGuard, clamavUploadGuard, (req, res) => {
   const { courseId } = req.body || {};
   const paymentMethod =
     normalizePaymentMethodCode(req.body?.paymentMethod);

@@ -51,6 +51,17 @@
       const methods = Array.isArray(data.methods) ? data.methods : [];
       const html = methods.map(m => `<option value="${esc(m.code)}">${esc(m.name_ar || m.name_en || m.code)}</option>`).join('');
       selects.forEach(s => s.innerHTML = html || '<option value="">لا توجد وسيلة دفع مفعلة</option>');
+      if (data.manual === false) {   // fix73: P2P only — pay from Orbit balance, no receipt upload
+        document.querySelectorAll('#accessForm input[name=proof], #publicationForm input[name=proof]').forEach(i => {
+          i.required = false; const f = i.closest('.field'); if (f) f.style.display = 'none';
+        });
+        selects.forEach(s => {
+          if (s.dataset.p2pNote) return; s.dataset.p2pNote = '1';
+          const n = document.createElement('div'); n.className = 'muted'; n.style.marginTop = '6px';
+          n.innerHTML = 'ينخصم من رصيد أوربت ويتفعّل فوراً. رصيدك ما يكفي؟ <a href="/p2p.html">اشحنه من وكلاء أوربت (P2P)</a>';
+          s.parentNode.appendChild(n);
+        });
+      }
     } catch (_) {
       selects.forEach(s => s.innerHTML = '<option value="">تعذر تحميل وسائل الدفع</option>');
     }
@@ -135,7 +146,8 @@
     try {
       const fd = new FormData(e.currentTarget);
       await api('/access/request', { method:'POST', body:fd });
-      $('accessMsg').innerHTML = '<div class="notice success">تم إرسال الطلب. بانتظار موافقة الإدارة.</div>';
+      const fromBal = (new FormData(e.currentTarget)).get('paymentMethod') === 'orbit_balance';
+      $('accessMsg').innerHTML = fromBal ? '<div class="notice success">تم الدفع من رصيدك وتفعّل Journal Explorer.</div>' : '<div class="notice success">تم إرسال الطلب. بانتظار موافقة الإدارة.</div>';
       await loadStatus();
     } catch (err) {
       $('accessMsg').innerHTML = `<div class="notice danger">${esc(err.message)}</div>`;
@@ -151,7 +163,7 @@
     try {
       const fd = new FormData(e.currentTarget);
       const out = await api('/publication/request', { method:'POST', body:fd });
-      $('publicationMsg').innerHTML = `<div class="notice success">تم إنشاء الملف ${esc(out.caseCode)}. الدفع قيد المراجعة.</div>`;
+      $('publicationMsg').innerHTML = `<div class="notice success">تم إنشاء الملف ${esc(out.caseCode)}. ${out.status === 'preparing' ? 'تم الدفع من رصيدك.' : 'الدفع قيد المراجعة.'}</div>`;
       e.currentTarget.reset();
       await loadPaymentMethods();
       await loadStatus();

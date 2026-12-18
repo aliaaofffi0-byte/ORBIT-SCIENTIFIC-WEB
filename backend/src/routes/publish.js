@@ -199,10 +199,27 @@ router.post(
   '/access/request',
   requireAuth,
   uploadProof.single('proof'),
+  require('../utils/manualPayments').manualOrBalanceGuard,
   proofSignatureGuard,
   clamavUploadGuard,
   (req, res) => {
     const paymentMethod = normalizePaymentMethodCode(req.body?.paymentMethod);
+    if (paymentMethod === 'orbit_balance') {
+      // fix73: pay from Orbit balance (P2P) and activate at once
+      if (activeAccess(req.user.id)) return res.status(409).json({ error: 'already_active', message: 'الوصول مفعل بالفعل' });
+      try {
+        const out = db.transaction(() => {
+          const led = require('../utils/p2pSpend').spend(req.user.id, ACCESS_PRICE_USD_CENTS, 'publish-access');
+          const reqId = Number(db.prepare("INSERT INTO orbit_publish_access_requests (user_id,payment_method,proof_image_url,price_usd_cents,status,reviewed_at,updated_at) VALUES (?,?,?,?,'approved',datetime('now'),datetime('now'))").run(req.user.id, 'orbit_balance', 'orbit-balance:' + led, ACCESS_PRICE_USD_CENTS).lastInsertRowid);
+          const expires = new Date(Date.now() + ACCESS_DAYS * 86400000).toISOString();
+          db.prepare(`INSERT INTO orbit_publish_access(user_id,request_id,status,starts_at,expires_at) VALUES (?,?, 'active', datetime('now'), ?)
+            ON CONFLICT(user_id) DO UPDATE SET request_id=excluded.request_id, status='active', starts_at=datetime('now'), expires_at=excluded.expires_at, updated_at=datetime('now')`).run(req.user.id, reqId, expires);
+          return { reqId, expires };
+        })();
+        logAction({ actorId: req.user.id, action: 'orbit_publish_access_paid_balance', targetType: 'orbit_publish_access_request', targetId: out.reqId, meta: { priceUsdCents: ACCESS_PRICE_USD_CENTS } });
+        return res.status(201).json({ ok: true, requestId: out.reqId, status: 'active', expiresAt: out.expires });
+      } catch (e) { return res.status(Number(e.status) || 500).json({ error: 'p2p_payment_failed', message: e.status ? e.message : 'تعذر الدفع من الرصيد' }); }
+    }
     if (!isActivePaymentMethod(paymentMethod)) {
       return res.status(400).json({ error: 'invalid_payment_method', message: 'طريقة الدفع غير صالحة' });
     }
@@ -504,14 +521,16 @@ router.post(
   '/publication/request',
   requireAuth,
   uploadProof.single('proof'),
+  require('../utils/manualPayments').manualOrBalanceGuard,
   proofSignatureGuard,
   clamavUploadGuard,
   (req, res) => {
     const paymentMethod = normalizePaymentMethodCode(req.body?.paymentMethod);
-    if (!isActivePaymentMethod(paymentMethod)) {
+    const fromBalance = paymentMethod === 'orbit_balance';   // fix73: P2P
+    if (!fromBalance && !isActivePaymentMethod(paymentMethod)) {
       return res.status(400).json({ error: 'invalid_payment_method', message: 'طريقة الدفع غير صالحة' });
     }
-    if (!req.file) return res.status(400).json({ error: 'missing_proof' });
+    if (!fromBalance && !req.file) return res.status(400).json({ error: 'missing_proof' });
 
     const researcherName = String(req.body?.researcherName || '').trim();
     const email = String(req.body?.email || req.user.email || '').trim();
@@ -525,7 +544,7 @@ router.post(
     }
 
     const caseCode = makeCaseCode();
-    const proofUrl = `/uploads/proofs/${req.file.filename}`;
+    const proofUrl = req.file ? `/uploads/proofs/${req.file.filename}` : null;
     const targetJournalId = Number(req.body?.targetJournalId || 0) || null;
     let targetJournalName = String(req.body?.targetJournalName || '').trim() || null;
 
@@ -534,6 +553,13 @@ router.post(
       if (j) targetJournalName = j.title;
     }
 
+    let balanceLedger = null;
+    if (fromBalance) db.exec('BEGIN');
+    if (fromBalance) {
+      try { balanceLedger = require('../utils/p2pSpend').spend(req.user.id, SUPPORT_PRICE_USD_CENTS, 'publish-case:' + caseCode); }
+      catch (e) { db.exec('ROLLBACK'); return res.status(Number(e.status) || 500).json({ error: 'p2p_payment_failed', message: e.status ? e.message : 'تعذر الدفع من الرصيد' }); }
+    }
+    const proofForCase = fromBalance ? 'orbit-balance:' + balanceLedger : proofUrl;
     const info = db.prepare(`
       INSERT INTO orbit_publish_cases (
         case_code,user_id,researcher_name,email,phone,country,university,college,
@@ -544,7 +570,7 @@ router.post(
         support_price_usd_cents,status,payment_status
       ) VALUES (
         ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,
-        'payment_pending','pending'
+        ?,?
       )
     `).run(
       caseCode, req.user.id, researcherName, email,
@@ -570,14 +596,17 @@ router.post(
       String(req.body?.priorManuscriptId || '').trim() || null,
       String(req.body?.priorDecision || '').trim() || null,
       paymentMethod,
-      proofUrl,
-      SUPPORT_PRICE_USD_CENTS
+      proofForCase,
+      SUPPORT_PRICE_USD_CENTS,
+      fromBalance ? 'preparing' : 'payment_pending',
+      fromBalance ? 'approved' : 'pending'
     );
 
     db.prepare(`
       INSERT INTO orbit_publish_events(case_id,user_id,event_type,status_to,note)
       VALUES (?,?,?,?,?)
-    `).run(info.lastInsertRowid, req.user.id, 'case_created', 'payment_pending', 'Publication support payment submitted');
+    `).run(info.lastInsertRowid, req.user.id, 'case_created', fromBalance ? 'preparing' : 'payment_pending', fromBalance ? 'Publication support paid from Orbit balance' : 'Publication support payment submitted');
+    if (fromBalance) db.exec('COMMIT');
 
     logAction({
       actorId: req.user.id,
@@ -591,7 +620,7 @@ router.post(
       ok: true,
       caseId: info.lastInsertRowid,
       caseCode,
-      status: 'payment_pending'
+      status: fromBalance ? 'preparing' : 'payment_pending'
     });
   }
 );

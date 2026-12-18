@@ -1130,6 +1130,50 @@ router.post('/p2p/pay-course', requireAuth, (req, res) => {
   } catch (e) { p2pErr(res, e, 'pay-course'); }
 });
 
+// ---- fix73: P2P only. One helper takes money from the buyer's balance (daily cap, ledger),
+// used by the membership and publishing-access purchases below (courses use pay-course above).
+function p2pSpend(userId, price, note) { return require('../utils/p2pSpend').spend(userId, price, note); }
+
+router.post('/p2p/pay-membership', requireAuth, (req, res) => {
+  try {
+    const tierCode = String((req.body || {}).tierCode || '');
+    const cycle = (req.body || {}).billingCycle === 'annual' ? 'annual' : 'monthly';
+    const out = db.transaction(() => {
+      const tier = db.prepare('SELECT * FROM membership_tiers WHERE code = ?').get(tierCode);
+      if (!tier) throw p2pFail(404, 'الباقة غير موجودة');
+      const price = cycle === 'annual' ? (tier.annual_price_cents || tier.monthly_price_cents * 12) : tier.monthly_price_cents;
+      if (!(price > 0)) throw p2pFail(400, 'سعر الباقة غير صالح');
+      const led = p2pSpend(req.user.id, price, 'membership:' + tier.code + ':' + cycle);
+      const id = Number(db.prepare("INSERT INTO user_memberships (user_id, tier_id, status, payment_method, billing_cycle, proof_image_url) VALUES (?, ?, 'pending', 'orbit_balance', ?, ?)").run(req.user.id, tier.id, cycle, 'orbit-balance:' + led).lastInsertRowid);
+      // Like pay-course: the money is already deducted in this transaction, so it activates at once, as the system.
+      require('../utils/membershipService').approveMembership(id, null);
+      return { price, membershipId: id, tier: tier.code, cycle };
+    })();
+    try { logAction({ actorId: req.user.id, action: 'membership_paid_orbit_balance', targetType: 'user_membership', targetId: out.membershipId, meta: out }); } catch (e) {}
+    res.json({ ok: true, status: 'active', message: 'تم الدفع من رصيدك وتفعيل الباقة.', paid_cents: out.price, balance_cents: p2pBalance(req.user.id) });
+  } catch (e) { p2pErr(res, e, 'pay-membership'); }
+});
+
+router.post('/p2p/pay-publish-access', requireAuth, (req, res) => {
+  try {
+    const price = Number(process.env.ORBIT_PUBLISH_ACCESS_USD_CENTS || 500);
+    const days = Number(process.env.ORBIT_PUBLISH_ACCESS_DAYS || 30);
+    const out = db.transaction(() => {
+      const led = p2pSpend(req.user.id, price, 'publish-access');
+      const reqId = Number(db.prepare("INSERT INTO orbit_publish_access_requests (user_id,payment_method,proof_image_url,price_usd_cents,status,reviewed_at,updated_at) VALUES (?,?,?,?,'approved',datetime('now'),datetime('now'))").run(req.user.id, 'orbit_balance', 'orbit-balance:' + led, price).lastInsertRowid);
+      const cur = db.prepare('SELECT * FROM orbit_publish_access WHERE user_id = ?').get(req.user.id);
+      const now = Date.now();
+      const base = cur && cur.status === 'active' && new Date(cur.expires_at).getTime() > now ? new Date(cur.expires_at).getTime() : now;
+      const expires = new Date(base + days * 86400000).toISOString();
+      db.prepare(`INSERT INTO orbit_publish_access(user_id,request_id,status,starts_at,expires_at) VALUES (?,?, 'active', datetime('now'), ?)
+        ON CONFLICT(user_id) DO UPDATE SET request_id=excluded.request_id, status='active', starts_at=datetime('now'), expires_at=excluded.expires_at, updated_at=datetime('now')`).run(req.user.id, reqId, expires);
+      return { price, requestId: reqId, expiresAt: expires };
+    })();
+    try { logAction({ actorId: req.user.id, action: 'publish_access_paid_orbit_balance', targetType: 'orbit_publish_access_request', targetId: out.requestId, meta: out }); } catch (e) {}
+    res.json({ ok: true, status: 'active', expiresAt: out.expiresAt, paid_cents: out.price, balance_cents: p2pBalance(req.user.id) });
+  } catch (e) { p2pErr(res, e, 'pay-publish-access'); }
+});
+
 // ---- admin: daily check of P2P money and held referral commissions (second review) ----
 router.get('/admin/p2p/reconciliation', orbitAdminOnly, (req, res) => {
   try { res.json(require('../utils/p2pReconcile').reconcile(req.query.day)); } catch (e) { p2pErr(res, e, 'reconcile'); }

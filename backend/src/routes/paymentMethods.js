@@ -55,8 +55,11 @@ router.get('/', (_req, res) => {
     WHERE active=1 AND archived=0
     ORDER BY sort_order,id
   `).all();
-
-  res.json({ methods });
+  // fix73: P2P only — the public list offers just the Orbit balance unless manual payments are reopened
+  if (!require('../utils/manualPayments').manualPaymentsOpen()) {
+    return res.json({ manual: false, methods: [{ id: 0, code: 'orbit_balance', name_ar: 'رصيد أوربت (P2P)', name_en: 'Orbit balance (P2P)', instructions_ar: 'اشحن رصيدك من وكلاء أوربت بصفحة P2P، وبعدها ادفع منه ويتفعّل فوراً.', instructions_en: 'Top up from Orbit agents on the P2P page, then pay from your balance.', account_name: null, account_number: null, currency: 'USD', sort_order: 0 }] });
+  }
+  res.json({ manual: true, methods });
 });
 
 router.get('/admin', requireAdmin, (_req, res) => {

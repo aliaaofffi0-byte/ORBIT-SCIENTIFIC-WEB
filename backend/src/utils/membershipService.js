@@ -101,12 +101,18 @@ function approveMembership(membershipId, adminId) {
 
   logAction({ actorId: adminId, action: 'membership_approved', targetType: 'user_membership', targetId: membershipId, meta: { userId: um.user_id, tierCode: tier.code, billingCycle: um.billing_cycle } });
 
-  creditReferralCommissionIfEligible({
-    buyerUserId: um.user_id,
-    amountPaidCents,
-    sourceType: 'membership',
-    sourceId: membershipId,
-  });
+  if (adminId == null && um.payment_method === 'orbit_balance' && amountPaidCents > 0) {
+    // fix74 (third review, part 1 point 4): like a course paid from balance, the plan opens at
+    // once but the referral commission on it waits for an admin (p2p_held_commissions).
+    db.prepare("INSERT OR IGNORE INTO p2p_held_commissions (source_type, source_id, buyer_user_id, amount_paid_cents) VALUES ('membership', ?, ?, ?)").run(membershipId, um.user_id, amountPaidCents);
+  } else {
+    creditReferralCommissionIfEligible({
+      buyerUserId: um.user_id,
+      amountPaidCents,
+      sourceType: 'membership',
+      sourceId: membershipId,
+    });
+  }
 
   return db.prepare('SELECT * FROM user_memberships WHERE id = ?').get(membershipId);
   })();

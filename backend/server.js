@@ -200,6 +200,19 @@ app.use('/api/expert-conversations', expertConversationsRouter);
 const ORBIT_VERSION = (() => { try { return require('./package.json').version; } catch (e) { return 'unknown'; } })();
 const ORBIT_REVISION = (() => { try { return fs.readFileSync(path.join(__dirname, 'REVISION'), 'utf8').trim().slice(0, 40); } catch (e) { return process.env.ORBIT_COMMIT || 'unknown'; } })();
 app.get('/api/health', (req, res) => res.json({ ok: true, version: ORBIT_VERSION, commit: ORBIT_REVISION, time: new Date().toISOString() }));
+// fix74 (third review, part 3 point 3): an outside monitor watches this URL too. It answers 503 when the
+// last successful hourly database copy to Drive is older than 2 hours (or unknown), so a stopped cron,
+// a failing upload or a dead server all reach the owner. The file holds only a Unix time, written by
+// /root/orbit-offsite/hourly-db-upload.sh after each successful upload.
+app.get('/api/health/backup', (req, res) => {
+  const f = process.env.ORBIT_BACKUP_HEARTBEAT_FILE || '/var/lib/orbit-heartbeat/last-hourly-ok';
+  const maxAge = Number(process.env.ORBIT_BACKUP_MAX_AGE_SECONDS || 7200);
+  let t = 0; try { t = Number(String(require('fs').readFileSync(f, 'utf8')).trim()) || 0; } catch (e) {}
+  const age = t ? Math.floor(Date.now() / 1000) - t : null;
+  const ok = age !== null && age >= 0 && age <= maxAge;
+  res.set('Cache-Control', 'no-store');
+  res.status(ok ? 200 : 503).json({ ok, backup: ok ? 'fresh' : 'stale', age_minutes: age === null ? null : Math.floor(age / 60) });
+});
 
 // (review P3) The old ../frontend static mount was removed: nginx serves the pages.
 

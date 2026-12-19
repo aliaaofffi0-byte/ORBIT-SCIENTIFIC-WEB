@@ -251,8 +251,8 @@
   fetch('/api/content/exchange-rate').then(function(r){return r.json()}).then(function(x){ if(x&&x.rate){ rate=x.rate; setInterval(tick,800); tick(); } }).catch(function(){});
 })();
 </script>
-<script src="/assets/orbit-pay-balance.js?v=20261209-193427" defer></script>
-<script src="/assets/orbit-p2p-only.js?v=20261218" defer></script>
+<script src="/assets/orbit-pay-balance.js?v=20261219" defer></script>
+<script src="/assets/orbit-p2p-only.js?v=20261219" defer></script>
 <script id="orbit-fix28-checkout">(function(){var q=new URLSearchParams(location.search);if(q.get('purpose')!=='membership')return;
 fetch('/api/membership/mine',{credentials:'include'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d)return;
 var p=(d.history||[]).filter(function(h){return h.status==='pending'})[0];var a=d.active;if(!p&&!(a&&String(a.tier_code||a.code)===q.get('tier')))return;

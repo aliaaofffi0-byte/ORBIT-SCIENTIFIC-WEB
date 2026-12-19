@@ -140,13 +140,19 @@
   $('closeModal').onclick = () => show('journalModal', false);
   $('journalModal').onclick = (e) => { if (e.target === $('journalModal')) show('journalModal', false); };
 
+  // fix74 (third review, point 2): one Idempotency-Key per payment attempt, renewed after a success.
+  const newKey = () => ('op-' + ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)))).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
+  let accessKey = newKey(), caseKey = newKey();
+
   $('accessForm').onsubmit = async (e) => {
     e.preventDefault();
+    const form = e.currentTarget;
     const btn = e.submitter; btn.disabled = true; btn.textContent = 'جاري الإرسال...';
     try {
-      const fd = new FormData(e.currentTarget);
-      await api('/access/request', { method:'POST', body:fd });
-      const fromBal = (new FormData(e.currentTarget)).get('paymentMethod') === 'orbit_balance';
+      const fd = new FormData(form);
+      await api('/access/request', { method:'POST', body:fd, headers:{ 'Idempotency-Key': accessKey } });
+      accessKey = newKey();
+      const fromBal = fd.get('paymentMethod') === 'orbit_balance';
       $('accessMsg').innerHTML = fromBal ? '<div class="notice success">تم الدفع من رصيدك وتفعّل Journal Explorer.</div>' : '<div class="notice success">تم إرسال الطلب. بانتظار موافقة الإدارة.</div>';
       await loadStatus();
     } catch (err) {
@@ -159,12 +165,14 @@
   $('publicationForm').onsubmit = async (e) => {
     e.preventDefault();
     if (!me) { location.href = '/login.html?next=/publish.html'; return; }
+    const form = e.currentTarget;
     const btn = e.submitter; btn.disabled = true; btn.textContent = 'جاري إنشاء الملف...';
     try {
-      const fd = new FormData(e.currentTarget);
-      const out = await api('/publication/request', { method:'POST', body:fd });
+      const fd = new FormData(form);
+      const out = await api('/publication/request', { method:'POST', body:fd, headers:{ 'Idempotency-Key': caseKey } });
+      caseKey = newKey();
       $('publicationMsg').innerHTML = `<div class="notice success">تم إنشاء الملف ${esc(out.caseCode)}. ${out.status === 'preparing' ? 'تم الدفع من رصيدك.' : 'الدفع قيد المراجعة.'}</div>`;
-      e.currentTarget.reset();
+      form.reset();
       await loadPaymentMethods();
       await loadStatus();
     } catch (err) {

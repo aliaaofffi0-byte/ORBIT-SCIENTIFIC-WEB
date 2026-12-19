@@ -4,6 +4,8 @@
   var q=new URLSearchParams(location.search), purpose=q.get('purpose')||'course';
   function usd(c){return '$'+((Number(c)||0)/100).toFixed(2)}
   function el(id){return document.getElementById(id)}
+  // fix74: one key per payment attempt; the server refuses the same key twice (two clicks, a resent request).
+  function idemKey(){var r=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));return ('op-'+r).replace(/[^A-Za-z0-9_-]/g,'').slice(0,80)}
   var box='margin:14px 0;padding:16px;border-radius:14px;border:2px solid #fcd535;background:#fffbea;line-height:1.9;font-family:Tahoma,Arial,sans-serif';
   var btn='display:block;width:100%;text-align:center;margin-top:8px;border:0;border-radius:10px;padding:13px;font-weight:900;font-size:16px;text-decoration:none;cursor:pointer';
   var steps='<div style="margin:6px 0 2px;font-size:14px;color:#5b4a00"><b>شلون تدفع؟</b> ١) اشتري رصيد من وكيل أوربت بصفحة P2P &nbsp;٢) حوّل للوكيل وأكّد &nbsp;٣) ادفع من رصيدك ويتفعّل فوراً</div>';
@@ -24,8 +26,15 @@
       if(purpose==='course'){ var t=setInterval(function(){var b=el('opBalBox'); if(b){clearInterval(t); if(b.parentNode!==main) main.appendChild(b); if(!el('opSteps')){var s=document.createElement('div');s.id='opSteps';s.innerHTML=steps;b.appendChild(s);}}},400); setTimeout(function(){clearInterval(t)},15000); return; }
       if(purpose!=='membership') return;
       var tierCode=q.get('tier'), cycle=q.get('cycle')==='annual'?'annual':'monthly';
-      Promise.all([fetch('/api/membership/tiers').then(function(r){return r.json()}),fetch('/api/content/p2p/me',{credentials:'include'}).then(function(r){return r.ok?r.json():{}})]).then(function(x){
+      Promise.all([fetch('/api/membership/tiers').then(function(r){return r.json()}),fetch('/api/content/p2p/me',{credentials:'include'}).then(function(r){return r.ok?r.json():{}}),fetch('/api/membership/mine',{credentials:'include'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}})]).then(function(x){
         var tiers=(x[0]&&(x[0].tiers||x[0]))||[], tier=tiers.filter(function(t){return String(t.code)===String(tierCode)})[0]; if(!tier) return;
+        // fix74 (third review, point 3): an active plan is never replaced; say so before any button.
+        var act=(x[2]||{}).active;
+        if(act && (!act.expires_at || new Date(act.expires_at).getTime()>Date.now())){
+          var w=document.createElement('div'); w.id='opBalBox'; w.style.cssText=box;
+          w.innerHTML='<b style="font-size:16px">ℹ️ عندك باقة فعالة</b><div>باقتك الحالية <b>'+String(act.name_ar||act.tier_code||'').replace(/[<>&"]/g,'')+'</b> فعالة لغاية <b>'+String(act.expires_at||'').slice(0,10)+'</b>.</div><div>تكدر تشتري باقة جديدة بعد ما تنتهي، حتى ما تضيع أيامك المدفوعة.</div><a href="/student.html" style="'+btn+';background:#2ebd85;color:#fff">رجوع للوحتي ←</a>';
+          main.appendChild(w); return;
+        }
         var price=cycle==='annual'?(tier.annual_price_cents||tier.monthly_price_cents*12):tier.monthly_price_cents, bal=(x[1]||{}).balance_cents||0, ok=bal>=price;
         var d=document.createElement('div'); d.id='opBalBox'; d.style.cssText=box;
         d.innerHTML='<b style="font-size:16px">💰 ادفع من رصيد أوربت</b><div>رصيدك: <b>'+usd(bal)+'</b> — سعر الباقة: <b>'+usd(price)+'</b></div>'+
@@ -33,10 +42,10 @@
              :'<div style="color:#7a5b00">تحتاج '+usd(price-bal)+' بعد.</div><a href="/p2p.html?amount='+Math.ceil((price-bal)/100)+'" style="'+btn+';background:#fcd535;color:#181a20">اشترِ رصيد من وكيل P2P ←</a>')+
           steps+'<div id="opPayMsg" style="font-size:13px;margin-top:6px"></div>';
         main.appendChild(d);
-        var b=el('opPayMem'); if(b) b.onclick=function(){
+        var b=el('opPayMem'), key=idemKey(); if(b) b.onclick=function(){
           if(!confirm('راح ينخصم '+usd(price)+' من رصيد أوربت وتتفعّل الباقة. متابعة؟')) return;
           b.disabled=true; b.textContent='جاري الدفع...';
-          fetch('/api/content/p2p/pay-membership',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({tierCode:tierCode,billingCycle:cycle})})
+          fetch('/api/content/p2p/pay-membership',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({tierCode:tierCode,billingCycle:cycle})})
             .then(function(r){return r.json().then(function(d){if(!r.ok) throw new Error(d.message||'تعذر الدفع');return d})})
             .then(function(){el('opPayMsg').innerHTML='<b style="color:#1a8f62">✅ تفعّلت الباقة!</b>';setTimeout(function(){location.href='/student.html'},1200)})
             .catch(function(e){el('opPayMsg').innerHTML='<b style="color:#c9283e">'+e.message+'</b>';b.disabled=false;b.textContent='ادفع '+usd(price)+' وفعّل الباقة فوراً';});

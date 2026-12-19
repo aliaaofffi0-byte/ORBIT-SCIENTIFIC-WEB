@@ -205,20 +205,15 @@ router.post(
   (req, res) => {
     const paymentMethod = normalizePaymentMethodCode(req.body?.paymentMethod);
     if (paymentMethod === 'orbit_balance') {
-      // fix73: pay from Orbit balance (P2P) and activate at once
-      if (activeAccess(req.user.id)) return res.status(409).json({ error: 'already_active', message: 'الوصول مفعل بالفعل' });
+      // fix73: pay from Orbit balance (P2P) and activate at once.
+      // fix74: one shared function (utils/publishAccess), an Idempotency-Key, and a duplicate window.
+      const sp = require('../utils/p2pSpend');
       try {
-        const out = db.transaction(() => {
-          const led = require('../utils/p2pSpend').spend(req.user.id, ACCESS_PRICE_USD_CENTS, 'publish-access');
-          const reqId = Number(db.prepare("INSERT INTO orbit_publish_access_requests (user_id,payment_method,proof_image_url,price_usd_cents,status,reviewed_at,updated_at) VALUES (?,?,?,?,'approved',datetime('now'),datetime('now'))").run(req.user.id, 'orbit_balance', 'orbit-balance:' + led, ACCESS_PRICE_USD_CENTS).lastInsertRowid);
-          const expires = new Date(Date.now() + ACCESS_DAYS * 86400000).toISOString();
-          db.prepare(`INSERT INTO orbit_publish_access(user_id,request_id,status,starts_at,expires_at) VALUES (?,?, 'active', datetime('now'), ?)
-            ON CONFLICT(user_id) DO UPDATE SET request_id=excluded.request_id, status='active', starts_at=datetime('now'), expires_at=excluded.expires_at, updated_at=datetime('now')`).run(req.user.id, reqId, expires);
-          return { reqId, expires };
-        })();
-        logAction({ actorId: req.user.id, action: 'orbit_publish_access_paid_balance', targetType: 'orbit_publish_access_request', targetId: out.reqId, meta: { priceUsdCents: ACCESS_PRICE_USD_CENTS } });
-        return res.status(201).json({ ok: true, requestId: out.reqId, status: 'active', expiresAt: out.expires });
-      } catch (e) { return res.status(Number(e.status) || 500).json({ error: 'p2p_payment_failed', message: e.status ? e.message : 'تعذر الدفع من الرصيد' }); }
+        const key = sp.readKey(req);
+        const out = db.transaction(() => { sp.claimKey(req.user.id, key, 'publish-access'); return require('../utils/publishAccess').payFromBalance(req.user.id); })();
+        logAction({ actorId: req.user.id, action: 'orbit_publish_access_paid_balance', targetType: 'orbit_publish_access_request', targetId: out.requestId, meta: { priceUsdCents: out.price } });
+        return res.status(201).json({ ok: true, requestId: out.requestId, status: 'active', expiresAt: out.expiresAt });
+      } catch (e) { if (!e.status) console.error('[publish-access balance]', e); return res.status(Number(e.status) || 500).json({ error: e.error || 'p2p_payment_failed', message: e.status ? e.message : 'تعذر الدفع من الرصيد', expiresAt: e.expiresAt }); }
     }
     if (!isActivePaymentMethod(paymentMethod)) {
       return res.status(400).json({ error: 'invalid_payment_method', message: 'طريقة الدفع غير صالحة' });
@@ -545,22 +540,26 @@ router.post(
 
     const caseCode = makeCaseCode();
     const proofUrl = req.file ? `/uploads/proofs/${req.file.filename}` : null;
-    const targetJournalId = Number(req.body?.targetJournalId || 0) || null;
+    const rawJournalId = req.body?.targetJournalId;
+    const targetJournalId = rawJournalId === undefined || rawJournalId === null || String(rawJournalId).trim() === '' || String(rawJournalId).trim() === '0'
+      ? null : Number(rawJournalId);
     let targetJournalName = String(req.body?.targetJournalName || '').trim() || null;
 
-    if (targetJournalId) {
-      const j = db.prepare('SELECT title FROM orbit_publish_journals WHERE id=?').get(targetJournalId);
-      if (j) targetJournalName = j.title;
+    // fix74 (third review, part 1 point 1): the target journal is checked BEFORE any money moves.
+    // An unknown id used to fail the insert (foreign key) after the balance was taken, inside a
+    // hand-opened BEGIN with no ROLLBACK.
+    if (targetJournalId !== null) {
+      const j = Number.isInteger(targetJournalId) && targetJournalId > 0
+        ? db.prepare('SELECT title FROM orbit_publish_journals WHERE id=?').get(targetJournalId) : null;
+      if (!j) {
+        if (req.file) { try { require('fs').unlinkSync(req.file.path); } catch (e) {} }
+        return res.status(400).json({ error: 'journal_not_found', message: 'المجلة المختارة غير موجودة. اختر مجلة من القائمة أو اترك الحقل فارغاً.' });
+      }
+      targetJournalName = j.title;
     }
 
-    let balanceLedger = null;
-    if (fromBalance) db.exec('BEGIN');
-    if (fromBalance) {
-      try { balanceLedger = require('../utils/p2pSpend').spend(req.user.id, SUPPORT_PRICE_USD_CENTS, 'publish-case:' + caseCode); }
-      catch (e) { db.exec('ROLLBACK'); return res.status(Number(e.status) || 500).json({ error: 'p2p_payment_failed', message: e.status ? e.message : 'تعذر الدفع من الرصيد' }); }
-    }
-    const proofForCase = fromBalance ? 'orbit-balance:' + balanceLedger : proofUrl;
-    const info = db.prepare(`
+    const maxApc = req.body?.maxApcUsd !== undefined && req.body?.maxApcUsd !== '' ? Number(req.body.maxApcUsd) : null;
+    const insertCase = (proofForCase) => db.prepare(`
       INSERT INTO orbit_publish_cases (
         case_code,user_id,researcher_name,email,phone,country,university,college,
         department,academic_degree,orcid,manuscript_title,research_field,
@@ -587,8 +586,7 @@ router.post(
       String(req.body?.articleType || '').trim() || null,
       String(req.body?.studyType || '').trim() || null,
       validQuartile(req.body?.preferredQuartile),
-      req.body?.maxApcUsd !== undefined && req.body?.maxApcUsd !== ''
-        ? Number(req.body.maxApcUsd) : null,
+      Number.isFinite(maxApc) ? maxApc : null,
       targetJournalId,
       targetJournalName,
       String(req.body?.priorSubmission || '') === '1' ? 1 : 0,
@@ -601,12 +599,36 @@ router.post(
       fromBalance ? 'preparing' : 'payment_pending',
       fromBalance ? 'approved' : 'pending'
     );
-
-    db.prepare(`
+    const insertEvent = (caseId) => db.prepare(`
       INSERT INTO orbit_publish_events(case_id,user_id,event_type,status_to,note)
       VALUES (?,?,?,?,?)
-    `).run(info.lastInsertRowid, req.user.id, 'case_created', fromBalance ? 'preparing' : 'payment_pending', fromBalance ? 'Publication support paid from Orbit balance' : 'Publication support payment submitted');
-    if (fromBalance) db.exec('COMMIT');
+    `).run(caseId, req.user.id, 'case_created', fromBalance ? 'preparing' : 'payment_pending', fromBalance ? 'Publication support paid from Orbit balance' : 'Publication support payment submitted');
+
+    // fix74: one db.transaction for the payment, the case and its event. Any error rolls ALL of it
+    // back (better-sqlite3 rolls back on throw), so the balance is never taken without a case and
+    // the connection is never left inside an open transaction.
+    // Repeats: an Idempotency-Key is claimed in the same transaction, and a second balance-paid
+    // case from the same account inside the duplicate window is refused (409 duplicate_request).
+    let info;
+    const sp = require('../utils/p2pSpend');
+    try {
+      const key = fromBalance ? sp.readKey(req) : null;
+      info = db.transaction(() => {
+        let proofForCase = proofUrl;
+        if (fromBalance) {
+          sp.claimKey(req.user.id, key, 'publish-case');
+          proofForCase = 'orbit-balance:' + sp.spend(req.user.id, SUPPORT_PRICE_USD_CENTS, 'publish-case:' + caseCode, { dedupe: 'publish-case:' });
+        }
+        const r = insertCase(proofForCase);
+        insertEvent(r.lastInsertRowid);
+        return r;
+      })();
+    } catch (e) {
+      if (req.file) { try { require('fs').unlinkSync(req.file.path); } catch (x) {} }
+      if (e && e.status) return res.status(Number(e.status)).json({ error: e.error || 'p2p_payment_failed', message: e.message });
+      console.error('[publication/request]', e);
+      return res.status(500).json({ error: 'server_error', message: 'تعذر إنشاء الطلب، وما انخصم أي مبلغ. حاول مرة ثانية.' });
+    }
 
     logAction({
       actorId: req.user.id,

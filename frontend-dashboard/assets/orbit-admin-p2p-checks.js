@@ -24,7 +24,12 @@
     var out = document.getElementById('p2pRec');
     req('/admin/p2p/reconciliation?day=' + encodeURIComponent(document.getElementById('p2pDay').value)).then(function (r) {
       var t = r.totals;
-      out.innerHTML = '<p><b>' + (r.balanced ? '✅ متطابق' : '⚠️ يحتاج مراجعة') + '</b> — تمويل الوكلاء ' + usd(t.funded_in_cents) + ' = الوكلاء ' + usd(t.agents_balance_cents) + ' + الطلاب ' + usd(t.buyers_balance_cents) + ' + صُرف ' + usd(t.spent_on_courses_cents) + ' (الفرق ' + usd(t.difference_cents) + ')<br>اعتراضات مفتوحة: ' + Number(r.open_appeals) + '</p>' +
+      out.innerHTML = '<p><b>' + (r.balanced ? '✅ متطابق' : '⚠️ يحتاج مراجعة') + '</b> — تمويل الوكلاء ' + usd(t.funded_in_cents) + ' = الوكلاء ' + usd(t.agents_balance_cents) + ' + الطلاب ' + usd(t.buyers_balance_cents) + ' + صُرف ' + usd(t.spent_on_courses_cents) + ' (الفرق ' + usd(t.difference_cents) + ')<br>' +
+        // fix74: amounts, not only counts
+        'صُرف من الرصيد بهذا اليوم: ' + usd(r.spent_today_cents) + ' — منه مطابق لطلبات مفعّلة: ' + usd(r.matched_amount_cents) + '<br>' +
+        ((r.unmatched_spends || []).length ? '⚠️ خصم بدون طلب مفعّل: ' + r.unmatched_spends.map(function (x) { return '#' + Number(x.id) + ' ' + usd(x.amount_cents) + ' (' + esc(x.note) + ')'; }).join('، ') + '<br>' : '') +
+        ((r.amount_mismatches || []).length ? '⚠️ مبلغ مختلف: ' + r.amount_mismatches.map(function (x) { return '#' + Number(x.ledger_id) + ' خُصم ' + usd(x.ledger_amount_cents) + ' والطلب ' + usd(x.item_amount_cents) + ' (' + esc(x.kind) + ')'; }).join('، ') + '<br>' : '') +
+        'اعتراضات مفتوحة: ' + Number(r.open_appeals) + '</p>' +
         (r.instant_activations.length ? '<table><thead><tr><th>#</th><th>الطالب</th><th>الكورس</th><th>المبلغ</th><th>الوقت</th></tr></thead><tbody>' + r.instant_activations.map(function (a) { return '<tr><td>' + Number(a.subscription_id) + '</td><td>' + esc(a.email) + '</td><td>' + esc(a.course) + '</td><td>' + usd(a.price_paid_cents) + '</td><td>' + esc(a.reviewed_at) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p style="color:#617086">ماكو كورسات تفعّلت من الرصيد بهذا اليوم.</p>');
     }).catch(function (e) { out.textContent = e.message; });
   }
@@ -32,8 +37,8 @@
     var out = document.getElementById('p2pHeld');
     req('/admin/p2p/held-commissions?status=pending').then(function (d) {
       var I = d.items || [];
-      out.innerHTML = I.length ? '<table><thead><tr><th>#</th><th>الطالب</th><th>الكورس</th><th>المبلغ</th><th>المُحيل</th><th>إجراء</th></tr></thead><tbody>' + I.map(function (h) {
-        return '<tr><td>' + Number(h.id) + '</td><td>' + esc(h.buyer_email) + '</td><td>' + esc(h.course) + '</td><td>' + usd(h.amount_paid_cents) + '</td><td>' + (h.referrer_id ? '#' + Number(h.referrer_id) : '—') + '</td><td><button class="act-btn" data-hc="' + Number(h.id) + '" data-d="release">صرف</button> <button class="act-btn" data-hc="' + Number(h.id) + '" data-d="reject">رفض</button></td></tr>';
+      out.innerHTML = I.length ? '<table><thead><tr><th>#</th><th>الطالب</th><th>الكورس / الباقة</th><th>المبلغ</th><th>المُحيل</th><th>إجراء</th></tr></thead><tbody>' + I.map(function (h) {
+        return '<tr><td>' + Number(h.id) + '</td><td>' + esc(h.buyer_email) + '</td><td>' + esc(h.item || h.course) + '</td><td>' + usd(h.amount_paid_cents) + '</td><td>' + (h.referrer_id ? '#' + Number(h.referrer_id) : '—') + '</td><td><button class="act-btn" data-hc="' + Number(h.id) + '" data-d="release">صرف</button> <button class="act-btn" data-hc="' + Number(h.id) + '" data-d="reject">رفض</button></td></tr>';
       }).join('') + '</tbody></table>' : '<p style="color:#617086">ماكو عمولات تنتظر.</p>';
       [].forEach.call(out.querySelectorAll('[data-hc]'), function (b) {
         b.addEventListener('click', function () {

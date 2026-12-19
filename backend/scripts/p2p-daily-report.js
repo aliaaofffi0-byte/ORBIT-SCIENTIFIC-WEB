@@ -15,9 +15,11 @@ const html = `<div dir="rtl" style="font-family:Tahoma,Arial;line-height:1.9">
 <h3>تقرير P2P ليوم ${esc(r.day)} — ${r.balanced ? '✅ متطابق' : '⚠️ يحتاج مراجعة'}</h3>
 <p>تمويل الوكلاء (شحن − سحب): ${usd(r.totals.funded_in_cents)}<br>أرصدة الوكلاء: ${usd(r.totals.agents_balance_cents)} | أرصدة الطلاب: ${usd(r.totals.buyers_balance_cents)} | صُرف على كورسات: ${usd(r.totals.spent_on_courses_cents)}<br>
 الفرق: ${usd(r.totals.difference_cents)} | عمولات إحالة تنتظر موافقتك: ${r.held_commissions_pending} (${usd(r.held_commissions_amount_cents)}) | اعتراضات مفتوحة: ${r.open_appeals}</p>
-<p>كورسات تفعّلت من الرصيد بهذا اليوم: ${r.instant_activations.length}</p>
+<p>صُرف من الرصيد بهذا اليوم: ${usd(r.spent_today_cents)} — مطابق لطلبات مفعّلة: ${usd(r.matched_amount_cents)}<br>
+خصم بدون طلب مفعّل: ${(r.unmatched_spends || []).length} | مبلغ مختلف عن سعر الطلب: ${(r.amount_mismatches || []).length}</p>
+<p>كورسات تفعّلت من الرصيد بهذا اليوم: ${r.instant_activations.length} | باقات ووصول ونشر من الرصيد: ${r.other_balance_activations}</p>
 ${rows ? `<table border="1" cellpadding="4" style="border-collapse:collapse"><tr><th>#</th><th>الطالب</th><th>الكورس</th><th>المبلغ</th></tr>${rows}</table>` : ''}</div>`;
-console.log(JSON.stringify({ day: r.day, balanced: r.balanced, activations: r.instant_activations.length, difference_cents: r.totals.difference_cents, to: to ? 'set' : 'none' }));
+console.log(JSON.stringify({ day: r.day, balanced: r.balanced, activations: r.instant_activations.length, other_activations: r.other_balance_activations, spent_cents: r.spent_today_cents, matched_cents: r.matched_amount_cents, unmatched: (r.unmatched_spends || []).length, mismatches: (r.amount_mismatches || []).length, difference_cents: r.totals.difference_cents, to: to ? 'set' : 'none' }));
 if (!to) process.exit(0);
 sendMail({ to, subject: `Orbit P2P | تقرير ${r.day} ${r.balanced ? '✅' : '⚠️'}`, html })
   .then(() => process.exit(0)).catch((e) => { console.error('[p2p report] mail failed:', e.message); process.exit(1); });

@@ -832,7 +832,7 @@ function p2pSendFile(res, name) {
   fs.createReadStream(p).pipe(res);
 }
 function p2pErr(res, e, tag) {
-  if (e && e.code && Number(e.code) >= 400 && Number(e.code) < 500) return res.status(Number(e.code)).json({ error: 'p2p_error', message: e.message });
+  if (e && e.code && Number(e.code) >= 400 && Number(e.code) < 600 && Number(e.code) !== 500) return res.status(Number(e.code)).json({ error: e.error || 'p2p_error', message: e.message, ...(e.expiresAt ? { expiresAt: e.expiresAt } : {}) });
   console.error('[p2p ' + tag + ']', e); return res.status(500).json({ error: 'server_error', message: 'صار خطأ، حاول مرة ثانية' });
 }
 function p2pFail(code, msg) { const e = new Error(msg); e.code = code; return e; }
@@ -1094,25 +1094,18 @@ router.patch('/p2p/agent/ads/:id', requireAuth, (req, res) => {
 router.post('/p2p/pay-course', requireAuth, (req, res) => {
   try {
     const slug = String((req.body || {}).slug || '');
+    const sp = require('../utils/p2pSpend');
+    const key = sp.readKey(req);
     const out = db.transaction(() => {
+      sp.claimKey(req.user.id, key, 'pay-course');
       const c = db.prepare("SELECT * FROM courses WHERE slug = ? AND status = 'active'").get(slug);
       if (!c) throw p2pFail(404, 'الكورس غير متاح');
       let price = c.price_cents;
       try { price = require('../utils/pricing').calculateCoursePrice(req.user.id, c).finalPriceCents; } catch (e) {}
       const sub = db.prepare('SELECT * FROM subscriptions WHERE user_id = ? AND course_id = ?').get(req.user.id, c.id);
-      if (sub && sub.status === 'active') throw p2pFail(409, 'الكورس مفعل عندك');
-      // Second review, P2P instant activation: a daily limit on what one account can spend
-      // from balance (ORBIT_P2P_DAILY_SPEND_CAP_CENTS, default 50000 = $500; 0 = no limit).
-      const cap = Number(process.env.ORBIT_P2P_DAILY_SPEND_CAP_CENTS || 50000);
-      if (cap > 0) {
-        const spentToday = -Number(db.prepare("SELECT COALESCE(SUM(amount_cents),0) s FROM p2p_ledger WHERE kind = 'spend' AND user_id = ? AND created_at >= datetime('now','start of day')").get(req.user.id).s || 0);
-        if (spentToday + price > cap) throw p2pFail(429, 'وصلت الحد اليومي للدفع من الرصيد (' + (cap / 100).toFixed(2) + '$). تكدر تكمل باچر أو تدفع بالتحويل اليدوي.');
-      }
-      const bal = p2pBalance(req.user.id);
-      if (bal < price) throw p2pFail(409, 'رصيدك ' + (bal / 100).toFixed(2) + '$ وسعر الكورس ' + (price / 100).toFixed(2) + '$');
-      const r = db.prepare("UPDATE p2p_balances SET balance_cents = balance_cents - ?, updated_at = datetime('now') WHERE user_id = ? AND balance_cents >= ?").run(price, req.user.id, price);
-      if (r.changes !== 1) throw p2pFail(409, 'رصيدك ما يكفي');
-      const led = db.prepare('INSERT INTO p2p_ledger (kind, user_id, amount_cents, note, created_by) VALUES (?, ?, ?, ?, ?)').run('spend', req.user.id, -price, 'course:' + c.slug, req.user.id);
+      if (sub && sub.status === 'active') throw sp.fail(409, 'الكورس مفعل عندك', 'already_active');
+      // fix74: the same helper as every other balance purchase (daily cap, balance, ledger, duplicate window).
+      const led = { lastInsertRowid: sp.spend(req.user.id, price, 'course:' + c.slug, { dedupe: 'course:' + c.slug }) };
       const proof = 'orbit-balance:' + led.lastInsertRowid;
       let subId;
       if (sub) { db.prepare("UPDATE subscriptions SET status = 'pending', proof_image_url = ?, price_paid_cents = ?, rejection_reason = NULL, updated_at = datetime('now') WHERE id = ?").run(proof, price, sub.id); subId = sub.id; }
@@ -1138,14 +1131,24 @@ router.post('/p2p/pay-membership', requireAuth, (req, res) => {
   try {
     const tierCode = String((req.body || {}).tierCode || '');
     const cycle = (req.body || {}).billingCycle === 'annual' ? 'annual' : 'monthly';
+    const sp = require('../utils/p2pSpend');
+    const key = sp.readKey(req);
     const out = db.transaction(() => {
+      sp.claimKey(req.user.id, key, 'pay-membership');
       const tier = db.prepare('SELECT * FROM membership_tiers WHERE code = ?').get(tierCode);
       if (!tier) throw p2pFail(404, 'الباقة غير موجودة');
+      // fix74 (third review, part 1 point 3): buying a plan used to expire the active one at once,
+      // so its paid days were lost. Now an account with an active plan cannot buy another; it can
+      // buy again when the plan ends. The page shows this before the button (orbit-p2p-only.js).
+      const act = db.prepare("SELECT um.expires_at, t.code, t.name_ar FROM user_memberships um JOIN membership_tiers t ON t.id = um.tier_id WHERE um.user_id = ? AND um.status = 'active' AND (um.expires_at IS NULL OR datetime(um.expires_at) > datetime('now')) ORDER BY um.id DESC LIMIT 1").get(req.user.id);
+      if (act) { const e = sp.fail(409, 'عندك باقة ' + (act.name_ar || act.code) + ' فعالة لغاية ' + String(act.expires_at || '').slice(0, 10) + '. تكدر تشتري باقة ثانية بعد ما تنتهي، حتى ما تضيع أيامك المدفوعة.', 'active_membership'); e.expiresAt = act.expires_at; throw e; }
       const price = cycle === 'annual' ? (tier.annual_price_cents || tier.monthly_price_cents * 12) : tier.monthly_price_cents;
       if (!(price > 0)) throw p2pFail(400, 'سعر الباقة غير صالح');
-      const led = p2pSpend(req.user.id, price, 'membership:' + tier.code + ':' + cycle);
+      // point 5 (platform decision): plans have a higher daily cap ($1000 by default) so the annual Diamond plan can be bought.
+      const led = sp.spend(req.user.id, price, 'membership:' + tier.code + ':' + cycle, { dedupe: 'membership:', cap: sp.membershipCap() });
       const id = Number(db.prepare("INSERT INTO user_memberships (user_id, tier_id, status, payment_method, billing_cycle, proof_image_url) VALUES (?, ?, 'pending', 'orbit_balance', ?, ?)").run(req.user.id, tier.id, cycle, 'orbit-balance:' + led).lastInsertRowid);
       // Like pay-course: the money is already deducted in this transaction, so it activates at once, as the system.
+      // The referral commission on it is held for an admin (membershipService, point 4).
       require('../utils/membershipService').approveMembership(id, null);
       return { price, membershipId: id, tier: tier.code, cycle };
     })();
@@ -1154,21 +1157,12 @@ router.post('/p2p/pay-membership', requireAuth, (req, res) => {
   } catch (e) { p2pErr(res, e, 'pay-membership'); }
 });
 
+// fix74: the same function as POST /api/publish/access/request (utils/publishAccess): refused while access is active.
 router.post('/p2p/pay-publish-access', requireAuth, (req, res) => {
   try {
-    const price = Number(process.env.ORBIT_PUBLISH_ACCESS_USD_CENTS || 500);
-    const days = Number(process.env.ORBIT_PUBLISH_ACCESS_DAYS || 30);
-    const out = db.transaction(() => {
-      const led = p2pSpend(req.user.id, price, 'publish-access');
-      const reqId = Number(db.prepare("INSERT INTO orbit_publish_access_requests (user_id,payment_method,proof_image_url,price_usd_cents,status,reviewed_at,updated_at) VALUES (?,?,?,?,'approved',datetime('now'),datetime('now'))").run(req.user.id, 'orbit_balance', 'orbit-balance:' + led, price).lastInsertRowid);
-      const cur = db.prepare('SELECT * FROM orbit_publish_access WHERE user_id = ?').get(req.user.id);
-      const now = Date.now();
-      const base = cur && cur.status === 'active' && new Date(cur.expires_at).getTime() > now ? new Date(cur.expires_at).getTime() : now;
-      const expires = new Date(base + days * 86400000).toISOString();
-      db.prepare(`INSERT INTO orbit_publish_access(user_id,request_id,status,starts_at,expires_at) VALUES (?,?, 'active', datetime('now'), ?)
-        ON CONFLICT(user_id) DO UPDATE SET request_id=excluded.request_id, status='active', starts_at=datetime('now'), expires_at=excluded.expires_at, updated_at=datetime('now')`).run(req.user.id, reqId, expires);
-      return { price, requestId: reqId, expiresAt: expires };
-    })();
+    const sp = require('../utils/p2pSpend');
+    const key = sp.readKey(req);
+    const out = db.transaction(() => { sp.claimKey(req.user.id, key, 'publish-access'); return require('../utils/publishAccess').payFromBalance(req.user.id); })();
     try { logAction({ actorId: req.user.id, action: 'publish_access_paid_orbit_balance', targetType: 'orbit_publish_access_request', targetId: out.requestId, meta: out }); } catch (e) {}
     res.json({ ok: true, status: 'active', expiresAt: out.expiresAt, paid_cents: out.price, balance_cents: p2pBalance(req.user.id) });
   } catch (e) { p2pErr(res, e, 'pay-publish-access'); }
@@ -1180,9 +1174,15 @@ router.get('/admin/p2p/reconciliation', orbitAdminOnly, (req, res) => {
 });
 router.get('/admin/p2p/held-commissions', orbitAdminOnly, (req, res) => {
   const st = ['pending', 'released', 'rejected'].includes(String(req.query.status)) ? String(req.query.status) : 'pending';
-  res.json({ items: db.prepare(`SELECT h.*, u.email buyer_email, c.slug course, r.referrer_id
-      FROM p2p_held_commissions h JOIN users u ON u.id = h.buyer_user_id JOIN subscriptions s ON s.id = h.subscription_id
-      JOIN courses c ON c.id = s.course_id LEFT JOIN referrals r ON r.referred_id = h.buyer_user_id
+  // fix74: held commissions come from courses (subscription) and plans (membership).
+  res.json({ items: db.prepare(`SELECT h.*, u.email buyer_email, c.slug course, t.code membership_tier, r.referrer_id,
+        COALESCE(c.slug, 'membership:' || t.code) item
+      FROM p2p_held_commissions h JOIN users u ON u.id = h.buyer_user_id
+      LEFT JOIN subscriptions s ON h.source_type = 'subscription' AND s.id = h.source_id
+      LEFT JOIN courses c ON c.id = s.course_id
+      LEFT JOIN user_memberships um ON h.source_type = 'membership' AND um.id = h.source_id
+      LEFT JOIN membership_tiers t ON t.id = um.tier_id
+      LEFT JOIN referrals r ON r.referred_id = h.buyer_user_id
       WHERE h.status = ? ORDER BY h.id DESC LIMIT 500`).all(st) });
 });
 router.post('/admin/p2p/held-commissions/:id/:decision', orbitAdminOnly, (req, res) => {
@@ -1198,7 +1198,7 @@ router.post('/admin/p2p/held-commissions/:id/:decision', orbitAdminOnly, (req, r
       if (Number(h.buyer_user_id) === Number(req.user.id) || (ref && Number(ref.referrer_id) === Number(req.user.id))) throw p2pFail(409, 'ما تكدر تراجع عمولة تخصك');
       db.prepare("UPDATE p2p_held_commissions SET status = ?, reviewed_by = ?, reviewed_at = datetime('now'), note = ? WHERE id = ? AND status = 'pending'").run(decision === 'release' ? 'released' : 'rejected', req.user.id, note, h.id);
       let credited = null;
-      if (decision === 'release') credited = require('../utils/referral').creditReferralCommissionIfEligible({ buyerUserId: h.buyer_user_id, amountPaidCents: h.amount_paid_cents, sourceType: 'subscription', sourceId: h.subscription_id });
+      if (decision === 'release') credited = require('../utils/referral').creditReferralCommissionIfEligible({ buyerUserId: h.buyer_user_id, amountPaidCents: h.amount_paid_cents, sourceType: h.source_type || 'subscription', sourceId: h.source_id || h.subscription_id });
       return { id: h.id, status: decision === 'release' ? 'released' : 'rejected', credited: !!credited };
     })();
     try { logAction({ actorId: req.user.id, action: 'p2p_held_commission_' + out.status, targetType: 'p2p_held_commission', targetId: out.id, meta: { note } }); } catch (e) {}

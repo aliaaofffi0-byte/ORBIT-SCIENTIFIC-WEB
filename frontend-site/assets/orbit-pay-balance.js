@@ -23,10 +23,13 @@
         '<div id="opPayMsg" style="font-size:13px;margin-top:6px"></div>';
       anchor.parentNode.insertBefore(box, anchor.nextSibling);
       var b=document.getElementById('opPayBal');
+      // fix74: one key per payment attempt; the server refuses the same key twice.
+      function idemKey(){var r=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));return ('op-'+r).replace(/[^A-Za-z0-9_-]/g,'').slice(0,80)}
+      var key=idemKey();
       if(b) b.onclick=function(){
         if(!confirm('راح ينخصم '+usd(price)+' من رصيد أوربت ويتفعل الكورس. متابعة؟')) return;
         b.disabled=true; b.textContent='جاري الدفع...';
-        fetch('/api/content/p2p/pay-course',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:slug})})
+        fetch('/api/content/p2p/pay-course',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({slug:slug})})
           .then(function(r){return r.json().then(function(d){if(!r.ok) throw new Error(d.message||'تعذر الدفع');return d})})
           .then(function(){document.getElementById('opPayMsg').innerHTML='<b style="color:#1a8f62">✅ تفعل الكورس! جاري فتحه...</b>';setTimeout(function(){location.href='/course.html?slug='+encodeURIComponent(slug)},1200)})
           .catch(function(e){document.getElementById('opPayMsg').innerHTML='<b style="color:#c9283e">'+e.message+'</b>';b.disabled=false;b.textContent='ادفع '+usd(price)+' وفعّل الكورس فورًا';});

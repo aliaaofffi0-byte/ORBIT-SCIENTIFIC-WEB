@@ -124,3 +124,15 @@ Target for removing the last inline scripts: to be agreed with the reviewer (pro
 - After a completed order (`released` or decided for the buyer) the buyer rates the agent 👍/👎 with a short comment (one per order, editable): `POST /api/content/p2p/orders/:id/feedback`, table `p2p_feedback` (migration 043).
 - Agent stats show the positive rate and the number of ratings on the market list and in the order; `GET /api/content/p2p/agents/:id/feedback` lists recent ratings with the buyer's name masked.
 - Order page: rating box in `assets/p2p/p2p-feedback.js` (external file, no new inline script). Test `p2p-feedback.test.js`; tests 51/51.
+
+## fix74 — third review (Dr. Ibraheem, e3e5a70)
+- Publication support from balance: one db.transaction (no hand-opened BEGIN), target journal checked before any money moves; a failure rolls back the payment too.
+- Repeats: every balance payment takes an Idempotency-Key and refuses the same purchase from the same account inside 120 s (409 duplicate_request). Five clicks at once: one accepted.
+- Plans: an active plan is never replaced (409 active_membership, warning on the checkout page).
+- Referral commission on plans paid from balance is held for an admin, like courses (migration 044).
+- Plans have a $1000 daily cap from balance (annual Diamond), courses keep $500.
+- Journal Explorer from balance: one shared function for both routes (refused while active).
+- Tests run with the production setting ORBIT_MANUAL_PAYMENTS=0; 11 new tests for the review points.
+- Reconciliation matches amounts per ledger row, not only counts.
+- /api/health/backup for the outside monitor (503 when the hourly Drive copy is older than 2 h).
+- server-config/fix74: alerts to owner + platform mailbox, 2-hour hourly-copy alert, weekly report, monthly restore test, old .env copies shredded, staging review accounts.

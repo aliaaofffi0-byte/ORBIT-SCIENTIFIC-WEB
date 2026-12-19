@@ -32,7 +32,7 @@
         var act=(x[2]||{}).active;
         if(act && (!act.expires_at || new Date(act.expires_at).getTime()>Date.now())){
           var w=document.createElement('div'); w.id='opBalBox'; w.style.cssText=box;
-          w.innerHTML='<b style="font-size:16px">ℹ️ عندك باقة فعالة</b><div>باقتك الحالية <b>'+String(act.name_ar||act.tier_code||'').replace(/[<>&"]/g,'')+'</b> فعالة لغاية <b>'+String(act.expires_at||'').slice(0,10)+'</b>.</div><div>تكدر تشتري باقة جديدة بعد ما تنتهي، حتى ما تضيع أيامك المدفوعة.</div><a href="/student.html" style="'+btn+';background:#2ebd85;color:#fff">رجوع للوحتي ←</a>';
+          w.innerHTML='<b style="font-size:16px">ℹ️ عندك باقة فعالة</b><div>باقتك الحالية <b>'+String(act.name_ar||((tiers.filter(function(t){return String(t.code)===String(act.tier_code)})[0]||{}).name_ar)||act.tier_code||'').replace(/[<>&"]/g,'')+'</b> فعالة لغاية <b>'+String(act.expires_at||'').slice(0,10)+'</b>.</div><div>تكدر تشتري باقة جديدة بعد ما تنتهي، حتى ما تضيع أيامك المدفوعة.</div><a href="/student.html" style="'+btn+';background:#2ebd85;color:#fff">رجوع للوحتي ←</a>';
           main.appendChild(w); return;
         }
         var price=cycle==='annual'?(tier.annual_price_cents||tier.monthly_price_cents*12):tier.monthly_price_cents, bal=(x[1]||{}).balance_cents||0, ok=bal>=price;

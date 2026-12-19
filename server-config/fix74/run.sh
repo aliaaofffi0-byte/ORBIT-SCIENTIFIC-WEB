@@ -12,6 +12,11 @@ while read n root f old; do
   else echo "  WARN $root/$f on the server differs from GitHub — not changed"; fi
   [ -d $SH ] && { mkdir -p $SH/$(dirname $f); cp front/$n $SH/$f; chmod 644 $SH/$f; }
 done < front/map.txt
+# admin.html: only the version of one script changes (?v=1 -> ?v=2), so it is edited in place, not shipped.
+for A in /var/www/orbit-dashboard/admin.html /var/www/orbit-staging/dashboard/admin.html; do [ -f $A ] || continue
+  if grep -q 'orbit-admin-p2p-checks.js?v=2' $A; then echo "  $A already updated"
+  elif grep -q 'orbit-admin-p2p-checks.js?v=1' $A; then cp -p $A $A.bak-fix74-$TS; sed -i 's#orbit-admin-p2p-checks.js?v=1#orbit-admin-p2p-checks.js?v=2#' $A; echo "  $A updated (script version)"
+  else echo "  WARN $A has no orbit-admin-p2p-checks.js?v=1 — not changed"; fi; done
 c() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 for u in https://orbitiraq.com/checkout-v3.html https://orbitiraq.com/assets/orbit-p2p-only.js https://orbitiraq.com/assets/orbit-pay-balance.js https://orbitiraq.com/publish.html https://dashboard.orbitiraq.com/login.html; do r=$(c $u); [ "$r" = "200" ] && echo "  PASS $u" || echo "  FAIL $u ($r)"; done
 echo "### server steps (alerts, heartbeat, weekly report, restore test, old .env copies, staging accounts)"

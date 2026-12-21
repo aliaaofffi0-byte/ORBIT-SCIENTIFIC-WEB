@@ -306,10 +306,12 @@ document.getElementById('togglePassword').onclick = function () {
   this.textContent = password.type === 'password' ? 'إظهار' : 'إخفاء';
 };
 
-function redirectAfterLogin(user) {
+// A page that sent the user here (?next=/course.html...) wins. Otherwise an existing account goes
+// straight to its student panel; a just-registered account (newAccount) goes to the home page.
+function redirectAfterLogin(user, newAccount) {
   if (user.role === 'admin') { location.href = 'https://dashboard.orbitiraq.com/login.html'; return; }
   var q = new URLSearchParams(location.search), nx = q.get('next') || q.get('redirect') || '';
-  location.href = (/^\/(?![\/\\])/.test(nx) && nx.indexOf('login.html') < 0) ? nx : '/';
+  location.href = (/^\/(?![\/\\])/.test(nx) && nx.indexOf('login.html') < 0) ? nx : (newAccount ? '/' : '/student.html');
 }
 
 // If already logged in, skip straight to the right dashboard.
@@ -415,7 +417,7 @@ verifyForm.addEventListener('submit', async (e) => {
     });
     successBox.innerHTML = `${result.message || 'تم تفعيل الحساب بنجاح.'}<br><a class="whatsapp-link" href="${result.whatsappContactUrl}" target="_blank" rel="noopener">تواصل معنا عبر واتساب</a>`;
     successBox.style.display = 'block';
-    setTimeout(() => redirectAfterLogin(result.user), 3500);
+    setTimeout(() => redirectAfterLogin(result.user, true), 3500);
   } catch (err) {
     errorBox.textContent = err.message || 'تعذر تأكيد الحساب';
     errorBox.style.display = 'block';

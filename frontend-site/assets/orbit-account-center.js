@@ -1051,6 +1051,18 @@ function bindActions(){
       url
     );
   };
+
+  /* fix81: the dark (selected) colour follows the share button the user pressed */
+  ['#orbitShareApp','#orbitShareWebsite'].forEach(sel=>{
+    const btn=$(sel); if(!btn) return;
+    btn.addEventListener('click',()=>{
+      ['#orbitShareApp','#orbitShareWebsite'].forEach(o=>{
+        const x=$(o); if(!x) return;
+        x.classList.toggle('primary',o===sel);
+        x.classList.toggle('outline',o!==sel);
+      });
+    });
+  });
 }
 
 

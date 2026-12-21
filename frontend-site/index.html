@@ -1863,6 +1863,7 @@ html[dir="ltr"] #orbitMainNav{
 
         <div class="cover-actions">
           <a class="cover-btn cover-btn-primary" href="#courses">استعرض كورساتنا</a>
+          <a class="cover-btn cover-btn-outline" id="orbitCoverContact" href="/contact.html">تواصل معنا</a>
           <a class="cover-btn cover-btn-outline" href="login.html#register">إنشاء حساب مجاني</a>
         </div>
       </div>
@@ -2573,7 +2574,7 @@ html[dir="ltr"] #orbitMainNav{
               class="btn btn-primary"
               style="display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:13px 20px;"
             >
-              💬 احچي ويانه على واتساب — وخلي نبدأ خطوتك الجاية
+              💬 سارع بالتواصل معنا وابدأ الخطوة التالية
             </a>
 
             <small style="display:block;margin-top:10px;opacity:.72;line-height:1.7;">
@@ -3748,6 +3749,8 @@ document.addEventListener('DOMContentLoaded',()=>{
 <script>/* orbit-fix22-all-courses */(function(){function go(){var s=document.getElementById('courses');if(!s||document.getElementById('oAllCourses'))return;var a=document.createElement('a');a.id='oAllCourses';a.href='/courses.html';a.textContent='عرض كل الكورسات ←';a.style.cssText='display:block;width:fit-content;margin:22px auto 0;padding:12px 26px;border:1px solid currentColor;border-radius:999px;font-weight:800;text-decoration:none';s.appendChild(a);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>
 <script id="orbit-fix28-soon">(function(){fetch('/api/courses').then(function(r){return r.json()}).then(function(d){var ok={};(d.courses||[]).forEach(function(c){ok[c.slug]=1});
 [].forEach.call(document.querySelectorAll('a[href*="course.html?slug="]'),function(a){var m=a.getAttribute('href').match(/slug=([^&#]+)/);if(!m||ok[decodeURIComponent(m[1])])return;var s=document.createElement('span');s.className=a.className;s.textContent='قريبًا';s.style.cssText='opacity:.75;cursor:default;pointer-events:none;background:#e9e2fc;color:#4b2fa8;border-color:#e9e2fc';a.replaceWith(s);});}).catch(function(){});})();</script>
+<script src="/assets/orbit-course-covers.js?v=1" defer></script>
+<script src="/assets/orbit-home-extras.js?v=1" defer></script>
 </body>
 </html>
 

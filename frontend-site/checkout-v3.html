@@ -246,7 +246,7 @@
       box.style.cssText='margin-top:8px;background:#e9f3ff;color:#173f73;border-radius:10px;padding:10px;font-size:14px;line-height:1.8';
       (t.closest('.orbit-total')||t.parentElement).insertAdjacentElement('afterend',box); }
     var d=new Date(String(rate.updated_at).replace(' ','T')+'Z');
-    box.innerHTML='المبلغ بالدينار العراقي: <b>'+fmt(iqd)+' د.ع</b><br><small>حسب سعر الصرف المعتمد '+fmt(rate.iqd_per_usd)+' د.ع لكل دولار (تحديث '+d.toLocaleDateString('ar-IQ',{timeZone:'Asia/Baghdad'})+'). حوّل هذا المبلغ إذا تدفع بزين كاش.</small>';
+    box.innerHTML='المبلغ بالدينار العراقي: <b>'+fmt(iqd)+' د.ع</b><br><small>حسب سعر الصرف المعتمد '+fmt(rate.iqd_per_usd)+' د.ع لكل دولار (تحديث '+d.toLocaleDateString('ar-IQ',{timeZone:'Asia/Baghdad'})+'). المبلغ تقريبي، والوكيل يحدد سعره بصفحة P2P.</small>';
   }
   fetch('/api/content/exchange-rate').then(function(r){return r.json()}).then(function(x){ if(x&&x.rate){ rate=x.rate; setInterval(tick,800); tick(); } }).catch(function(){});
 })();

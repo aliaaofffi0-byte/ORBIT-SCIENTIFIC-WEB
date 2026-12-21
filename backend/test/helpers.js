@@ -48,7 +48,7 @@ function addUser(db, { email, password = 'Test-password-123', role = 'user', tot
 
 async function startServer(dbFile, extraEnv = {}) {
   const port = await freePort();
-  const env = { ...process.env, NODE_ENV: 'test', PORT: String(port), DB_PATH: dbFile, OPENAI_API_KEY: 'test-dummy-key', SMTP_HOST: '127.0.0.1', SMTP_PORT: '1', SMTP_USER: 'x', SMTP_PASS: 'x', ORBIT_MANUAL_PAYMENTS: '0', ...extraEnv };
+  const env = { ...process.env, NODE_ENV: 'test', PORT: String(port), DB_PATH: dbFile, OPENAI_API_KEY: 'test-dummy-key', SMTP_HOST: '127.0.0.1', SMTP_PORT: '1', SMTP_USER: 'x', SMTP_PASS: 'x', ORBIT_MANUAL_PAYMENTS: '0', ORBIT_EMAIL_DNS_CHECK: '0', ...extraEnv };
   const child = spawn(process.execPath, ['server.js'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = ''; child.stdout.on('data', (d) => { log += d; }); child.stderr.on('data', (d) => { log += d; });
   const base = `http://127.0.0.1:${port}`;
@@ -74,4 +74,12 @@ async function alive(base) {
   try { const r = await fetch(base + '/api/health'); return r.ok; } catch (e) { return false; }
 }
 
-module.exports = { freshDb, insert, addUser, startServer, api, alive };
+// fix86: a solved picture code for tests: ask the server for one, read its answer from the database.
+async function solvedCaptcha(base, dbFile) {
+  const r = await fetch(base + '/api/auth/captcha'); const j = await r.json();
+  const Database = require('better-sqlite3'); const d = new Database(dbFile, { readonly: true });
+  const row = d.prepare('SELECT code FROM orbit_captchas WHERE id = ?').get(j.id); d.close();
+  return { captchaId: j.id, captchaAnswer: row.code };
+}
+
+module.exports = { freshDb, insert, addUser, startServer, api, alive, solvedCaptcha };

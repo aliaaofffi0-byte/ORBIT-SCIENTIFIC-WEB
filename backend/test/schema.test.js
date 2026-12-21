@@ -64,7 +64,8 @@ test('H11: a database built from database/schema.sql accepts `npm run migrate`',
 test('C5: registering on a freshly migrated database does not crash the server', async () => {
   const srv = await startServer(migratedFile);
   try {
-    const r = await api(srv.base, 'POST', '/api/auth/register', { email: 'new.student@test.local', password: 'Test-password-123', firstName: 'New', lastName: 'Student' });
+    const r = await api(srv.base, 'POST', '/api/auth/register', { email: 'new.student@test.local', password: 'Test-password-123', firstName: 'New', lastName: 'Student', ...(await require('./helpers').solvedCaptcha(srv.base, migratedFile)) });
+    assert.ok([201, 502].includes(r.status), 'register answered ' + r.status + ' ' + JSON.stringify(r.json));
     assert.notEqual(r.status, 500, 'register answered ' + r.status + ' ' + JSON.stringify(r.json));
     assert.equal(await alive(srv.base), true);
   } finally { await srv.stop(); }

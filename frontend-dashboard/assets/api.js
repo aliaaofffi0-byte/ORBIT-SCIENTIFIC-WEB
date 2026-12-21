@@ -14,11 +14,21 @@
   const API_BASE = global.ORBIT_API_BASE || '/api';
 
   async function request(path, options = {}) {
-    const res = await fetch(API_BASE + path, {
+    // fix86: a request that hangs gives up after 30 s with a clear message, instead of a page that waits forever.
+    const ctrl = typeof AbortController === 'function' && !options.signal ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 30000) : null;
+    let res;
+    try {
+    res = await fetch(API_BASE + path, {
+      ...(ctrl ? { signal: ctrl.signal } : {}),
       credentials: 'include',
       headers: { ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), 'Accept-Language': (global.OrbitI18n ? OrbitI18n.getLocale() : (localStorage.getItem('orbit_locale') || 'ar')), 'X-Orbit-Locale': (global.OrbitI18n ? OrbitI18n.getLocale() : (localStorage.getItem('orbit_locale') || 'ar')), ...(options.headers || {}) },
       ...options,
     });
+    } catch (e) {
+      const err = new Error(e && e.name === 'AbortError' ? 'الخادم تأخر بالرد. تأكد من الإنترنت وحاول مرة ثانية.' : 'تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول مرة ثانية.');
+      err.code = 'network'; err.status = 0; throw err;
+    } finally { if (timer) clearTimeout(timer); }
     let data = null;
     try { data = await res.json(); } catch (e) { /* no body */ }
     if (!res.ok) {
@@ -30,6 +40,9 @@
 );
       err.status = res.status;
       err.code = data && data.error;
+      err.field = data && data.field;
+      err.captchaRequired = !!(data && data.captchaRequired);
+      err.data = data;
       throw err;
     }
     if (data && data.user && data.user.locale && global.OrbitI18n) { localStorage.setItem('orbit_locale', data.user.locale); OrbitI18n.setLocale(data.user.locale); }

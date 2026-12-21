@@ -54,6 +54,13 @@ function recordFailure(kind, account, ip) {
   }).immediate();
 }
 
+// fix86: failed attempts so far for this account from this address (0 when the window is over).
+function failures(kind, account, ip) {
+  const row = db.prepare('SELECT attempts, window_start FROM orbit_login_attempts WHERE bucket = ?').get(bucket(kind, account, ip));
+  if (!row || now() - row.window_start >= WINDOW) return 0;
+  return row.attempts;
+}
+
 function clear(kind, account, ip) {
   for (const b of buckets(kind, account, ip)) db.prepare('DELETE FROM orbit_login_attempts WHERE bucket = ?').run(b.key);
 }
@@ -63,4 +70,4 @@ function tooManyMessage(seconds) {
   return { error: 'too_many_attempts', retryAfterSeconds: seconds, message: `محاولات خاطئة كثيرة على هذا الحساب. حاول مرة أخرى بعد ${minutes} دقيقة.` };
 }
 
-module.exports = { blockedFor, recordFailure, clear, tooManyMessage, LIMIT_ACCOUNT_IP, LIMIT_ACCOUNT };
+module.exports = { blockedFor, recordFailure, failures, clear, tooManyMessage, LIMIT_ACCOUNT_IP, LIMIT_ACCOUNT };

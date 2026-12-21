@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const speakeasy = require('speakeasy');
-const { freshDb, insert, addUser, startServer } = require('./helpers');
+const { freshDb, insert, addUser, startServer, solvedCaptcha } = require('./helpers');
 
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 let ctx, srv, ipN = 1;
@@ -52,8 +52,19 @@ test('H13: auth answers are never cached (Cache-Control: no-store)', async () =>
 
 test('H1: 10 wrong passwords lock the account for that address, even with the right password after', async () => {
   const ip = newIp();
-  for (let i = 0; i < 10; i++) assert.equal((await call('POST', '/api/auth/login', { email: 'lock@test.local', password: 'wrong-pass-' + i }, { ip })).status, 401);
-  const r = await call('POST', '/api/auth/login', { email: 'lock@test.local', password: 'Test-password-123' }, { ip });
+  // fix86: from the 4th try the picture code is needed as well; without it nothing is even checked.
+  for (let i = 0; i < 10; i++) {
+    if (i === 3) {
+      const noCaptcha = await call('POST', '/api/auth/login', { email: 'lock@test.local', password: 'Test-password-123' }, { ip });
+      assert.equal(noCaptcha.status, 400); assert.equal(noCaptcha.json.error, 'captcha_required');
+      const badCaptcha = await call('POST', '/api/auth/login', { email: 'lock@test.local', password: 'Test-password-123', captchaId: (await solvedCaptcha(srv.base, ctx.file)).captchaId, captchaAnswer: '00000x' }, { ip });
+      assert.equal(badCaptcha.json.error, 'captcha_wrong');
+    }
+    const extra = i >= 3 ? await solvedCaptcha(srv.base, ctx.file) : {};
+    const w = await call('POST', '/api/auth/login', { email: 'lock@test.local', password: 'wrong-pass-' + i, ...extra }, { ip });
+    assert.equal(w.status, 401); assert.equal(w.json.captchaRequired, i + 1 >= 3);
+  }
+  const r = await call('POST', '/api/auth/login', { email: 'lock@test.local', password: 'Test-password-123', ...(await solvedCaptcha(srv.base, ctx.file)) }, { ip });
   assert.equal(r.status, 429);
   assert.equal(r.json.error, 'too_many_attempts');
 });
@@ -74,7 +85,7 @@ test('H2: a code alone cannot activate an account someone else registered with y
   const wrongPass = await call('POST', '/api/auth/verify-email', { email: 'victim@test.local', code: '111111', password: 'victim-pass-1' });
   assert.equal(wrongPass.status, 400); assert.equal(user('victim@test.local').email_verified, 0);
   // The mailbox owner registers again: the attacker's password is replaced.
-  const again = await call('POST', '/api/auth/register', { email: 'victim@test.local', password: 'victim-pass-1', firstName: 'Real', lastName: 'Owner' });
+  const again = await call('POST', '/api/auth/register', { email: 'victim@test.local', password: 'victim-pass-1', firstName: 'Real', lastName: 'Owner', ...(await solvedCaptcha(srv.base, ctx.file)) });
   assert.ok([201, 502].includes(again.status), 're-register answered ' + again.status);
   const u = user('victim@test.local');
   assert.ok(bcrypt.compareSync('victim-pass-1', u.password_hash), 'password replaced');

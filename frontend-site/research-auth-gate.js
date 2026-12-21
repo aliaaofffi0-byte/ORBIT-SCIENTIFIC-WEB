@@ -69,7 +69,7 @@
       const r=await fetch('/api/auth/login',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const d=await r.json().catch(()=>({}));
       if(!r.ok){
-        if(r.status===404){
+        if(r.status===404||d.captchaRequired){ /* fix86: the picture code is on the main login page */
           const target=sessionStorage.getItem('ore_after_auth') || location.pathname+location.search;
           location.href='/login.html?return='+encodeURIComponent(target);
           return;

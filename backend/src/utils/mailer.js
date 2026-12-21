@@ -25,9 +25,11 @@ function getTransporter() {
     pool: true,
     maxConnections: 3,
     maxMessages: 100,
-    connectionTimeout: 15_000,
-    greetingTimeout: 15_000,
-    socketTimeout: 30_000,
+    // fix86: shorter waits, so a slow mail server answers "try again" in seconds instead of
+    // keeping the sign-up page spinning until the browser gives up.
+    connectionTimeout: 8_000,
+    greetingTimeout: 8_000,
+    socketTimeout: 15_000,
   });
 
   return transporter;

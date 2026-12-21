@@ -57,6 +57,16 @@ function isValidEmail(email) {
 function isValidPassword(pw) {
   return typeof pw === 'string' && pw.length >= 8;
 }
+// fix86: sign-up rules and the picture code (CAPTCHA).
+const rules = require('../utils/signupRules');
+const captcha = require('../utils/captcha');
+const LOGIN_CAPTCHA_AFTER = 3; // failed logins (this account, this address) before the picture code is asked
+const captchaLimiter = rateLimit({ windowMs: 5 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { error: 'too_many_requests', message: 'طلبات كثيرة، انتظر قليلًا.' } });
+router.get('/captcha', captchaLimiter, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const c = captcha.issue();
+  res.json({ id: c.id, svg: c.svg, length: captcha.LEN, expiresInSeconds: c.expiresInSeconds });
+});
 function publicUser(u) {
   return { id: u.id, email: u.email, firstName: u.first_name, lastName: u.last_name, role: u.role, locale: u.locale, referralCode: u.referral_code, totpEnabled: !!u.totp_enabled, emailVerified: !!u.email_verified };
 }
@@ -102,12 +112,27 @@ async function issueVerificationCode(user) {
 }
 
 router.post('/register', loginLimiter, async (req, res, next) => {
-  const { email, password, firstName, lastName, phone, locale, referralCode } = req.body || {};
-  if (!isValidEmail(email)) return res.status(400).json({ error: 'invalid_email', message: 'البريد الإلكتروني غير صالح' });
-  if (!isValidPassword(password)) return res.status(400).json({ error: 'weak_password', message: 'كلمة المرور يجب أن تكون 8 أحرف على الأقل' });
-  if (!firstName || !lastName) return res.status(400).json({ error: 'missing_name', message: 'الاسم الأول والأخير مطلوبان' });
+  const body = req.body || {};
+  const { password, locale } = body;
+  // fix86: every field is checked here with a clear message for that field.
+  const bad = (error, field, message) => res.status(400).json({ error, field, message });
+  if (body.website) return bad('invalid_request', null, 'تعذر إنشاء الحساب'); // hidden field only robots fill
+  let p;
+  if ((p = rules.nameProblem(body.firstName, 'الاسم الأول'))) return bad('invalid_name', 'firstName', p);
+  if ((p = rules.nameProblem(body.lastName, 'الاسم الأخير'))) return bad('invalid_name', 'lastName', p);
+  if ((p = rules.emailProblem(body.email))) return bad('invalid_email', 'email', p);
+  const ph = rules.normalizePhone(body.phone);
+  if (ph.error) return bad('invalid_phone', 'phone', ph.error);
+  if ((p = rules.passwordProblem(password))) return bad('weak_password', 'password', p);
+  if (body.passwordConfirm !== undefined && body.passwordConfirm !== password) return bad('password_mismatch', 'passwordConfirm', 'تأكيد كلمة المرور لا يطابق كلمة المرور');
+  if ((p = rules.referralProblem(body.referralCode))) return bad('invalid_referral', 'referralCode', p);
+  if (!captcha.check(body.captchaId, body.captchaAnswer)) return res.status(400).json({ error: 'captcha_wrong', field: 'captcha', captchaRequired: true, message: 'رمز الصورة غير صحيح. اكتب الأرقام الظاهرة بالصورة الجديدة.' });
+  if ((p = await rules.emailDomainProblem(body.email))) return bad('invalid_email_domain', 'email', p);
+  const firstName = rules.cleanName(body.firstName), lastName = rules.cleanName(body.lastName), phone = ph.phone;
+  const email = rules.normalizeEmail(body.email);
+  const referralCode = body.referralCode ? String(body.referralCode).trim().toUpperCase() : '';
 
-  const normalizedEmail = email.toLowerCase();
+  const normalizedEmail = email;
   const existing = db.prepare('SELECT * FROM users WHERE email = ?').get(normalizedEmail);
   if (!existing && db.prepare('SELECT 1 FROM user_login_emails WHERE email = ?').get(normalizedEmail)) return res.status(409).json({ error: 'email_taken', message: 'هذا البريد الإلكتروني مستخدم بالفعل' });
   if (existing) {
@@ -130,7 +155,7 @@ router.post('/register', loginLimiter, async (req, res, next) => {
       logAction({ actorId: existing.id, action: 'unverified_account_reregistered', targetType: 'user', targetId: existing.id });
       return res.status(201).json({ needsVerification: true, email: normalizedEmail, message: 'أرسلنا رمز تحقق جديد إلى بريدك الإلكتروني.' });
     }
-    return res.status(409).json({ error: 'email_taken', message: 'البريد الإلكتروني مستخدم مسبقًا' });
+    return res.status(409).json({ error: 'email_taken', field: 'email', message: 'هذا البريد مسجّل عندنا. سجّل الدخول، وإذا نسيت كلمة المرور اضغط "نسيت كلمة المرور؟".' });
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
@@ -161,6 +186,8 @@ router.post('/register', loginLimiter, async (req, res, next) => {
         )
       LIMIT 1
     `).get(referralCode.toUpperCase());
+    // fix86: a code that belongs to nobody (or to someone without an active Diamond plan) is said, not silently dropped.
+    if (!referrer) return bad('referral_not_found', 'referralCode', 'كود الإحالة هذا غير فعّال. تأكد منه، أو اترك الخانة فارغة.');
   }
 
   let userId;
@@ -227,7 +254,9 @@ router.post('/verify-email', loginLimiter, async (req, res) => {
   }
   if (!orbitSafeEqual(hashToken(String(code)), user.email_verification_code_hash)) {
     loginSecurity.recordFailure('verify', normalized, req.ip);
-    return res.status(400).json({ error: 'invalid_code', message: 'رمز التحقق غير صحيح' });
+    // fix86: say clearly that the code is wrong and how many tries are left.
+    const left = Math.max(0, loginSecurity.LIMIT_ACCOUNT_IP - loginSecurity.failures('verify', normalized, req.ip));
+    return res.status(400).json({ error: 'invalid_code', field: 'code', attemptsLeft: left, message: left > 0 ? `رمز التحقق غير صحيح. تأكد من آخر رسالة وصلتك (باقي ${left} محاولات).` : 'رمز التحقق غير صحيح. توقفت المحاولات مؤقتًا لمدة 15 دقيقة.' });
   }
   if (!await bcrypt.compare(String(password), user.password_hash)) {
     loginSecurity.recordFailure('verify', normalized, req.ip);
@@ -295,6 +324,11 @@ router.post('/login', loginLimiter, async (req, res) => {
   const lockKey = String(email).trim().toLowerCase();
   const wait = loginSecurity.blockedFor('login', lockKey, req.ip);
   if (wait) return res.status(429).json(loginSecurity.tooManyMessage(wait));
+  // fix86: after a few wrong passwords the picture code is needed too (the lock after 10 stays).
+  const fails = loginSecurity.failures('login', lockKey, req.ip);
+  if (fails >= LOGIN_CAPTCHA_AFTER && !captcha.check((req.body || {}).captchaId, (req.body || {}).captchaAnswer)) {
+    return res.status(400).json({ error: (req.body || {}).captchaId ? 'captcha_wrong' : 'captcha_required', captchaRequired: true, message: (req.body || {}).captchaId ? 'رمز الصورة غير صحيح. اكتب الأرقام الظاهرة بالصورة الجديدة.' : 'لحماية حسابك بعد عدة محاولات خاطئة: اكتب الأرقام الظاهرة بالصورة.' });
+  }
   const user = orbitFindUserByEmail(email);
 
   const genericError = {
@@ -306,10 +340,10 @@ router.post('/login', loginLimiter, async (req, res) => {
   if (!user) {
     await bcrypt.compare(String(password), ORBIT_DUMMY_HASH);
     loginSecurity.recordFailure('login', lockKey, req.ip);
-    return res.status(401).json(genericError);
+    return res.status(401).json({ ...genericError, captchaRequired: fails + 1 >= LOGIN_CAPTCHA_AFTER });
   }
   const valid = await bcrypt.compare(String(password), user.password_hash);
-  if (!valid) { loginSecurity.recordFailure('login', lockKey, req.ip); return res.status(401).json(genericError); }
+  if (!valid) { loginSecurity.recordFailure('login', lockKey, req.ip); return res.status(401).json({ ...genericError, captchaRequired: fails + 1 >= LOGIN_CAPTCHA_AFTER }); }
   // Account state is only revealed to someone who knows the password.
   if (user.status !== 'active') return res.status(403).json({ error: 'account_disabled', message: 'هذا الحساب معطّل، تواصل مع الدعم' });
   if (!user.email_verified) return res.status(403).json({ error: 'email_not_verified', message: 'يجب تأكيد البريد الإلكتروني أولًا', needsVerification: true, email: user.email });
@@ -473,8 +507,9 @@ router.post('/password-reset/request', (req, res) => {
 router.post('/password-reset/confirm', loginLimiter, async (req, res) => {
   const { uid, token, newPassword } = req.body || {};
   if (!uid || !token || !isValidPassword(newPassword)) {
-    return res.status(400).json({ error: 'invalid_input', message: 'بيانات غير صالحة' });
+    return res.status(400).json({ error: 'invalid_input', message: rules.passwordProblem(newPassword) || 'بيانات غير صالحة' });
   }
+  { const pp = rules.passwordProblem(newPassword); if (pp) return res.status(400).json({ error: 'weak_password', field: 'newPassword', message: pp }); } // fix86
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(uid);
   if (!user || !user.password_reset_token_hash || !user.password_reset_expires_at) {
     return res.status(400).json({ error: 'invalid_token', message: 'الرابط غير صالح أو منتهي' });
@@ -691,8 +726,9 @@ function orbitSafeIdent(name) {
 router.post('/change-password', requireAuth, async (req, res) => {
   const { currentPassword, newPassword } = req.body || {};
   if (!currentPassword || !isValidPassword(newPassword)) {
-    return res.status(400).json({ error: 'invalid_input', message: 'تحقق من كلمة المرور الحالية والجديدة' });
+    return res.status(400).json({ error: 'invalid_input', message: rules.passwordProblem(newPassword) || 'تحقق من كلمة المرور الحالية والجديدة' });
   }
+  { const pp = rules.passwordProblem(newPassword); if (pp) return res.status(400).json({ error: 'weak_password', field: 'newPassword', message: pp }); } // fix86
 
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
   if (!user || !await bcrypt.compare(currentPassword, user.password_hash)) {

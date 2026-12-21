@@ -595,9 +595,35 @@ function buildModals(){
               اتصال
             </a>
 
+            <a
+              class="orbit-ac-btn primary"
+              style="text-decoration:none;background:#25d366;border-color:#25d366;color:#fff"
+              href="https://wa.me/9647751088196"
+              target="_blank" rel="noopener">
+              واتساب
+            </a>
+
             <button class="orbit-ac-btn outline" id="orbitCopySupport" type="button">
               نسخ الرقم
             </button>
+          </div>
+        </section>
+
+        <section class="orbit-ac-section">
+          <h3>البريد الإلكتروني</h3>
+          <p>راسلنا على الإيميل، واذكر الإيميل المسجل بحسابك.</p>
+
+          <div class="orbit-ac-support-number" style="font-size:18px;word-break:break-all">
+            orbitiraqplatform@gmail.com
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <a
+              class="orbit-ac-btn primary"
+              style="text-decoration:none"
+              href="mailto:orbitiraqplatform@gmail.com">
+              إرسال إيميل
+            </a>
           </div>
         </section>
 

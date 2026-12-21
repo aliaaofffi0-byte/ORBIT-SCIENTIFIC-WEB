@@ -91,7 +91,7 @@
     'عدد العينات، المتغيرات، الاختبارات المطلوبة، شكل التسليم...':'Sample size, variables, required tests, and expected deliverables…',
     'بالدينار العراقي':'In Iraqi dinars','اكتب رسالتك داخل Orbit':'Write your message inside Orbit'
   };
-  let locale=localStorage.getItem('ore_locale') || localStorage.getItem('orbit_locale') || 'ar';
+  let locale=(window.OrbitI18n&&window.OrbitI18n.getLocale&&window.OrbitI18n.getLocale()) || localStorage.getItem('orbit_locale') || localStorage.getItem('ore_locale') || 'ar'; /* fix78: follow the site-wide language */
   function dynamic(text,to){
     if(to==='en'){
       return text
@@ -148,7 +148,7 @@
     wrap.querySelector('#oreBackButton').onclick=()=>{
       if(history.length>1)history.back();else location.href='/';
     };
-    wrap.querySelector('#oreLanguageToggle').onclick=()=>applyLocale(locale==='ar'?'en':'ar');
+    wrap.querySelector('#oreLanguageToggle').onclick=()=>{const n=locale==='ar'?'en':'ar';try{window.OrbitI18n&&window.OrbitI18n.setLocale(n)}catch(_){}applyLocale(n)};(function(){var st=document.createElement('style');st.textContent='#orbit-language-toggle{display:none!important}';document.head.appendChild(st)})();
   }
   let observer;
   function start(){

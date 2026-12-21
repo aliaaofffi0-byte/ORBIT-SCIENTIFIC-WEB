@@ -24,7 +24,9 @@
     var out = document.getElementById('p2pRec');
     req('/admin/p2p/reconciliation?day=' + encodeURIComponent(document.getElementById('p2pDay').value)).then(function (r) {
       var t = r.totals;
-      out.innerHTML = '<p><b>' + (r.balanced ? '✅ متطابق' : '⚠️ يحتاج مراجعة') + '</b> — تمويل الوكلاء ' + usd(t.funded_in_cents) + ' = الوكلاء ' + usd(t.agents_balance_cents) + ' + الطلاب ' + usd(t.buyers_balance_cents) + ' + صُرف ' + usd(t.spent_on_courses_cents) + ' (الفرق ' + usd(t.difference_cents) + ')<br>' +
+      out.innerHTML = '<p><b>' + (r.balanced ? '✅ متطابق' : '⚠️ يحتاج مراجعة') + '</b> — تمويل الوكلاء ودفعات المنصة ' + usd(t.funded_in_cents) + ' = الوكلاء ' + usd(t.agents_balance_cents) + ' + المستخدمين ' + usd(t.buyers_balance_cents) + ' + صُرف ' + usd(t.spent_on_courses_cents) + ' + محجوز بطلبات سحب ' + usd(t.cashout_held_cents) + ' (الفرق ' + usd(t.difference_cents) + ')<br>' +
+        // fix85: money the platform paid into balances (10% referral, 25% instructor share)
+        'دفعتها المنصة للأرصدة (إحالة + حصص المدربين): ' + usd(t.platform_paid_cents) + '<br>' +
         // fix74: amounts, not only counts
         'صُرف من الرصيد بهذا اليوم: ' + usd(r.spent_today_cents) + ' — منه مطابق لطلبات مفعّلة: ' + usd(r.matched_amount_cents) + '<br>' +
         ((r.unmatched_spends || []).length ? '⚠️ خصم بدون طلب مفعّل: ' + r.unmatched_spends.map(function (x) { return '#' + Number(x.id) + ' ' + usd(x.amount_cents) + ' (' + esc(x.note) + ')'; }).join('، ') + '<br>' : '') +

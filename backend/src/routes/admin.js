@@ -729,10 +729,15 @@ router.post('/instructor-account-links', (req, res) => {
     meta: { userId }
   });
 
+  // fix85: shares earned before the account was linked are paid to it now.
+  let pendingPaidCents = 0;
+  try { pendingPaidCents = require('../utils/instructorEarnings').creditPending(instructorId); } catch (e) { console.error('[instructor pending shares]', e.message); }
+
   res.json({
     ok: true,
     user,
-    instructor
+    instructor,
+    pendingPaidCents
   });
 });
 
@@ -1219,5 +1224,48 @@ router.post('/course-instructor-sync', async (req,res)=>{
   }
 });
 
+
+// ---- fix85: instructor payouts (25% of every paid course goes to the instructor's Orbit balance) ----
+const PAYOUT_METHODS = ['zaincash', 'asiahawala', 'qicard', 'fastpay', 'superqi', 'bank'];
+router.get('/instructor-payouts', (req, res) => {
+  const earn = require('../utils/instructorEarnings');
+  const rows = db.prepare(`SELECT i.id, i.name, i.name_en, i.payout_method, i.payout_account, i.payout_holder,
+      l.user_id, l.status link_status, u.email,
+      (SELECT balance_cents FROM p2p_balances b WHERE b.user_id = l.user_id) orbit_balance_cents,
+      (SELECT COUNT(*) FROM courses c WHERE c.instructor_id = i.id) courses
+    FROM instructors i
+    LEFT JOIN instructor_user_links l ON l.instructor_id = i.id
+    LEFT JOIN users u ON u.id = l.user_id
+    ORDER BY i.sort_order ASC, i.id ASC`).all();
+  res.json({ share_percent: earn.sharePercent(), methods: PAYOUT_METHODS, instructors: rows.map((r) => ({ ...r, orbit_balance_cents: Number(r.orbit_balance_cents || 0), earnings: earn.summary(r.id) })) });
+});
+router.put('/instructors/:id/payout', (req, res) => {
+  const id = Number(req.params.id);
+  const inst = db.prepare('SELECT id FROM instructors WHERE id = ?').get(id);
+  if (!inst) return res.status(404).json({ error: 'not_found', message: 'المدرب غير موجود' });
+  const b = req.body || {};
+  const method = String(b.payout_method || '').trim();
+  const account = String(b.payout_account || '').trim().slice(0, 80);
+  const holder = String(b.payout_holder || '').trim().slice(0, 80);
+  if (method && !PAYOUT_METHODS.includes(method)) return res.status(400).json({ error: 'bad_method', message: 'وسيلة الاستلام غير معروفة' });
+  if (account && account.length < 4) return res.status(400).json({ error: 'bad_account', message: 'رقم الحساب قصير' });
+  db.prepare('UPDATE instructors SET payout_method = ?, payout_account = ?, payout_holder = ? WHERE id = ?').run(method || null, account || null, holder || null, id);
+  logAction({ actorId: req.user.id, action: 'instructor_payout_account_updated', targetType: 'instructor', targetId: id, meta: { method: method || null, has_account: !!account } });
+  res.json({ ok: true });
+});
+router.get('/instructors/:id/earnings', (req, res) => {
+  const id = Number(req.params.id);
+  res.json({ items: db.prepare(`SELECT e.id, e.subscription_id, e.amount_paid_cents, e.share_percent, e.share_cents, e.status, e.created_at, e.credited_at, c.slug course, u.email buyer_email
+      FROM instructor_earnings e JOIN courses c ON c.id = e.course_id JOIN users u ON u.id = e.buyer_user_id
+      WHERE e.instructor_id = ? ORDER BY e.id DESC LIMIT 200`).all(id) });
+});
+router.post('/instructors/:id/earnings/credit-pending', (req, res) => {
+  const id = Number(req.params.id);
+  try {
+    const paid = require('../utils/instructorEarnings').creditPending(id);
+    logAction({ actorId: req.user.id, action: 'instructor_pending_shares_credited', targetType: 'instructor', targetId: id, meta: { paid } });
+    res.json({ ok: true, paid_cents: paid });
+  } catch (e) { console.error('[credit-pending]', e); res.status(500).json({ error: 'server_error' }); }
+});
 
 module.exports = router;

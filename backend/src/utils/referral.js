@@ -2,7 +2,8 @@ const db = require('../db/connection');
 const { getActiveMembership } = require('./pricing');
 const { logAction } = require('./audit');
 
-const BASE_COMMISSION_PERCENT = 1;
+// fix85: a flat 10% for every Diamond referrer (the paid 1% -> 10% upgrade is retired).
+const BASE_COMMISSION_PERCENT = 10;
 const MAX_COMMISSION_PERCENT = 10;
 
 function normalizePercent(value) {
@@ -27,7 +28,7 @@ function ensureReferralProfile(userId) {
       created_at,
       updated_at
     )
-    VALUES (?, 1, 0, datetime('now'), datetime('now'))
+    VALUES (?, 10, 0, datetime('now'), datetime('now'))
     ON CONFLICT(user_id) DO NOTHING
   `).run(userId);
 
@@ -195,56 +196,27 @@ function creditReferralCommissionIfEligible({
         return null;
       }
 
+      // fix85: the commission is real money in the Orbit (P2P) balance: spend it on the site
+      // or cash it out through an agent.
       db.prepare(`
-        INSERT INTO wallet_balances (
-          user_id,
-          balance_cents,
-          updated_at
-        )
-        VALUES (?, ?, datetime('now'))
-
-        ON CONFLICT(user_id)
-        DO UPDATE SET
-          balance_cents =
-            wallet_balances.balance_cents +
-            excluded.balance_cents,
+        INSERT INTO p2p_balances (user_id, balance_cents)
+        VALUES (?, ?)
+        ON CONFLICT(user_id) DO UPDATE SET
+          balance_cents = p2p_balances.balance_cents + excluded.balance_cents,
           updated_at = datetime('now')
-      `).run(
-        referrerId,
-        commissionCents
-      );
+      `).run(referrerId, commissionCents);
 
-      const walletTx =
-        db.prepare(`
-          INSERT INTO wallet_transactions (
-            user_id,
-            type,
-            amount_cents,
-            source_type,
-            source_id,
-            description
-          )
-          VALUES (
-            ?,
-            'credit',
-            ?,
-            'referral_commission',
-            ?,
-            ?
-          )
-        `).run(
-          referrerId,
-          commissionCents,
-          normalizedSourceId,
-          marker
-        );
+      const ledger = db.prepare(`
+        INSERT INTO p2p_ledger (kind, user_id, amount_cents, note)
+        VALUES ('referral', ?, ?, ?)
+      `).run(referrerId, commissionCents, marker);
 
       db.prepare(`
         UPDATE referral_commissions
-        SET wallet_transaction_id = ?
+        SET p2p_ledger_id = ?
         WHERE id = ?
       `).run(
-        walletTx.lastInsertRowid,
+        ledger.lastInsertRowid,
         ledgerInsert.lastInsertRowid
       );
 
@@ -254,8 +226,8 @@ function creditReferralCommissionIfEligible({
         referrerId,
         ledgerId:
           Number(ledgerInsert.lastInsertRowid),
-        walletTransactionId:
-          Number(walletTx.lastInsertRowid)
+        ledgerEntryId:
+          Number(ledger.lastInsertRowid)
       };
     });
 
@@ -283,8 +255,8 @@ function creditReferralCommissionIfEligible({
         result.commissionCents,
       ledgerId:
         result.ledgerId,
-      walletTransactionId:
-        result.walletTransactionId
+      ledgerEntryId:
+        result.ledgerEntryId
     }
   });
 

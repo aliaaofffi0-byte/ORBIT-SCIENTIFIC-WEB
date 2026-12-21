@@ -178,7 +178,9 @@ async function boot() {
         ">
           برنامج الإحالة متاح تلقائيًا
           لمشتركي الباقة الماسية الفعالة.
-          تبدأ عمولة الإحالة من 1%.
+          عمولتك 10% من كل عملية شراء يسويها
+          اللي سجّل برابطك، وتنضاف لرصيد أوربت مالك:
+          تصرفها بالموقع أو تسحبها فلوس عن طريق وكلاء أوربت.
         </p>
 
         <a class="btn" href="index.html">
@@ -291,108 +293,30 @@ async function boot() {
     </div>
 
     <div class="panel">
-      <h3>تطوير نسبة العمولة</h3>
+      <h3>عمولتك 10% من كل عملية</h3>
 
       <p style="
         color:var(--muted);
         line-height:1.8
       ">
-        تبدأ الباقة الماسية تلقائيًا
-        بعمولة <strong>1%</strong>.
-        ويمكن رفعها بمقدار
-        <strong>+1%</strong>
-        مقابل
-        <strong>${money(upgradePrice)}</strong>
-        لكل ترقية، حتى
-        <strong>${maximumPercent}%</strong>.
+        كل كورس أو باقة يشتريها شخص سجّل برابطك،
+        تاخذ منها <strong>${commissionPercent}%</strong>
+        وتنضاف مباشرة لـ<strong>رصيد أوربت</strong> مالك.
+        الرصيد فلوس حقيقية: تدفع بيه أي كورس بالموقع،
+        أو تسحبه على زين كاش أو كي كارد عن طريق وكلاء أوربت.
       </p>
 
-      <div style="
-        height:12px;
-        background:var(--surface);
-        border-radius:999px;
-        overflow:hidden;
-        margin:20px 0 10px
-      ">
-        <div style="
-          width:${progress}%;
-          height:100%;
-          background:linear-gradient(
-            135deg,
-            var(--cyan),
-            var(--blue)
-          );
-          border-radius:999px
-        "></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+        <a class="btn" href="/p2p.html?side=buy">سحب الرصيد عن طريق وكيل</a>
+        <a class="btn" style="background:var(--navy)" href="/p2p-orders.html">رصيدي وحركاته</a>
       </div>
-
-      <div style="
-        display:flex;
-        justify-content:space-between;
-        margin-bottom:18px;
-        color:var(--muted)
-      ">
-        <span>1%</span>
-        <strong>${commissionPercent}%</strong>
-        <span>${maximumPercent}%</span>
-      </div>
-
-      ${
-        canUpgrade
-          ? `
-            <button
-              class="btn"
-              id="upgradeWalletBtn"
-              ${canAffordUpgrade ? '' : 'disabled'}
-              style="${
-                canAffordUpgrade
-                  ? ''
-                  : 'opacity:.55;cursor:not-allowed'
-              }"
-            >
-              رفع العمولة إلى
-              ${commissionPercent + 1}%
-              من المحفظة —
-              ${money(upgradePrice)}
-            </button>
-
-            <div
-              id="upgradeMessage"
-              style="margin-top:12px;font-size:13px"
-            >
-              ${
-                canAffordUpgrade
-                  ? ''
-                  : `
-                    <span style="color:#a32020">
-                      الرصيد المتاح غير كافٍ
-                      لإتمام الترقية من المحفظة.
-                    </span>
-                  `
-              }
-            </div>
-          `
-          : `
-            <div style="
-              padding:14px 16px;
-              background:#dcf6ee;
-              color:#0f7a4a;
-              border-radius:12px;
-              font-weight:800
-            ">
-              وصلت إلى الحد الأعلى
-              ${maximumPercent}% ✓
-            </div>
-          `
-      }
 
       <p style="
         color:var(--muted);
         font-size:12px;
         margin-top:14px
       ">
-        تُطبق النسبة الجديدة على عمليات
-        الشراء المؤهلة اللاحقة بعد الترقية.
+        العمولة على الشراء من رصيد أوربت تراجعها الإدارة قبل ما تنضاف، حتى تحمي البرنامج من التلاعب.
       </p>
     </div>
 
@@ -438,7 +362,7 @@ async function boot() {
         </div>
 
         <div class="stat">
-          <span>الرصيد المعلّق</span>
+          <span>محجوز بطلبات سحب</span>
           <strong>${money(wallet.pendingCents)}</strong>
         </div>
 
@@ -448,69 +372,11 @@ async function boot() {
         </div>
       </div>
 
-      <h3 style="margin-top:22px">
-        طلب سحب جديد
-      </h3>
-
-      <div class="withdraw-form">
-        <input
-          id="wdAmount"
-          type="number"
-          min="1"
-          step="1"
-          inputmode="numeric"
-          placeholder="المبلغ (بالدينار العراقي)"
-        >
-
-        <select id="wdMethod">
-          <option value="zaincash">
-            زين كاش
-          </option>
-
-          <option value="bank_transfer">
-            تحويل بنكي
-          </option>
-
-          <option value="mastercard">
-            ماستركارد
-          </option>
-        </select>
-
-        <input
-          id="wdDetails"
-          placeholder="رقم الحساب / رقم زين كاش"
-          style="grid-column:1/-1"
-        >
-
-        <button id="wdSubmitBtn">
-          إرسال طلب السحب
-        </button>
-      </div>
-
-      <div
-        id="wdError"
-        style="
-          color:#a32020;
-          margin-top:8px;
-          font-size:13px
-        "
-      ></div>
-
-      <h3 style="margin-top:22px">
-        سجل طلبات السحب
-      </h3>
-
-      <table id="wdTable">
-        <thead>
-          <tr>
-            <th>المبلغ</th>
-            <th>الطريقة</th>
-            <th>الحالة</th>
-            <th>التاريخ</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
+      <p style="color:var(--muted);margin-top:16px;line-height:1.8">
+        السحب صار عن طريق وكلاء أوربت: تختار وكيل، تكتب رقم حسابك،
+        والوكيل يحوّلك بالدينار. رصيدك يبقى محجوز لحد ما تأكد إن الفلوس وصلتك.
+      </p>
+      <a class="btn" href="/p2p.html?side=buy">سحب الرصيد ←</a>
     </div>
 
     <div class="panel">
@@ -749,7 +615,7 @@ async function boot() {
       'wdSubmitBtn'
     );
 
-  wdSubmitBtn.onclick = async () => {
+  if (wdSubmitBtn) wdSubmitBtn.onclick = async () => {
     const errBox =
       document.getElementById('wdError');
 

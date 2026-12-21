@@ -31,7 +31,7 @@ test('Inline scripts and inline event handlers never increase (they are being mo
 
 test('Pages that show what users typed escape it (an escape helper or orbit-safe-html.js)', { skip: !hasRepo }, () => {
   const userContent = ['frontend-dashboard/admin.html', 'frontend-dashboard/research-experts-admin.html', 'frontend-site/research-experts-dashboard.html',
-    'frontend-site/research-experts.html', 'frontend-site/research-expert-profile.html', 'frontend-site/p2p-order.html', 'frontend-site/wallet.html',
+    'frontend-site/research-experts.html', 'frontend-site/research-expert-profile.html', 'frontend-site/p2p-order.html', 'frontend-site/p2p-orders.html', 'frontend-site/partner.html', // fix85: wallet.html is now only a link to p2p-orders.html
     'frontend-site/instructor-panel.html', 'frontend-site/support.html'];
   for (const rel of userContent) {
     const f = path.join(REPO, rel); if (!fs.existsSync(f)) continue;

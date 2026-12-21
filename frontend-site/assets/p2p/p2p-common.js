@@ -30,7 +30,13 @@
     released: ['مكتمل', 'ok'], resolved_buyer: ['مكتمل بقرار الإدارة', 'ok'], resolved_agent: ['مرفوض بقرار الإدارة', 'muted'],
     cancelled: ['ملغي', 'muted'], expired: ['انتهى الوقت', 'muted']
   };
-  P.badge = function (st) { var s = P.status[st] || [st, 'muted']; return '<span class="op-b op-' + s[1] + '">' + s[0] + '</span>'; };
+  // fix85: cash-out orders (side 'buy'): the agent pays the user, the user confirms.
+  P.statusBuy = {
+    pending_payment: ['بانتظار تحويل الوكيل', 'warn'], paid: ['بانتظار تأكيد الاستلام', 'info'], appeal: ['اعتراض — بمراجعة الإدارة', 'bad'],
+    released: ['مكتمل', 'ok'], resolved_buyer: ['رجع الرصيد بقرار الإدارة', 'muted'], resolved_agent: ['مكتمل بقرار الإدارة', 'ok'],
+    cancelled: ['ملغي — رجع الرصيد', 'muted'], expired: ['انتهى الوقت — رجع الرصيد', 'muted']
+  };
+  P.badge = function (st, side) { var s = (side === 'buy' ? P.statusBuy : P.status)[st] || [st, 'muted']; return '<span class="op-b op-' + s[1] + '">' + s[0] + '</span>'; };
   P.compress = function (file) {
     if (file.type === 'application/pdf') return Promise.resolve(file);
     return new Promise(function (res, rej) {
@@ -42,7 +48,7 @@
   P.upload = function (path, file) { return P.compress(file).then(function (b) { var f = new FormData(); f.append('file', b, b.type === 'application/pdf' ? 'file.pdf' : 'image.jpg'); return P.req(path, { method: 'POST', form: f }); }); };
   P.header = function (active) {
     var h = document.getElementById('opHead'); if (!h) return;
-    var tabs = [['/p2p.html', 'سوق P2P', 'market'], ['/p2p-orders.html', 'طلباتي ورصيدي', 'orders'], ['/p2p-agent.html', 'لوحة الوكيل', 'agent']];
+    var tabs = [['/p2p.html', 'شراء رصيد', 'market'], ['/p2p.html?side=buy', 'سحب رصيد', 'cashout'], ['/p2p-orders.html', 'طلباتي ورصيدي', 'orders'], ['/p2p-agent.html', 'لوحة الوكيل', 'agent']];
     h.innerHTML = '<a class="op-brand" href="/">ORB<span>I</span>T <small>P2P</small></a><nav>' + tabs.map(function (t) { return '<a href="' + t[0] + '"' + (t[2] === active ? ' class="on"' : '') + '>' + t[1] + '</a>'; }).join('') + '</nav><a class="op-home" href="/">← الرئيسية</a>';
   };
 })();

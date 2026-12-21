@@ -1,7 +1,8 @@
 const db = require('../db/connection');
 const walletEngine = require('./wallet');
 
-const BASE_PERCENT = 1;
+// fix85: flat 10% (BASE = MAX), so no upgrade is possible or sold any more.
+const BASE_PERCENT = 10;
 const MAX_PERCENT = 10;
 
 /*
@@ -73,9 +74,10 @@ function getStatus(userId) {
     WHERE user_id = ?
   `).get(userId);
 
-  const currentPercent = existingProfile
-    ? Number(existingProfile.commission_percent)
-    : BASE_PERCENT;
+  const currentPercent = Math.max(
+    BASE_PERCENT,
+    existingProfile ? Number(existingProfile.commission_percent) : BASE_PERCENT
+  );
 
   const wallet = walletEngine.getWalletSummary(userId);
 

@@ -1,0 +1,15 @@
+/* fix85: "انضم كوكيل" section on the home page, right under the experts market */
+#orbit-agent-entry{direction:rtl;max-width:1180px;margin:0 auto 55px;padding:0 20px;font-family:Tahoma,Arial,sans-serif}
+#orbit-agent-entry .oag-box{position:relative;overflow:hidden;display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:35px;padding:50px 55px;border-radius:28px;
+  background:radial-gradient(circle at 12% 20%,rgba(252,213,53,.20),transparent 36%),radial-gradient(circle at 88% 85%,rgba(46,189,133,.18),transparent 38%),linear-gradient(135deg,#071a2f 0%,#0b2545 55%,#0f3a52 100%);
+  border:1px solid rgba(252,213,53,.22);box-shadow:0 28px 78px rgba(7,26,47,.28);color:#f5fbff}
+#orbit-agent-entry .oag-eyebrow{margin-bottom:12px;font-weight:800;color:#fcd535;letter-spacing:.5px}
+#orbit-agent-entry h2{margin:0 0 15px;color:#fff;font-size:clamp(28px,4vw,44px);line-height:1.3}
+#orbit-agent-entry p{margin:0 0 25px;color:#e8f1fa;font-size:17px;line-height:1.9}
+#orbit-agent-entry .oag-actions{display:flex;flex-wrap:wrap;gap:12px}
+#orbit-agent-entry .oag-btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 21px;border-radius:11px;text-decoration:none;font-weight:800}
+#orbit-agent-entry .oag-primary{background:#fcd535;color:#181a20;box-shadow:0 12px 30px rgba(252,213,53,.25)}
+#orbit-agent-entry .oag-secondary{background:#fff;color:#10233f}
+#orbit-agent-entry .oag-features{display:grid;gap:13px}
+#orbit-agent-entry .oag-feature{padding:14px 17px;border:1px solid rgba(252,213,53,.22);border-radius:13px;background:linear-gradient(135deg,rgba(252,213,53,.08),rgba(46,189,133,.08));color:#f4fbff}
+@media (max-width:800px){#orbit-agent-entry .oag-box{grid-template-columns:1fr;padding:35px 24px}}

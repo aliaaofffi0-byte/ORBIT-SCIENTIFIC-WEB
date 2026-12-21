@@ -5600,7 +5600,8 @@ document.querySelectorAll('.nav a[data-section]').forEach(function(a){
 })();
 
 </script>
-<script src="/assets/orbit-admin-p2p-checks.js?v=2" defer></script>
+<script src="/assets/orbit-admin-p2p-checks.js?v=3" defer></script>
+<script src="/assets/orbit-admin-instructor-payouts.js?v=1" defer></script>
 <script id="orbit-admin-p2p-v1">
 (function(){
   /* orbit-admin-p2p-v1 */
@@ -5609,7 +5610,7 @@ document.querySelectorAll('.nav a[data-section]').forEach(function(a){
   function usd(c){return '$'+((Number(c)||0)/100).toFixed(2)}
   function req(p,o){o=o||{};return fetch(API+p,{method:o.method||'GET',credentials:'include',headers:o.body?{'Content-Type':'application/json'}:{},body:o.body?JSON.stringify(o.body):undefined}).then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok) throw new Error(d.message||d.error||'خطأ');return d})})}
   var M={zaincash:'زين كاش',asiahawala:'آسيا حوالة',qicard:'كي كارد',fastpay:'FastPay',superqi:'سوبر كي',bank:'تحويل بنكي'};
-  var ST={pending_payment:'بانتظار الدفع',paid:'المشتري حوّل',appeal:'⚠️ اعتراض',released:'مكتمل',resolved_buyer:'محسوم للمشتري',resolved_agent:'محسوم للوكيل',cancelled:'ملغي',expired:'انتهى الوقت'};
+  var ST={pending_payment:'بانتظار الدفع',paid:'تم التحويل',appeal:'⚠️ اعتراض',released:'مكتمل',resolved_buyer:'محسوم للمشتري',resolved_agent:'محسوم للوكيل',cancelled:'ملغي',expired:'انتهى الوقت'};
   var AS={pending:'<span class="badge badge-pending">بانتظار الموافقة</span>',active:'<span class="badge badge-active">فعال</span>',suspended:'<span class="badge badge-rejected">موقوف</span>',rejected:'<span class="badge badge-rejected">مرفوض</span>'};
   function sec(){return document.getElementById('p2pAdmin')}
   function render(){
@@ -5641,7 +5642,7 @@ document.querySelectorAll('.nav a[data-section]').forEach(function(a){
       }});
       [].forEach.call(document.querySelectorAll('#p2pAg [data-led]'),function(b){b.onclick=function(){
         var row=document.getElementById('p2pLed'+b.dataset.led); if(row.style.display===''){row.style.display='none';return;}
-        req('/admin/p2p/agents/'+b.dataset.led+'/ledger').then(function(d){var K={topup:'شحن',withdraw:'سحب',lock:'حجز',unlock:'فك حجز',release:'تحرير لمشتري'};row.firstChild.innerHTML=(d.items||[]).map(function(x){return '<div>'+esc(x.created_at)+' — '+(K[x.kind]||x.kind)+' '+usd(Math.abs(x.amount_cents))+(x.order_id?' (طلب #'+x.order_id+')':'')+(x.note?' — '+esc(x.note):'')+(x.by_email?' — '+esc(x.by_email):'')+'</div>'}).join('')||'لا يوجد';row.style.display='';});
+        req('/admin/p2p/agents/'+b.dataset.led+'/ledger').then(function(d){var K={topup:'شحن',withdraw:'سحب',lock:'حجز',unlock:'فك حجز',release:'تحرير لمشتري',cashout_lock:'حجز سحب مستخدم',cashout_unlock:'رجوع رصيد سحب',cashout_release:'شراء رصيد من مستخدم'};row.firstChild.innerHTML=(d.items||[]).map(function(x){return '<div>'+esc(x.created_at)+' — '+(K[x.kind]||x.kind)+' '+usd(Math.abs(x.amount_cents))+(x.order_id?' (طلب #'+x.order_id+')':'')+(x.note?' — '+esc(x.note):'')+(x.by_email?' — '+esc(x.by_email):'')+'</div>'}).join('')||'لا يوجد';row.style.display='';});
       }});
     }).catch(function(e){document.getElementById('p2pAg').textContent=e.message});
   }
@@ -5650,14 +5651,15 @@ document.querySelectorAll('.nav a[data-section]').forEach(function(a){
     req('/admin/p2p/orders'+(st?'?status='+st:'')).then(function(d){
       var O=d.orders||[]; var ap=O.filter(function(o){return o.status==='appeal'}).length;
       var app=document.getElementById('p2pApp'); if(app) app.innerHTML=ap?'<div style="background:#fde3e3;color:#8f1d1d;padding:12px;border-radius:10px;font-weight:700">⚠️ عندك '+ap+' اعتراض يحتاج قرار</div>':'';
-      document.getElementById('p2pOr').innerHTML=O.length?'<table><thead><tr><th>#</th><th>المشتري</th><th>الوكيل</th><th>المبلغ</th><th>الحالة</th><th>التاريخ</th><th>إجراء</th></tr></thead><tbody>'+O.map(function(o){
-        return '<tr><td>'+o.id+'</td><td>'+esc(o.buyer_email)+'</td><td>'+esc(o.agent_name)+'</td><td><b>'+usd(o.usd_cents)+'</b><br><small>'+Number(o.iqd_amount).toLocaleString('en-US')+' د.ع — '+esc(M[o.method]||o.method)+'</small></td><td>'+(ST[o.status]||o.status)+(o.appeal_reason?'<br><small>'+esc(o.appeal_reason)+'</small>':'')+(o.resolution_note?'<br><small>القرار: '+esc(o.resolution_note)+'</small>':'')+'</td><td><small>'+esc(o.created_at)+'</small></td>'+
+      document.getElementById('p2pOr').innerHTML=O.length?'<table><thead><tr><th>#</th><th>المستخدم</th><th>الوكيل</th><th>المبلغ</th><th>الحالة</th><th>التاريخ</th><th>إجراء</th></tr></thead><tbody>'+O.map(function(o){
+        var CO=o.side==='buy'; /* fix85: cash-out — the agent pays the user */
+        return '<tr><td>'+o.id+'<br>'+(CO?'<span class="badge badge-rejected">سحب</span>':'<span class="badge badge-active">شراء</span>')+'</td><td>'+esc(o.buyer_email)+(CO&&o.payout_account?'<br><small>يستلم على: '+esc(o.payout_account)+(o.payout_holder?' ('+esc(o.payout_holder)+')':'')+'</small>':'')+'</td><td>'+esc(o.agent_name)+'</td><td><b>'+usd(o.usd_cents)+'</b><br><small>'+Number(o.iqd_amount).toLocaleString('en-US')+' د.ع — '+esc(M[o.method]||o.method)+'</small></td><td>'+(ST[o.status]||o.status)+(o.appeal_reason?'<br><small>'+esc(o.appeal_reason)+'</small>':'')+(o.resolution_note?'<br><small>القرار: '+esc(o.resolution_note)+'</small>':'')+'</td><td><small>'+esc(o.created_at)+'</small></td>'+
           '<td style="white-space:nowrap"><button class="act-btn" data-chat="'+o.id+'">المحادثة</button> '+(o.proof_file?'<a class="act-btn" href="'+API+'/p2p/orders/'+o.id+'/proof" target="_blank">الإثبات</a> ':'')+
-          (['appeal','paid'].indexOf(o.status)>=0?'<button class="act-btn approve-btn" data-res="buyer" data-id="'+o.id+'">حرر للمشتري</button> <button class="act-btn reject-btn" data-res="agent" data-id="'+o.id+'">رجّع للوكيل</button>':'')+'</td></tr><tr id="p2pChat'+o.id+'" style="display:none"><td colspan="7"></td></tr>';
+          (['appeal','paid'].indexOf(o.status)>=0?(CO?'<button class="act-btn approve-btn" data-res="agent" data-co="1" data-id="'+o.id+'">التحويل وصل: الرصيد للوكيل</button> <button class="act-btn reject-btn" data-res="buyer" data-co="1" data-id="'+o.id+'">ما وصل: رجّع الرصيد للمستخدم</button>':'<button class="act-btn approve-btn" data-res="buyer" data-id="'+o.id+'">حرر للمشتري</button> <button class="act-btn reject-btn" data-res="agent" data-id="'+o.id+'">رجّع للوكيل</button>'):'')+'</td></tr><tr id="p2pChat'+o.id+'" style="display:none"><td colspan="7"></td></tr>';
       }).join('')+'</tbody></table>':'<p style="color:#617086">ماكو طلبات.</p>';
       [].forEach.call(document.querySelectorAll('#p2pOr [data-chat]'),function(b){b.onclick=function(){ openChat(b.dataset.chat); }});
       [].forEach.call(document.querySelectorAll('#p2pOr [data-res]'),function(b){b.onclick=function(){
-        var to=b.dataset.res; var n=prompt((to==='buyer'?'تحرير الرصيد للمشتري (لأن الفلوس وصلت للوكيل).':'إرجاع الرصيد للوكيل (لأن المشتري ما حوّل).')+'\nاكتبي سبب القرار (يظهر للطرفين):'); if(!n) return;
+        var to=b.dataset.res, co=b.dataset.co==='1'; var n=prompt((co?(to==='agent'?'الرصيد المحجوز يروح للوكيل (لأن تحويله وصل للمستخدم).':'الرصيد يرجع للمستخدم (لأن الوكيل ما حوّل).'):(to==='buyer'?'تحرير الرصيد للمشتري (لأن الفلوس وصلت للوكيل).':'إرجاع الرصيد للوكيل (لأن المشتري ما حوّل).'))+'\nاكتبي سبب القرار (يظهر للطرفين):'); if(!n) return;
         if(!confirm('القرار نهائي. متأكدة؟')) return;
         req('/admin/p2p/orders/'+b.dataset.id+'/resolve',{method:'POST',body:{to:to,note:n}}).then(function(){loadOrders();loadAgents();}).catch(function(e){alert(e.message)});
       }});

@@ -2,6 +2,9 @@
 // can check it every day (route GET /api/content/admin/p2p/reconciliation and the daily e-mail).
 // Money only enters P2P through an admin top-up of an agent; it moves agent -> buyer on release
 // and leaves when a buyer pays a course. So: top-ups - withdrawals = agents + buyers + spent.
+// fix85: the platform also pays money INTO balances (referral commissions, instructor shares, old
+// wallet money moved over), and a cash-out order holds a user's balance until it completes, so:
+// top-ups - withdrawals + platform payouts = agents + users + spent + held in open cash-outs.
 const db = require('../db/connection');
 
 function dayBounds(day) {
@@ -13,7 +16,9 @@ function reconcile(day) {
   const b = dayBounds(day);
   const sum = (sql, ...a) => Number((db.prepare(sql).get(...a) || {}).s || 0);
   const kinds = db.prepare('SELECT kind, COUNT(*) n, COALESCE(SUM(amount_cents),0) s FROM p2p_ledger WHERE created_at BETWEEN ? AND ? GROUP BY kind').all(b.from, b.to);
-  const fundedIn = sum("SELECT COALESCE(SUM(amount_cents),0) s FROM p2p_ledger WHERE kind IN ('topup','withdraw')");
+  const fundedIn = sum("SELECT COALESCE(SUM(amount_cents),0) s FROM p2p_ledger WHERE kind IN ('topup','withdraw','referral','instructor_share','wallet_move')");
+  const platformPaid = sum("SELECT COALESCE(SUM(amount_cents),0) s FROM p2p_ledger WHERE kind IN ('referral','instructor_share','wallet_move')");
+  const cashoutHeld = sum("SELECT COALESCE(SUM(usd_cents),0) s FROM p2p_orders WHERE side = 'buy' AND status IN ('pending_payment','paid','appeal')");
   const agents = sum('SELECT COALESCE(SUM(balance_cents),0) s FROM p2p_agents');
   const buyers = sum('SELECT COALESCE(SUM(balance_cents),0) s FROM p2p_balances');
   const spent = -sum("SELECT COALESCE(SUM(amount_cents),0) s FROM p2p_ledger WHERE kind = 'spend'");
@@ -54,10 +59,10 @@ function reconcile(day) {
   const otherActivations = items.filter((i) => i.kind !== 'course').length;
   const held = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(amount_paid_cents),0) s FROM p2p_held_commissions WHERE status = 'pending'").get();
   const openAppeals = sum("SELECT COUNT(*) s FROM p2p_orders WHERE status = 'appeal'");
-  const difference = fundedIn - (agents + buyers + spent);
+  const difference = fundedIn - (agents + buyers + spent + cashoutHeld);
   return {
     day: b.day, by_kind: kinds, instant_activations: activations,
-    totals: { funded_in_cents: fundedIn, agents_balance_cents: agents, buyers_balance_cents: buyers, spent_on_courses_cents: spent, difference_cents: difference },
+    totals: { funded_in_cents: fundedIn, agents_balance_cents: agents, buyers_balance_cents: buyers, spent_on_courses_cents: spent, platform_paid_cents: platformPaid, cashout_held_cents: cashoutHeld, difference_cents: difference },
     balanced: difference === 0 && unmatchedSpends.length === 0 && amountMismatches.length === 0 && doubleLinked.length === 0 && matchedAmount === spentDay,
     other_balance_activations: otherActivations,
     spend_entries: spendRows, spent_today_cents: spentDay, matched_amount_cents: matchedAmount,

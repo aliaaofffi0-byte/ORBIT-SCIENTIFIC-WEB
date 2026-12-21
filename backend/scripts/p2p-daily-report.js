@@ -13,7 +13,7 @@ const to = (process.env.ORBIT_ADMIN_REPORT_EMAIL || db.prepare("SELECT GROUP_CON
 const rows = r.instant_activations.map((a) => `<tr><td>${a.subscription_id}</td><td>${esc(a.email)}</td><td>${esc(a.course)}</td><td>${usd(a.price_paid_cents)}</td></tr>`).join('');
 const html = `<div dir="rtl" style="font-family:Tahoma,Arial;line-height:1.9">
 <h3>تقرير P2P ليوم ${esc(r.day)} — ${r.balanced ? '✅ متطابق' : '⚠️ يحتاج مراجعة'}</h3>
-<p>تمويل الوكلاء (شحن − سحب): ${usd(r.totals.funded_in_cents)}<br>أرصدة الوكلاء: ${usd(r.totals.agents_balance_cents)} | أرصدة الطلاب: ${usd(r.totals.buyers_balance_cents)} | صُرف على كورسات: ${usd(r.totals.spent_on_courses_cents)}<br>
+<p>تمويل الوكلاء (شحن − سحب): ${usd(r.totals.funded_in_cents)}<br>أرصدة الوكلاء: ${usd(r.totals.agents_balance_cents)} | أرصدة الطلاب: ${usd(r.totals.buyers_balance_cents)} | صُرف على كورسات: ${usd(r.totals.spent_on_courses_cents)}<br>دفعتها المنصة للأرصدة (إحالة + حصص المدربين): ${usd(r.totals.platform_paid_cents)} | محجوز بطلبات سحب مفتوحة: ${usd(r.totals.cashout_held_cents)}<br>
 الفرق: ${usd(r.totals.difference_cents)} | عمولات إحالة تنتظر موافقتك: ${r.held_commissions_pending} (${usd(r.held_commissions_amount_cents)}) | اعتراضات مفتوحة: ${r.open_appeals}</p>
 <p>صُرف من الرصيد بهذا اليوم: ${usd(r.spent_today_cents)} — مطابق لطلبات مفعّلة: ${usd(r.matched_amount_cents)}<br>
 خصم بدون طلب مفعّل: ${(r.unmatched_spends || []).length} | مبلغ مختلف عن سعر الطلب: ${(r.amount_mismatches || []).length}</p>

@@ -8,50 +8,34 @@ const { getActiveMembership } = require('../utils/pricing');
 
 const router = express.Router();
 
-// ---- My wallet: current / pending / available + transaction history ----
+// ---- My wallet ----
+// fix85: the wallet IS the Orbit (P2P) balance now: referral commissions, instructor shares and
+// balance bought from agents all land there, and it can be spent on the site or cashed out
+// through an agent. pendingCents = balance held in open cash-out orders (plus any old withdrawal
+// request still waiting for the admin).
+const ORBIT_LEDGER_LABEL = {
+  referral: 'عمولة إحالة', instructor_share: 'حصة المدرب من بيع كورس', wallet_move: 'رصيد المحفظة القديم',
+  release: 'شراء رصيد من وكيل', spend: 'دفع داخل المنصة', cashout_lock: 'سحب عن طريق وكيل',
+  cashout_unlock: 'رجوع رصيد سحب ملغي', admin_user: 'تعديل من الإدارة'
+};
 router.get('/mine', requireAuth, (req, res) => {
-  const summary =
-    walletEngine.getWalletSummary(req.user.id);
-
-  const transactions = db.prepare(`
-    SELECT *
-    FROM wallet_transactions
-    WHERE user_id = ?
-    ORDER BY created_at DESC
-    LIMIT 100
-  `).all(req.user.id);
-
-  /* ORBIT_WALLET_PUBLIC_DESCRIPTION_V2 */
-  const publicTransactions =
-    transactions.map((row) => {
-
-      const raw =
-        String(row.description || '').trim();
-
-      let description = raw;
-
-      if (
-        /^REFERRAL:apple_membership_purchase:/i.test(raw)
-      ) {
-        description =
-          'عمولة إحالة من اشتراك عضوية عبر Apple';
-
-      } else if (
-        /^REFERRAL:/i.test(raw)
-      ) {
-        description =
-          'عمولة إحالة';
-      }
-
-      return {
-        ...row,
-        description
-      };
-    });
-
+  const bal = db.prepare('SELECT balance_cents FROM p2p_balances WHERE user_id = ?').get(req.user.id);
+  const balance = Number((bal && bal.balance_cents) || 0);
+  const held = Number(db.prepare("SELECT COALESCE(SUM(usd_cents),0) s FROM p2p_orders WHERE buyer_id = ? AND side = 'buy' AND status IN ('pending_payment','paid','appeal')").get(req.user.id).s || 0);
+  const legacy = walletEngine.getWalletSummary(req.user.id);
+  const transactions = db.prepare(`SELECT id, kind, amount_cents, note, order_id, created_at FROM p2p_ledger
+      WHERE user_id = ? AND kind IN ('referral','instructor_share','wallet_move','release','spend','cashout_lock','cashout_unlock','admin_user')
+      ORDER BY id DESC LIMIT 100`).all(req.user.id)
+    .map((r) => ({ id: r.id, type: r.amount_cents < 0 ? 'debit' : 'credit', source_type: r.kind, amount_cents: r.amount_cents, order_id: r.order_id,
+      description: (ORBIT_LEDGER_LABEL[r.kind] || r.kind) + (r.order_id ? ' #' + r.order_id : ''), created_at: r.created_at }));
   res.json({
-    ...summary,
-    transactions: publicTransactions
+    currentCents: balance + held + legacy.currentCents,
+    pendingCents: held + legacy.pendingCents,
+    availableCents: balance,
+    orbitBalanceCents: balance,
+    cashoutHeldCents: held,
+    legacyWalletCents: legacy.currentCents,
+    transactions
   });
 });
 
@@ -242,6 +226,11 @@ router.get('/withdrawals/mine', requireAuth, (req, res) => {
 });
 
 router.post('/withdrawals', requireAuth, (req, res) => {
+  // fix85: new cash-outs go through an Orbit agent (P2P "sell balance"); the old manual request
+  // only remains for money still left in the old wallet.
+  if (!(walletEngine.getWalletSummary(req.user.id).availableCents > 0)) {
+    return res.status(409).json({ error: 'use_p2p_cashout', message: 'السحب صار عن طريق وكلاء أوربت: افتح سوق P2P واختار "بيع رصيد".' });
+  }
   const { amountCents, payoutMethod, payoutDetails } = req.body || {};
   if (!['bank_transfer', 'zaincash', 'mastercard'].includes(payoutMethod) || !payoutDetails) {
     return res.status(400).json({ error: 'invalid_input', message: 'حدد طريقة استلام صحيحة وبيانات الحساب' });

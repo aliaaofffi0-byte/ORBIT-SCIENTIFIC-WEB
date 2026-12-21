@@ -761,6 +761,9 @@ router.delete('/admin/lessons/:id', orbitAdminOnly, (req, res) => {
 // ===================== orbit-p2p-v1: Binance-style P2P for Orbit balance =====================
 const P2P_PAY_MINUTES = 15;      // buyer must pay and press "paid" within this window
 const P2P_RELEASE_MINUTES = 60;  // after "paid", buyer may appeal if the agent has not released
+// fix85: cash-out (side 'buy'): the agent buys Orbit balance from a user and pays them in dinars.
+const P2P_CASHOUT_PAY_MINUTES = 30; // the agent must pay the user and press "paid" within this window
+function p2pCashoutCap() { const n = Number(process.env.ORBIT_P2P_CASHOUT_DAILY_CAP_CENTS || 50000); return Number.isFinite(n) && n >= 0 ? n : 50000; }
 const P2P_METHODS = { zaincash: 'زين كاش', asiahawala: 'آسيا حوالة', qicard: 'كي كارد', fastpay: 'FastPay', superqi: 'سوبر كي', bank: 'تحويل بنكي' };
 const P2P_DOCS = require('path').join(__dirname, '..', '..', 'data', 'p2p-files'); // review H9/H12: no hardcoded /root path
 // review M-m: the P2P tables are created by migration 035, never at startup.
@@ -780,12 +783,26 @@ function p2pMail(userId, subject, text) {
   } catch (e) {}
 }
 function p2pUnlock(o, status, reason) {
+  if (o.side === 'buy') {
+    // cash-out not completed: the user's held balance goes back to the user.
+    p2pAddBalance(o.buyer_id, o.usd_cents);
+    db.prepare("UPDATE p2p_orders SET status = ?, cancelled_at = datetime('now'), cancel_reason = ?, updated_at = datetime('now') WHERE id = ?").run(status, reason || null, o.id);
+    db.prepare('INSERT INTO p2p_ledger (kind, user_id, agent_id, order_id, amount_cents, note) VALUES (?, ?, ?, ?, ?, ?)').run('cashout_unlock', o.buyer_id, o.agent_id, o.id, o.usd_cents, status);
+    return;
+  }
   db.prepare('UPDATE p2p_agents SET locked_cents = MAX(0, locked_cents - ?), updated_at = datetime(\'now\') WHERE id = ?').run(o.usd_cents, o.agent_id);
   db.prepare("UPDATE p2p_orders SET status = ?, cancelled_at = datetime('now'), cancel_reason = ?, updated_at = datetime('now') WHERE id = ?").run(status, reason || null, o.id);
   db.prepare('INSERT INTO p2p_ledger (kind, agent_id, order_id, amount_cents, note) VALUES (?, ?, ?, ?, ?)').run('unlock', o.agent_id, o.id, o.usd_cents, status);
 }
 function p2pRelease(o, actorId, how) {
   const a = db.prepare('SELECT * FROM p2p_agents WHERE id = ?').get(o.agent_id);
+  if (o.side === 'buy') {
+    // cash-out completed: the user confirmed the dinars arrived, so the held balance goes to the agent.
+    db.prepare("UPDATE p2p_agents SET balance_cents = balance_cents + ?, updated_at = datetime('now') WHERE id = ?").run(o.usd_cents, o.agent_id);
+    db.prepare("UPDATE p2p_orders SET status = 'released', released_at = datetime('now'), updated_at = datetime('now') WHERE id = ?").run(o.id);
+    db.prepare('INSERT INTO p2p_ledger (kind, user_id, agent_id, order_id, amount_cents, note, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)').run('cashout_release', o.buyer_id, o.agent_id, o.id, o.usd_cents, how, actorId);
+    return a;
+  }
   db.prepare("UPDATE p2p_agents SET balance_cents = balance_cents - ?, locked_cents = MAX(0, locked_cents - ?), updated_at = datetime('now') WHERE id = ?").run(o.usd_cents, o.usd_cents, o.agent_id);
   p2pAddBalance(o.buyer_id, o.usd_cents);
   db.prepare("UPDATE p2p_orders SET status = 'released', released_at = datetime('now'), updated_at = datetime('now') WHERE id = ?").run(o.id);
@@ -795,7 +812,7 @@ function p2pRelease(o, actorId, how) {
 function p2pSweep() {
   try {
     const exp = db.prepare("SELECT * FROM p2p_orders WHERE status = 'pending_payment' AND pay_deadline < ?").all(p2pNow(0));
-    for (const o of exp) db.transaction(() => { p2pUnlock(o, 'expired', 'انتهى وقت الدفع'); p2pSys(o.id, 'انتهى وقت الدفع وانلغى الطلب تلقائيًا، ورجع الرصيد المحجوز للوكيل.'); })();
+    for (const o of exp) db.transaction(() => { p2pUnlock(o, 'expired', 'انتهى وقت الدفع'); p2pSys(o.id, o.side === 'buy' ? 'الوكيل ما دفع خلال الوقت، فانلغى الطلب تلقائيًا ورجع رصيدك لحسابك.' : 'انتهى وقت الدفع وانلغى الطلب تلقائيًا، ورجع الرصيد المحجوز للوكيل.'); })();
   } catch (e) { console.error('[p2p sweep]', e.message); }
 }
 setInterval(p2pSweep, 60000).unref();
@@ -842,24 +859,27 @@ function p2pRaw(req, res, next) { p2pRawParser(req, res, function (err) { if (er
 // ---- market ----
 router.get('/p2p/ads', attachUser, (req, res) => {
   p2pSweep();
+  // fix85: ?side=buy lists the agents who BUY balance (cash-out), best price (highest) first.
+  const side = req.query.side === 'buy' ? 'buy' : 'sell';
   const rows = db.prepare(`SELECT ad.*, a.display_name, a.balance_cents, a.locked_cents, a.user_id agent_user_id FROM p2p_ads ad JOIN p2p_agents a ON a.id = ad.agent_id
-    WHERE ad.active = 1 AND a.status = 'active' ORDER BY ad.price_iqd ASC, ad.id ASC`).all();
+    WHERE ad.active = 1 AND a.status = 'active' AND ad.side = ? ORDER BY ad.price_iqd ${side === 'buy' ? 'DESC' : 'ASC'}, ad.id ASC`).all(side);
   const ads = rows.map(r => {
-    const avail = Math.max(0, r.balance_cents - r.locked_cents);
-    return { id: r.id, agent_id: r.agent_id, agent_name: r.display_name, price_iqd: r.price_iqd, min_cents: r.min_cents, max_cents: Math.min(r.max_cents, avail), available_cents: avail,
+    const avail = side === 'buy' ? r.max_cents : Math.max(0, r.balance_cents - r.locked_cents);
+    return { id: r.id, side, agent_id: r.agent_id, agent_name: r.display_name, price_iqd: r.price_iqd, min_cents: r.min_cents, max_cents: Math.min(r.max_cents, avail), available_cents: avail,
       methods: JSON.parse(r.methods_json || '[]'), terms: r.terms || '', mine: !!(req.user && req.user.id === r.agent_user_id), stats: p2pStats(r.agent_id) };
   }).filter(a => a.max_cents >= a.min_cents);
-  res.json({ ads, methods: P2P_METHODS, pay_minutes: P2P_PAY_MINUTES });
+  res.json({ ads, side, methods: P2P_METHODS, pay_minutes: side === 'buy' ? P2P_CASHOUT_PAY_MINUTES : P2P_PAY_MINUTES });
 });
 router.get('/p2p/me', requireAuth, (req, res) => {
   p2pSweep();
   const a = p2pAgentOf(req.user.id);
   const open = db.prepare("SELECT COUNT(*) c FROM p2p_orders WHERE (buyer_id = ? OR agent_id = ?) AND status IN ('pending_payment','paid','appeal')").get(req.user.id, a ? a.id : -1).c;
-  res.json({ balance_cents: p2pBalance(req.user.id), open_orders: open, methods: P2P_METHODS,
+  const held = db.prepare("SELECT COALESCE(SUM(usd_cents),0) s FROM p2p_orders WHERE buyer_id = ? AND side = 'buy' AND status IN ('pending_payment','paid','appeal')").get(req.user.id).s;
+  res.json({ balance_cents: p2pBalance(req.user.id), cashout_held_cents: held, cashout_daily_cap_cents: p2pCashoutCap(), open_orders: open, methods: P2P_METHODS,
     agent: a ? { id: a.id, status: a.status, display_name: a.display_name, phone: a.phone, city: a.city, methods: JSON.parse(a.methods_json || '[]'), balance_cents: a.balance_cents, locked_cents: a.locked_cents, available_cents: a.balance_cents - a.locked_cents, admin_note: a.admin_note, has_id_doc: !!a.id_doc, stats: p2pStats(a.id) } : null });
 });
 router.get('/p2p/ledger', requireAuth, (req, res) => {
-  res.json({ items: db.prepare("SELECT kind, order_id, amount_cents, note, created_at FROM p2p_ledger WHERE user_id = ? AND kind IN ('release','spend','admin_user') ORDER BY id DESC LIMIT 50").all(req.user.id) });
+  res.json({ items: db.prepare("SELECT kind, order_id, amount_cents, note, created_at FROM p2p_ledger WHERE user_id = ? AND kind IN ('release','spend','admin_user','referral','instructor_share','wallet_move','cashout_lock','cashout_unlock') ORDER BY id DESC LIMIT 50").all(req.user.id) });
 });
 
 // ---- orders ----
@@ -881,7 +901,8 @@ router.post('/p2p/orders', requireAuth, (req, res) => {
     const out = db.transaction(() => {
       const ad = db.prepare('SELECT ad.*, a.status agent_status, a.user_id agent_user_id, a.balance_cents, a.locked_cents FROM p2p_ads ad JOIN p2p_agents a ON a.id = ad.agent_id WHERE ad.id = ?').get(Number(b.ad_id));
       if (!ad || !ad.active || ad.agent_status !== 'active') throw p2pFail(404, 'الإعلان غير متاح');
-      if (ad.agent_user_id === req.user.id) throw p2pFail(400, 'ما تكدر تشتري من إعلانك');
+      if (ad.agent_user_id === req.user.id) throw p2pFail(400, ad.side === 'buy' ? 'ما تكدر تبيع لإعلانك' : 'ما تكدر تشتري من إعلانك');
+      if (ad.side === 'buy') return p2pCashoutCreate(ad, b, cents, req.user.id);
       const methods = JSON.parse(ad.methods_json || '[]');
       if (!methods.includes(b.method)) throw p2pFail(400, 'اختار وسيلة دفع من وسائل الوكيل');
       if (cents < ad.min_cents || cents > ad.max_cents) throw p2pFail(400, 'المبلغ لازم يكون بين ' + (ad.min_cents / 100) + ' و ' + (ad.max_cents / 100) + ' دولار');
@@ -898,16 +919,44 @@ router.post('/p2p/orders', requireAuth, (req, res) => {
       p2pSys(r.lastInsertRowid, 'انفتح الطلب وانحجز ' + (cents / 100).toFixed(2) + '$ من رصيد الوكيل. حوّل ' + iqd.toLocaleString('en-US') + ' دينار خلال ' + P2P_PAY_MINUTES + ' دقيقة، بعدين اضغط "تم التحويل".');
       return { id: Number(r.lastInsertRowid), agent_user_id: ad.agent_user_id, iqd };
     })();
-    p2pMail(out.agent_user_id, 'طلب شراء جديد #' + out.id, '<p>عندك طلب شراء رصيد جديد بقيمة ' + (cents / 100).toFixed(2) + '$ (' + out.iqd.toLocaleString('en-US') + ' دينار). انتظر تحويل المشتري.</p>');
+    if (out.side === 'buy') p2pMail(out.agent_user_id, 'طلب سحب جديد #' + out.id, '<p>مستخدم يريد يبيعك ' + (cents / 100).toFixed(2) + '$ رصيد أوربت. حوّله ' + out.iqd.toLocaleString('en-US') + ' دينار خلال ' + P2P_CASHOUT_PAY_MINUTES + ' دقيقة على الحساب المكتوب بالطلب، بعدين اضغط "تم التحويل".</p>');
+    else p2pMail(out.agent_user_id, 'طلب شراء جديد #' + out.id, '<p>عندك طلب شراء رصيد جديد بقيمة ' + (cents / 100).toFixed(2) + '$ (' + out.iqd.toLocaleString('en-US') + ' دينار). انتظر تحويل المشتري.</p>');
     res.json({ ok: true, id: out.id });
   } catch (e) { p2pErr(res, e, 'create'); }
 });
+// fix85: a user sells Orbit balance to an agent (cash-out). The balance leaves the user's account
+// into the order at once (held), the agent pays the dinars to the account the user wrote, and the
+// held balance goes to the agent only when the user confirms the money arrived (or an admin decides).
+function p2pCashoutCreate(ad, b, cents, userId) {
+  const methods = JSON.parse(ad.methods_json || '[]');
+  if (!methods.includes(b.method)) throw p2pFail(400, 'اختار وسيلة استلام من وسائل الوكيل');
+  if (cents < ad.min_cents || cents > ad.max_cents) throw p2pFail(400, 'المبلغ لازم يكون بين ' + (ad.min_cents / 100) + ' و ' + (ad.max_cents / 100) + ' دولار');
+  const account = String(b.payout_account || '').trim().slice(0, 80), holder = String(b.payout_holder || '').trim().slice(0, 80);
+  if (account.length < 4) throw p2pFail(400, 'اكتب رقم حسابك أو هاتفك اللي يحوّل عليه الوكيل');
+  if (holder.length < 3) throw p2pFail(400, 'اكتب الاسم الموجود على حسابك');
+  const open = db.prepare("SELECT COUNT(*) c FROM p2p_orders WHERE buyer_id = ? AND status IN ('pending_payment','paid','appeal')").get(userId).c;
+  if (open >= 2) throw p2pFail(409, 'عندك طلبين مفتوحين، كمّلهم أولًا');
+  const cap = p2pCashoutCap();
+  if (cap > 0) {
+    const today = -Number(db.prepare("SELECT COALESCE(SUM(amount_cents),0) s FROM p2p_ledger WHERE kind = 'cashout_lock' AND user_id = ? AND created_at >= datetime('now','start of day')").get(userId).s || 0)
+      - Number(db.prepare("SELECT COALESCE(SUM(l.amount_cents),0) s FROM p2p_ledger l WHERE l.kind = 'cashout_unlock' AND l.user_id = ? AND l.created_at >= datetime('now','start of day')").get(userId).s || 0);
+    if (today + cents > cap) throw p2pFail(429, 'الحد اليومي للسحب ' + (cap / 100).toFixed(2) + '$. تكدر تسحب الباقي باچر.');
+  }
+  const r0 = db.prepare("UPDATE p2p_balances SET balance_cents = balance_cents - ?, updated_at = datetime('now') WHERE user_id = ? AND balance_cents >= ?").run(cents, userId, cents);
+  if (r0.changes !== 1) throw p2pFail(409, 'رصيدك ' + (p2pBalance(userId) / 100).toFixed(2) + '$، ما يكفي لهذا المبلغ');
+  const iqd = Math.floor((cents / 100) * ad.price_iqd / 50) * 50;
+  const r = db.prepare("INSERT INTO p2p_orders (ad_id, agent_id, buyer_id, usd_cents, price_iqd, iqd_amount, method, pay_deadline, side, payout_account, payout_holder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'buy', ?, ?)")
+    .run(ad.id, ad.agent_id, userId, cents, ad.price_iqd, iqd, b.method, p2pNow(P2P_CASHOUT_PAY_MINUTES), account, holder);
+  db.prepare('INSERT INTO p2p_ledger (kind, user_id, agent_id, order_id, amount_cents) VALUES (?, ?, ?, ?, ?)').run('cashout_lock', userId, ad.agent_id, r.lastInsertRowid, -cents);
+  p2pSys(r.lastInsertRowid, 'انفتح طلب السحب وانحجز ' + (cents / 100).toFixed(2) + '$ من رصيدك. الوكيل يحوّلك ' + iqd.toLocaleString('en-US') + ' دينار خلال ' + P2P_CASHOUT_PAY_MINUTES + ' دقيقة، وبعد ما توصلك الفلوس اضغط "استلمت الفلوس".');
+  return { id: Number(r.lastInsertRowid), agent_user_id: ad.agent_user_id, iqd, side: 'buy' };
+}
 router.get('/p2p/orders', requireAuth, (req, res) => {
   p2pSweep();
   const a = p2pAgentOf(req.user.id);
   const rows = db.prepare(`SELECT o.*, ag.display_name agent_name, ag.user_id agent_user_id FROM p2p_orders o JOIN p2p_agents ag ON ag.id = o.agent_id
     WHERE o.buyer_id = ? OR o.agent_id = ? ORDER BY o.id DESC LIMIT 100`).all(req.user.id, a ? a.id : -1);
-  res.json({ orders: rows.map(o => ({ id: o.id, role: o.buyer_id === req.user.id ? 'buyer' : 'agent', status: o.status, usd_cents: o.usd_cents, iqd_amount: o.iqd_amount, price_iqd: o.price_iqd, method: o.method,
+  res.json({ orders: rows.map(o => ({ id: o.id, side: o.side || 'sell', role: o.buyer_id === req.user.id ? 'buyer' : 'agent', status: o.status, usd_cents: o.usd_cents, iqd_amount: o.iqd_amount, price_iqd: o.price_iqd, method: o.method,
     counterpart: o.buyer_id === req.user.id ? o.agent_name : p2pUserName(o.buyer_id), created_at: o.created_at })) });
 });
 function p2pLoad(req, id) {
@@ -923,7 +972,7 @@ router.get('/p2p/orders/:id', requireAuth, (req, res) => {
     const { o, role } = p2pLoad(req, req.params.id);
     const pay = JSON.parse(o.agent_methods || '[]').filter(m => m.type === o.method);
     const msgs = db.prepare('SELECT id, sender_id, system, body, created_at FROM p2p_messages WHERE order_id = ? ORDER BY id ASC LIMIT 300').all(o.id);
-    res.json({ role, server_time: p2pNow(0), order: { id: o.id, status: o.status, usd_cents: o.usd_cents, iqd_amount: o.iqd_amount, price_iqd: o.price_iqd, method: o.method, method_name: P2P_METHODS[o.method] || o.method,
+    res.json({ role, server_time: p2pNow(0), order: { id: o.id, side: o.side || 'sell', payout_account: o.side === 'buy' ? o.payout_account : null, payout_holder: o.side === 'buy' ? o.payout_holder : null, status: o.status, usd_cents: o.usd_cents, iqd_amount: o.iqd_amount, price_iqd: o.price_iqd, method: o.method, method_name: P2P_METHODS[o.method] || o.method,
       pay_deadline: o.pay_deadline, paid_at: o.paid_at, release_after: o.release_after, released_at: o.released_at, cancelled_at: o.cancelled_at, cancel_reason: o.cancel_reason, created_at: o.created_at,
       has_proof: !!o.proof_file, appeal_by: o.appeal_by ? (o.appeal_by === o.buyer_id ? 'buyer' : (o.appeal_by === o.agent_user_id ? 'agent' : 'admin')) : null, appeal_reason: o.appeal_reason, resolution: o.resolution, resolution_note: o.resolution_note,
       agent_name: o.agent_name, buyer_name: p2pUserName(o.buyer_id), pay_to: pay, agent_stats: p2pStats(o.agent_id),
@@ -935,11 +984,11 @@ router.get('/p2p/orders/:id', requireAuth, (req, res) => {
 router.post('/p2p/orders/:id/proof', requireAuth, p2pRaw, (req, res) => {
   try {
     const { o, role } = p2pLoad(req, req.params.id);
-    if (role !== 'buyer' || !['pending_payment', 'paid'].includes(o.status)) throw p2pFail(400, 'ما تكدر ترفع إثبات هسه');
+    if (role !== (o.side === 'buy' ? 'agent' : 'buyer') || !['pending_payment', 'paid'].includes(o.status)) throw p2pFail(400, 'ما تكدر ترفع إثبات هسه');
     if (!Buffer.isBuffer(req.body) || req.body.length < 100) throw p2pFail(400, 'اختار صورة التحويل');
     const name = p2pSaveFile(req.body, 'proof-' + o.id);
     db.prepare("UPDATE p2p_orders SET proof_file = ?, updated_at = datetime('now') WHERE id = ?").run(name, o.id);
-    p2pSys(o.id, 'المشتري رفع صورة إثبات التحويل.');
+    p2pSys(o.id, (o.side === 'buy' ? 'الوكيل' : 'المشتري') + ' رفع صورة إثبات التحويل.');
     res.json({ ok: true });
   } catch (e) { p2pErr(res, e, 'proof'); }
 });
@@ -950,9 +999,14 @@ router.post('/p2p/orders/:id/paid', requireAuth, (req, res) => {
   try {
     p2pSweep();
     const { o, role } = p2pLoad(req, req.params.id);
-    if (role !== 'buyer') throw p2pFail(403, 'هذا الزر للمشتري');
+    if (role !== (o.side === 'buy' ? 'agent' : 'buyer')) throw p2pFail(403, o.side === 'buy' ? 'هذا الزر للوكيل' : 'هذا الزر للمشتري');
     if (o.status !== 'pending_payment') throw p2pFail(409, o.status === 'expired' ? 'انتهى وقت الدفع وانلغى الطلب' : 'حالة الطلب ما تسمح');
     db.prepare("UPDATE p2p_orders SET status = 'paid', paid_at = datetime('now'), release_after = ?, updated_at = datetime('now') WHERE id = ? AND status = 'pending_payment'").run(p2pNow(P2P_RELEASE_MINUTES), o.id);
+    if (o.side === 'buy') {
+      p2pSys(o.id, 'الوكيل أكد إنه حوّلك ' + o.iqd_amount.toLocaleString('en-US') + ' دينار. افتح حسابك وتأكد بنفسك إن الفلوس وصلت، بعدين اضغط "استلمت الفلوس". إذا ما وصلت افتح اعتراض.');
+      p2pMail(o.buyer_id, 'الوكيل حوّلك — طلب سحب #' + o.id, '<p>الوكيل يكول إنه حوّلك ' + o.iqd_amount.toLocaleString('en-US') + ' دينار لطلب السحب #' + o.id + '. تأكد من وصولها واضغط "استلمت الفلوس".</p>');
+      return res.json({ ok: true });
+    }
     p2pSys(o.id, 'المشتري أكد إنه حوّل المبلغ. على الوكيل يتأكد من وصول الفلوس ويحرر الرصيد. إذا ما تحرر خلال ' + P2P_RELEASE_MINUTES + ' دقيقة يكدر المشتري يفتح اعتراض.');
     p2pMail(o.agent_user_id, 'المشتري حوّل — طلب #' + o.id, '<p>المشتري ضغط "تم التحويل" لطلب #' + o.id + ' بمبلغ ' + o.iqd_amount.toLocaleString('en-US') + ' دينار. تأكد من وصول الفلوس وحرر الرصيد.</p>');
     res.json({ ok: true });
@@ -961,6 +1015,13 @@ router.post('/p2p/orders/:id/paid', requireAuth, (req, res) => {
 router.post('/p2p/orders/:id/cancel', requireAuth, (req, res) => {
   try {
     const { o, role } = p2pLoad(req, req.params.id);
+    if (o.side === 'buy') {
+      // only the agent (who pays) cancels a cash-out, and only before saying he paid; the user's balance comes back.
+      if (role !== 'agent') throw p2pFail(403, 'طلب السحب يلغيه الوكيل قبل ما يحوّل، أو ينلغى تلقائيًا إذا ما حوّل بالوقت');
+      if (o.status !== 'pending_payment') throw p2pFail(409, 'ما يمكن إلغاء الطلب بعد التحويل. إذا اكو مشكلة افتح اعتراض');
+      db.transaction(() => { p2pUnlock(o, 'cancelled', 'agent'); p2pSys(o.id, 'الوكيل لغى طلب السحب ورجع ' + (o.usd_cents / 100).toFixed(2) + '$ لرصيدك.'); })();
+      return res.json({ ok: true });
+    }
     if (role !== 'buyer') throw p2pFail(403, 'بس المشتري يكدر يلغي الطلب');
     if (!['pending_payment', 'paid'].includes(o.status)) throw p2pFail(409, 'ما يمكن إلغاء الطلب بهذي الحالة');
     db.transaction(() => { p2pUnlock(o, 'cancelled', 'buyer'); p2pSys(o.id, 'المشتري لغى الطلب ورجع الرصيد المحجوز للوكيل.'); })();
@@ -970,6 +1031,13 @@ router.post('/p2p/orders/:id/cancel', requireAuth, (req, res) => {
 router.post('/p2p/orders/:id/release', requireAuth, (req, res) => {
   try {
     const { o, role } = p2pLoad(req, req.params.id);
+    if (o.side === 'buy') {
+      if (role !== 'buyer') throw p2pFail(403, 'بس صاحب الطلب يأكد إن الفلوس وصلته');
+      if (o.status !== 'paid') throw p2pFail(409, o.status === 'appeal' ? 'الطلب بيه اعتراض، الإدارة تقرر' : 'انتظر الوكيل يحوّلك ويضغط "تم التحويل"');
+      db.transaction(() => { p2pRelease(o, req.user.id, 'user'); p2pSys(o.id, 'صاحب الطلب أكد إن الفلوس وصلته، وانتقل ' + (o.usd_cents / 100).toFixed(2) + '$ لرصيد الوكيل. ✅'); })();
+      p2pMail(o.agent_user_id, 'اكتمل طلب السحب #' + o.id, '<p>انضاف ' + (o.usd_cents / 100).toFixed(2) + '$ لرصيدك كوكيل.</p>');
+      return res.json({ ok: true });
+    }
     if (role !== 'agent') throw p2pFail(403, 'بس الوكيل يكدر يحرر الرصيد');
     if (!['paid', 'pending_payment'].includes(o.status)) throw p2pFail(409, o.status === 'appeal' ? 'الطلب بيه اعتراض، الإدارة تقرر' : 'حالة الطلب ما تسمح');
     db.transaction(() => { p2pRelease(o, req.user.id, 'agent'); p2pSys(o.id, 'الوكيل أكد استلام الفلوس وتحرر ' + (o.usd_cents / 100).toFixed(2) + '$ لرصيد المشتري. ✅'); })();
@@ -983,10 +1051,12 @@ router.post('/p2p/orders/:id/appeal', requireAuth, (req, res) => {
     const reason = String((req.body || {}).reason || '').trim().slice(0, 1000);
     if (!reason) throw p2pFail(400, 'اكتب سبب الاعتراض');
     if (o.status !== 'paid') throw p2pFail(409, 'الاعتراض متاح بعد ما المشتري يضغط "تم التحويل"');
-    if (role === 'buyer' && o.release_after > p2pNow(0)) throw p2pFail(409, 'تكدر تفتح اعتراض بعد ' + P2P_RELEASE_MINUTES + ' دقيقة من التحويل إذا الوكيل ما حرر');
+    // the side that paid waits for the other side's window before appealing; the side that should receive may appeal at once.
+    const payer = o.side === 'buy' ? 'agent' : 'buyer';
+    if (role === payer && o.release_after > p2pNow(0)) throw p2pFail(409, 'تكدر تفتح اعتراض بعد ' + P2P_RELEASE_MINUTES + ' دقيقة من التحويل إذا الطرف الثاني ما أكد');
     if (!['buyer', 'agent'].includes(role)) throw p2pFail(403, 'غير مسموح');
     db.prepare("UPDATE p2p_orders SET status = 'appeal', appeal_by = ?, appeal_reason = ?, appeal_at = datetime('now'), updated_at = datetime('now') WHERE id = ?").run(req.user.id, reason, o.id);
-    p2pSys(o.id, 'انفتح اعتراض من ' + (role === 'buyer' ? 'المشتري' : 'الوكيل') + '. الرصيد يبقى محجوز لحد ما الإدارة تراجع المحادثة والإثباتات وتقرر.');
+    p2pSys(o.id, 'انفتح اعتراض من ' + (role === 'buyer' ? (o.side === 'buy' ? 'صاحب طلب السحب' : 'المشتري') : 'الوكيل') + '. الرصيد يبقى محجوز لحد ما الإدارة تراجع المحادثة والإثباتات وتقرر.');
     p2pMail(role === 'buyer' ? o.agent_user_id : o.buyer_id, 'اعتراض على طلب #' + o.id, '<p>انفتح اعتراض على الطلب #' + o.id + '. ارفع أي إثبات بالمحادثة، والإدارة راح تقرر.</p>');
     res.json({ ok: true });
   } catch (e) { p2pErr(res, e, 'appeal'); }
@@ -1067,14 +1137,14 @@ function p2pAdInput(a, b) {
   if (!(price >= 500 && price <= 5000)) throw p2pFail(400, 'سعر الدولار لازم يكون بين 500 و 5000 دينار');
   if (!(min >= 100) || !(max >= min) || max > 1000000) throw p2pFail(400, 'الحد الأدنى دولار واحد على الأقل، والأعلى أكبر من الأدنى');
   if (!methods.length) throw p2pFail(400, 'اختار وسيلة دفع من وسائلك');
-  return { price, min, max, methods: JSON.stringify(methods), terms: String(b.terms || '').trim().slice(0, 500) };
+  return { price, min, max, methods: JSON.stringify(methods), terms: String(b.terms || '').trim().slice(0, 500), side: b.side === 'buy' ? 'buy' : 'sell' };
 }
 router.post('/p2p/agent/ads', requireAuth, (req, res) => {
   try {
     const a = p2pAgentOf(req.user.id); if (!a || a.status !== 'active') throw p2pFail(403, 'حساب الوكيل غير مفعل');
-    if (db.prepare('SELECT COUNT(*) c FROM p2p_ads WHERE agent_id = ? AND active = 1').get(a.id).c >= 3) throw p2pFail(409, 'الحد الأعلى 3 إعلانات فعالة');
     const v = p2pAdInput(a, req.body || {});
-    const r = db.prepare('INSERT INTO p2p_ads (agent_id, price_iqd, min_cents, max_cents, methods_json, terms) VALUES (?, ?, ?, ?, ?, ?)').run(a.id, v.price, v.min, v.max, v.methods, v.terms);
+    if (db.prepare('SELECT COUNT(*) c FROM p2p_ads WHERE agent_id = ? AND active = 1 AND side = ?').get(a.id, v.side).c >= 3) throw p2pFail(409, 'الحد الأعلى 3 إعلانات فعالة من نفس النوع');
+    const r = db.prepare('INSERT INTO p2p_ads (agent_id, price_iqd, min_cents, max_cents, methods_json, terms, side) VALUES (?, ?, ?, ?, ?, ?, ?)').run(a.id, v.price, v.min, v.max, v.methods, v.terms, v.side);
     res.json({ ok: true, id: Number(r.lastInsertRowid) });
   } catch (e) { p2pErr(res, e, 'ad-create'); }
 });
@@ -1259,7 +1329,11 @@ router.post('/admin/p2p/orders/:id/resolve', orbitAdminOnly, (req, res) => {
       const o = db.prepare('SELECT * FROM p2p_orders WHERE id = ?').get(Number(req.params.id)); if (!o) throw p2pFail(404, 'الطلب غير موجود');
       if (!['appeal', 'paid'].includes(o.status)) throw p2pFail(409, 'الطلب مو بحالة اعتراض');
       { const ag = db.prepare('SELECT user_id FROM p2p_agents WHERE id = ?').get(o.agent_id); if (Number(o.buyer_id) === Number(req.user.id) || (ag && Number(ag.user_id) === Number(req.user.id))) throw p2pFail(409, 'ما تكدر تحكم بطلب إنت طرف بيه. لازم أدمن ثاني يحكم'); }
-      if (to === 'buyer') { p2pRelease(o, req.user.id, 'admin'); db.prepare("UPDATE p2p_orders SET status = 'resolved_buyer' WHERE id = ?").run(o.id); p2pSys(o.id, 'قرار الإدارة: تحرر الرصيد للمشتري. السبب: ' + note); }
+      if (o.side === 'buy') {
+        // cash-out: 'buyer' = the user gets the held balance back (the agent did not pay); 'agent' = the agent paid, the balance is his.
+        if (to === 'buyer') { p2pUnlock(o, 'resolved_buyer', 'admin'); p2pSys(o.id, 'قرار الإدارة: رجع الرصيد لصاحب طلب السحب. السبب: ' + note); }
+        else { p2pRelease(o, req.user.id, 'admin'); db.prepare("UPDATE p2p_orders SET status = 'resolved_agent' WHERE id = ?").run(o.id); p2pSys(o.id, 'قرار الإدارة: الرصيد للوكيل لأن التحويل وصل. السبب: ' + note); }
+      } else if (to === 'buyer') { p2pRelease(o, req.user.id, 'admin'); db.prepare("UPDATE p2p_orders SET status = 'resolved_buyer' WHERE id = ?").run(o.id); p2pSys(o.id, 'قرار الإدارة: تحرر الرصيد للمشتري. السبب: ' + note); }
       else { p2pUnlock(o, 'resolved_agent', 'admin'); p2pSys(o.id, 'قرار الإدارة: رجع الرصيد للوكيل. السبب: ' + note); }
       db.prepare("UPDATE p2p_orders SET resolved_by = ?, resolution = ?, resolution_note = ?, updated_at = datetime('now') WHERE id = ?").run(req.user.id, to, note, o.id);
     })();

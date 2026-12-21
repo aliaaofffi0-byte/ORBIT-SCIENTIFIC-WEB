@@ -51,6 +51,9 @@ function approveSubscription(subscriptionId, adminId) {
     });
   }
 
+  // fix85: the instructor's share (25% by default) goes to their Orbit balance in this same transaction.
+  if (!isPrize) require('./instructorEarnings').creditForSubscription(sub);
+
   // Pick another active course (not this one) as the potential prize, if any exists.
   const otherCourse = db.prepare(`
     SELECT id FROM courses WHERE status = 'active' AND id != ? ORDER BY RANDOM() LIMIT 1

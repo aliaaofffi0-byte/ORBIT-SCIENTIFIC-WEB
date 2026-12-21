@@ -114,7 +114,7 @@ function render(){
         <b>
           ${money(cents)}
           /
-          ${cycle === 'annual' ? 'سنويًا' : 'شهريًا'}
+          ${(window.OrbitI18n&&window.OrbitI18n.getLocale&&window.OrbitI18n.getLocale()==='en') ? (cycle === 'annual' ? 'per year' : 'per month') : (cycle === 'annual' ? 'سنويًا' : 'شهريًا')}
         </b>
       </label>
     `;

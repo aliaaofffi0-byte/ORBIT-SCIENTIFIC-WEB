@@ -747,7 +747,7 @@ async function boot() {
 
     if (referralEl)
       referralEl.textContent =
-        referralCode || 'يتفعّل مع الباقة الماسية';
+        referralCode || ((window.OrbitI18n&&window.OrbitI18n.getLocale&&window.OrbitI18n.getLocale()==='en')?'Activates with the Diamond plan':'يتفعّل مع الباقة الماسية');
 
     if (copyReferral) {
 

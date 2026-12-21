@@ -8,7 +8,8 @@
   function idemKey(){var r=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));return ('op-'+r).replace(/[^A-Za-z0-9_-]/g,'').slice(0,80)}
   var box='margin:14px 0;padding:16px;border-radius:14px;border:2px solid #fcd535;background:#fffbea;line-height:1.9;font-family:Tahoma,Arial,sans-serif';
   var btn='display:block;width:100%;text-align:center;margin-top:8px;border:0;border-radius:10px;padding:13px;font-weight:900;font-size:16px;text-decoration:none;cursor:pointer';
-  var steps='<div style="margin:6px 0 2px;font-size:14px;color:#5b4a00"><b>شلون تدفع؟</b> ١) اشتري رصيد من وكيل أوربت بصفحة P2P &nbsp;٢) حوّل للوكيل وأكّد &nbsp;٣) ادفع من رصيدك ويتفعّل فوراً</div>';
+  var isEn=(function(){try{return (window.OrbitI18n&&window.OrbitI18n.getLocale&&window.OrbitI18n.getLocale())==='en'}catch(e){return false}})();
+  var steps='<div style="margin:6px 0 2px;font-size:14px;color:#5b4a00">'+(isEn?'<b>How to pay?</b> 1) Buy balance from an Orbit agent on the P2P page &nbsp;2) Transfer to the agent and confirm &nbsp;3) Pay from your balance and it activates instantly':'<b>شلون تدفع؟</b> ١) اشتري رصيد من وكيل أوربت بصفحة P2P &nbsp;٢) حوّل للوكيل وأكّد &nbsp;٣) ادفع من رصيدك ويتفعّل فوراً')+'</div>';
   fetch('/api/payment-methods',{credentials:'include'}).then(function(r){return r.json()}).then(function(pm){
     if(pm && pm.manual) return;                      // manual payments reopened by the admin: leave the page as it was
     var css=document.createElement('style');

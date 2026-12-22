@@ -3,19 +3,24 @@
 (function(){
   var q=new URLSearchParams(location.search), purpose=q.get('purpose')||'course';
   function usd(c){return '$'+((Number(c)||0)/100).toFixed(2)}
+  function bdi(t){return '<bdi dir="ltr">'+t+'</bdi>'} // fix89: amounts read right inside Arabic text
   function el(id){return document.getElementById(id)}
   // fix74: one key per payment attempt; the server refuses the same key twice (two clicks, a resent request).
   function idemKey(){var r=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));return ('op-'+r).replace(/[^A-Za-z0-9_-]/g,'').slice(0,80)}
   var box='margin:14px 0;padding:16px;border-radius:14px;border:2px solid #fcd535;background:#fffbea;line-height:1.9;font-family:Tahoma,Arial,sans-serif';
   var btn='display:block;width:100%;text-align:center;margin-top:8px;border:0;border-radius:10px;padding:13px;font-weight:900;font-size:16px;text-decoration:none;cursor:pointer';
   var isEn=(function(){try{return (window.OrbitI18n&&window.OrbitI18n.getLocale&&window.OrbitI18n.getLocale())==='en'}catch(e){return false}})();
-  var steps='<div style="margin:6px 0 2px;font-size:14px;color:#5b4a00">'+(isEn?'<b>How to pay?</b> 1) Buy balance from an Orbit agent on the P2P page &nbsp;2) Transfer to the agent and confirm &nbsp;3) Pay from your balance and it activates instantly':'<b>شلون تدفع؟</b> ١) اشتري رصيد من وكيل أوربت بصفحة P2P &nbsp;٢) حوّل للوكيل وأكّد &nbsp;٣) ادفع من رصيدك ويتفعّل فوراً')+'</div>';
+  var li='display:flex;gap:9px;align-items:flex-start;margin:6px 0', num='flex:0 0 24px;height:24px;border-radius:50%;background:#fcd535;color:#181a20;display:grid;place-items:center;font-weight:900;font-size:13px';
+  var steps='<div style="margin:10px 0 2px;font-size:14px;color:#5b4a00"><b style="display:block;margin-bottom:4px">'+(isEn?'How to pay':'كيف تدفع؟')+'</b>'+
+    (isEn?['Buy Orbit balance from one of our agents (Zain Cash or any method the agent accepts).','The balance is added to your account as soon as the agent confirms your transfer.','Come back here and pay from your balance; the course opens instantly.']
+         :['اشترِ رصيد أوربت من أحد وكلائنا (زين كاش أو أي وسيلة يقبلها الوكيل).','يُضاف الرصيد إلى حسابك بمجرد أن يؤكد الوكيل استلام تحويلك.','ارجع إلى هذه الصفحة وادفع من رصيدك، ويُفتح الكورس فورًا.'])
+    .map(function(t,k){return '<div style="'+li+'"><span style="'+num+'">'+(k+1)+'</span><span>'+t+'</span></div>'}).join('')+'</div>';
   fetch('/api/payment-methods',{credentials:'include'}).then(function(r){return r.json()}).then(function(pm){
     if(pm && pm.manual) return;                      // manual payments reopened by the admin: leave the page as it was
     var css=document.createElement('style');
     css.textContent='#paymentTitle,#paymentMethods,#paymentDetails,.orbit-proof,#reviewNotice,#submitPayment,#secureNote{display:none!important}';
     document.head.appendChild(css);
-    var SUB='الدفع بأوربت من رصيدك فقط (P2P مثل بايننس): اشحن رصيدك من وكيل، وبعدها ادفع منه ويتفعّل فوراً.';
+    var SUB=isEn?'You pay from your Orbit balance: top it up from one of our agents, then pay and the course opens instantly.':'الدفع في أوربت يتم من رصيدك: اشحن رصيدك من أحد وكلائنا، ثم ادفع منه ويُفتح الكورس فورًا.';
     var keep=setInterval(function(){var sub=el('checkoutSubtitle'); if(sub && sub.textContent!==SUB) sub.textContent=SUB;},250); setTimeout(function(){clearInterval(keep)},8000);
     fetch('/api/auth/me',{credentials:'include'}).then(function(r){return r.ok?r.json():null}).then(function(me){
       var main=el('checkoutMain'); if(!main) return;
@@ -38,9 +43,9 @@
         }
         var price=cycle==='annual'?(tier.annual_price_cents||tier.monthly_price_cents*12):tier.monthly_price_cents, bal=(x[1]||{}).balance_cents||0, ok=bal>=price;
         var d=document.createElement('div'); d.id='opBalBox'; d.style.cssText=box;
-        d.innerHTML='<b style="font-size:16px">💰 ادفع من رصيد أوربت</b><div>رصيدك: <b>'+usd(bal)+'</b> — سعر الباقة: <b>'+usd(price)+'</b></div>'+
+        d.innerHTML='<b style="font-size:16px">💰 ادفع من رصيد أوربت</b><div>رصيدك: <b>'+bdi(usd(bal))+'</b> — سعر الباقة: <b>'+bdi(usd(price))+'</b></div>'+
           (ok?'<button type="button" id="opPayMem" style="'+btn+';background:#2ebd85;color:#fff">ادفع '+usd(price)+' وفعّل الباقة فوراً</button>'
-             :'<div style="color:#7a5b00">تحتاج '+usd(price-bal)+' بعد.</div><a href="/p2p.html?amount='+Math.ceil((price-bal)/100)+'" style="'+btn+';background:#fcd535;color:#181a20">اشترِ رصيد من وكيل P2P ←</a>')+
+             :'<div style="color:#7a5b00">تحتاج '+bdi(usd(price-bal))+' بعد.</div><a href="/p2p.html?amount='+Math.ceil((price-bal)/100)+'&back='+encodeURIComponent(location.pathname+location.search)+'" style="'+btn+';background:#fcd535;color:#181a20">اشحن رصيدك من وكيل ←</a>')+
           steps+'<div id="opPayMsg" style="font-size:13px;margin-top:6px"></div>';
         main.appendChild(d);
         var b=el('opPayMem'), key=idemKey(); if(b) b.onclick=function(){

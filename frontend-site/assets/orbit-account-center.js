@@ -361,6 +361,62 @@ function buildSidebar(){
   });
 }
 
+/* fix89: on phones the side menu is hidden, so give the account items a clear button in the top bar
+   that opens them as a bottom sheet (settings, support, notifications, share, wallet, instructor panel). */
+function buildMobileAccountMenu(){
+  const sidebar=$('#sidebar');
+  const bar=document.querySelector('.topbar .top-actions');
+  if(!sidebar || !bar || $('#orbitAcMobileBtn')) return;
+  if(!document.getElementById('orbitAcMobileCss')){
+    const st=document.createElement('style'); st.id='orbitAcMobileCss';
+    st.textContent=`#orbitAcMobileBtn{display:none;align-items:center;gap:7px;border:1px solid rgba(16,35,63,.14);background:#fff;color:#10233f;border-radius:12px;padding:8px 12px;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
+#orbitAcMobileBtn .av{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,#15c5d8,#4d7cff);color:#fff;font-size:13px;overflow:hidden}
+#orbitAcMobileBtn .av img{width:100%;height:100%;object-fit:cover}
+#orbitAcSheetWrap{position:fixed;inset:0;z-index:2147483000;display:none}
+#orbitAcSheetWrap.show{display:block}
+#orbitAcSheetWrap .bg{position:absolute;inset:0;background:rgba(4,17,31,.55)}
+#orbitAcSheet{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#071a2f,#04111f);color:#fff;border-radius:22px 22px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto;direction:rtl}
+#orbitAcSheet .grab{width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.3);margin:4px auto 12px}
+#orbitAcSheet .who .account-center-avatar{width:46px!important;height:46px!important;min-width:46px!important;font-size:18px!important;margin:0!important;border-radius:14px!important;box-shadow:none!important}
+#orbitAcSheet .who{display:flex;align-items:center;gap:11px;padding:6px 4px 14px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:10px}
+#orbitAcSheet .who b{display:block}#orbitAcSheet .who small{color:rgba(255,255,255,.6);direction:ltr;display:block;text-align:right}
+#orbitAcSheet .account-center-item{width:100%}
+#orbitAcSheet .closeRow{width:100%;margin-top:10px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;border-radius:13px;padding:12px;font-weight:800;cursor:pointer}
+@media (max-width:820px){#orbitAcMobileBtn{display:inline-flex!important}#orbitAcMobileBtn span{display:inline!important}#orbitAcMobileBtn .av{display:grid!important}}`;
+    document.head.appendChild(st);
+  }
+  const btn=document.createElement('button');
+  btn.type='button'; btn.id='orbitAcMobileBtn'; btn.setAttribute('aria-label','حسابي والإعدادات');
+  btn.innerHTML='<span class="av" id="orbitAcMobileAv">?</span><span>حسابي</span>';
+  bar.insertBefore(btn, bar.firstChild);
+  const wrap=document.createElement('div'); wrap.id='orbitAcSheetWrap';
+  wrap.innerHTML='<div class="bg"></div><div id="orbitAcSheet" role="dialog" aria-label="حسابي"><div class="grab"></div><div class="who"><span class="account-center-avatar" id="orbitAcSheetAv">?</span><div><b id="orbitAcSheetName">...</b><small id="orbitAcSheetEmail"></small></div></div><div class="list"></div><button type="button" class="closeRow">إغلاق</button></div>';
+  document.body.appendChild(wrap);
+  const list=sidebar.querySelector('.account-center-list');
+  if(list){
+    const copy=list.cloneNode(true);
+    copy.querySelectorAll('[id]').forEach(el=>{ el.id=el.id+'Sheet'; });
+    wrap.querySelector('.list').appendChild(copy);
+    copy.querySelectorAll('[data-ac-open]').forEach(b=>{ b.onclick=()=>{ close(); openModal(b.dataset.acOpen); }; });
+  }
+  function close(){ wrap.classList.remove('show'); document.body.style.overflow=''; }
+  function open(){
+    const n=$('#orbitAcMenuName'), e=$('#orbitAcMenuEmail'), av=$('#orbitAcMenuAvatar');
+    if(n) $('#orbitAcSheetName').textContent=n.textContent;
+    if(e) $('#orbitAcSheetEmail').textContent=e.textContent;
+    if(av) $('#orbitAcSheetAv').innerHTML=av.innerHTML;
+    const ins=$('#orbitAcInstructorItem'), insS=$('#orbitAcInstructorItemSheet');
+    if(ins && insS) insS.style.display=ins.style.display;
+    wrap.classList.add('show'); document.body.style.overflow='hidden';
+  }
+  btn.onclick=open;
+  wrap.querySelector('.bg').onclick=close;
+  wrap.querySelector('.closeRow').onclick=close;
+  document.addEventListener('keydown',ev=>{ if(ev.key==='Escape') close(); });
+  const sync=()=>{ const av=$('#orbitAcMenuAvatar'); if(av) $('#orbitAcMobileAv').innerHTML=av.innerHTML; };
+  setInterval(sync,1500); sync();
+}
+
 function buildModals(){
   if($('#orbitAccountCenterRoot')) return;
 
@@ -1734,6 +1790,7 @@ async function start(){
   buildModals();
   installOrbitAccountBackButtons();
   bindActions();
+  buildMobileAccountMenu(); // fix89
 
   /*
     Existing menu button remains the single entry point.

@@ -3,6 +3,7 @@
   var q=new URLSearchParams(location.search); var slug=q.get('slug');
   if(!slug || (q.get('purpose') && q.get('purpose')!=='course')) return;
   function usd(c){return '$'+((Number(c)||0)/100).toFixed(2)}
+  function bdi(t){return '<bdi dir="ltr">'+t+'</bdi>'} // fix89: amounts read right inside Arabic text
   function go(){
     var anchor=document.getElementById('orbitIqdBox')||document.getElementById('totalPrice');
     if(!anchor || document.getElementById('opBalBox')) return;
@@ -17,9 +18,9 @@
       var bal=me.balance_cents||0, enough=bal>=price;
       var box=document.createElement('div'); box.id='opBalBox';
       box.style.cssText='margin:14px 0;padding:16px;border-radius:14px;border:2px solid #fcd535;background:#fffbea;line-height:1.9;font-family:Tahoma,Arial,sans-serif';
-      box.innerHTML='<b style="font-size:16px">💰 ادفع من رصيد أوربت</b><div>رصيدك: <b>'+usd(bal)+'</b> — سعر الكورس: <b>'+usd(price)+'</b></div>'+
+      box.innerHTML='<b style="font-size:16px">💰 ادفع من رصيد أوربت</b><div>رصيدك: <b>'+bdi(usd(bal))+'</b> — سعر الكورس: <b>'+bdi(usd(price))+'</b></div>'+
         (enough?'<button type="button" id="opPayBal" style="margin-top:8px;width:100%;border:0;border-radius:10px;padding:13px;background:#2ebd85;color:#fff;font-weight:900;font-size:16px;cursor:pointer">ادفع '+usd(price)+' وفعّل الكورس فورًا</button>'
-        :'<div style="color:#7a5b00">تحتاج '+usd(price-bal)+' بعد.</div><a href="/p2p.html?amount='+Math.ceil((price-bal)/100)+'" style="display:block;text-align:center;margin-top:8px;border-radius:10px;padding:12px;background:#fcd535;color:#181a20;font-weight:900;text-decoration:none">اشترِ رصيد من وكيل P2P ←</a>')+
+        :'<div style="color:#7a5b00">تحتاج '+bdi(usd(price-bal))+' بعد.</div><a href="/p2p.html?amount='+Math.ceil((price-bal)/100)+'&back='+encodeURIComponent(location.pathname+location.search)+'" style="display:block;text-align:center;margin-top:8px;border-radius:10px;padding:12px;background:#fcd535;color:#181a20;font-weight:900;text-decoration:none">اشحن رصيدك من وكيل ←</a>')+
         '<div id="opPayMsg" style="font-size:13px;margin-top:6px"></div>';
       anchor.parentNode.insertBefore(box, anchor.nextSibling);
       var b=document.getElementById('opPayBal');
@@ -36,5 +37,9 @@
       };
     }).catch(function(){});
   }
+  // fix89: a clear way back to the course page
+  (function(){ var t=document.getElementById('checkoutSubtitle'); var h=t&&t.parentNode; if(!h||document.getElementById('opBackCourse')) return;
+    var a=document.createElement('a'); a.id='opBackCourse'; a.href='/course.html?slug='+encodeURIComponent(slug); a.textContent='→ الرجوع لصفحة الكورس';
+    a.style.cssText='display:inline-block;margin-bottom:10px;color:#4d7cff;font-weight:800;text-decoration:none;font-size:14px'; h.insertBefore(a,h.firstChild); })();
   var n=0, iv=setInterval(function(){ n++; if(document.getElementById('totalPrice')||n>30){ clearInterval(iv); setTimeout(go,900); } },300);
 })();

@@ -283,7 +283,7 @@ table{border-collapse:collapse}
   </header>
   <div class="content" id="top">
     <section class="welcome">
-      <div><h1>أكمل رحلتك في مدار المعرفة</h1><p id="membershipLine">جاري تحميل بيانات باقتك...</p></div>
+      <div><h1 id="welcomeTitle" data-no-translate>أكمل رحلتك في مدار المعرفة</h1><p id="membershipLine">جاري تحميل بيانات باقتك...</p></div>
       <button class="continue-btn" onclick="document.getElementById('courses').scrollIntoView()">كورساتي ▶</button>
     </section>
 
@@ -447,6 +447,9 @@ async function boot() {
     if (greeting)
       greeting.textContent =
         'مرحبًا، ' + firstName;
+    const welcomeTitle = document.getElementById('welcomeTitle'); // fix89
+    if (welcomeTitle && firstName && firstName !== 'Orbit')
+      welcomeTitle.textContent = (document.documentElement.lang === 'en' ? 'Welcome ' + firstName + ', continue your journey' : 'أهلًا ' + firstName + '، أكمل رحلتك في مدار المعرفة');
 
     /* ---------- COURSES ---------- */
 
@@ -473,7 +476,7 @@ async function boot() {
       if (!activeSubs.length) {
 
         courseGrid.innerHTML =
-          '<div class="empty-state">لا توجد كورسات نشطة حاليًا.</div>';
+          '<div class="empty-state" style="grid-column:1/-1"><b style="display:block;color:#10233f;font-size:18px;margin-bottom:6px">لم تشترك في أي كورس بعد</b>اختر كورسك الأول وابدأ التعلّم اليوم.<br><a href="/#courses" style="display:inline-block;margin-top:14px;padding:11px 20px;border-radius:999px;background:linear-gradient(135deg,#15c5d8,#4d7cff);color:#fff;font-weight:800">تصفّح الكورسات ←</a></div>';
 
       } else {
 
@@ -1274,7 +1277,7 @@ setTimeout(() => {
 </div>
 
 <script src="/assets/anas.js?v=1786872674"></script>
-<script src="/assets/orbit-account-center.js?v=20261222b"></script>
+<script src="/assets/orbit-account-center.js?v=20261222c"></script>
 
 <style id="orbit-student-mobile-no-drawer-v1">
 /* ORBIT_STUDENT_MOBILE_NO_DRAWER_V1 */
@@ -1570,9 +1573,15 @@ setTimeout(() => {
   }
 }
 @media (max-width: 560px) {
-  body .stats, body .course-grid {
+  body .course-grid {
     grid-template-columns: minmax(0, 1fr) !important;
   }
+  body .stats { /* fix89: two by two on phones */
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important;
+  }
+  body .stat { padding: 14px !important; border-radius: 16px !important; }
+  body .stat strong { font-size: 21px !important; }
+  body .stat span { font-size: 12.5px !important; }
   body .welcome {
     padding: 22px 16px !important;
   }

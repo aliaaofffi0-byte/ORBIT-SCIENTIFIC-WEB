@@ -56,6 +56,7 @@
 </div></div>
 
 <script src="/assets/p2p/p2p-common.js?v=20261221"></script>
+<script src="/assets/orbit-p2p-return.js?v=1" defer></script>
 <script>
 (function(){
   var SELL=new URLSearchParams(location.search).get('side')==='buy'; // the agent BUYS = the user sells (cash-out)
@@ -86,8 +87,11 @@
         '<td class="op-lim">'+(SELL?'':'<div><span>المتوفر</span>'+OP.usd(a.available_cents)+'</div>')+'<div><span>الحدود</span>'+OP.usd(a.min_cents)+' - '+OP.usd(a.max_cents)+'</div></td>'+
         '<td>'+a.methods.map(function(x){return '<div class="op-m">'+OP.esc(methods[x]||x)+'</div>'}).join('')+'</td>'+
         '<td>'+(a.mine?'<span class="op-b op-muted">إعلانك</span>':'<button class="op-btn '+(SELL?'op-sellbtn':'op-buy')+'" data-id="'+a.id+'">'+(SELL?'سحب $':'شراء $')+'</button>')+'</td></tr>';
-    }).join(''):'<tr><td colspan="5" class="op-empty">'+(ads.length?'ماكو إعلان يطابق الفلتر.':(SELL?'ماكو وكلاء يشترون رصيد هسه، ارجع بعد شوية.':'ماكو وكلاء متوفرين هسه، ارجع بعد شوية.'))+'</td></tr>';
+    }).join(''):'<tr><td colspan="5" class="op-empty">'+(ads.length
+      ?'ماكو إعلان يطابق المبلغ أو وسيلة الدفع اللي اخترتها.<br><button type="button" id="fClear" class="op-btn op-ghost" style="margin-top:10px">اعرض كل الإعلانات</button>'
+      :'<b style="display:block;color:#1e2329;margin-bottom:6px">'+(SELL?'ماكو وكيل يشتري رصيد هسه.':'ماكو وكيل متوفر هسه.')+'</b>راسلنا على واتساب ونساعدك '+(SELL?'تسحب رصيدك':'تشحن رصيدك')+' بأسرع وقت.<br><a href="https://wa.me/9647751088196?text='+encodeURIComponent(SELL?'مرحبًا، أريد أسحب رصيدي من أوربت وماكو وكيل متوفر.':'مرحبًا، أريد أشحن رصيد أوربت'+(amt?(' بمبلغ $'+amt):'')+' وماكو وكيل متوفر.')+'" target="_blank" rel="noopener" class="op-btn" style="display:inline-block;margin-top:10px;background:#25d366;color:#fff;text-decoration:none">💬 راسلنا على واتساب</a>')+'</td></tr>';
     [].forEach.call(document.querySelectorAll('[data-id]'),function(b){b.onclick=function(){openBuy(Number(b.dataset.id))}});
+    var fc=$('fClear'); if(fc) fc.onclick=function(){ $('fAmt').value=''; $('fMethod').value=''; render(); }; // fix89
   }
   function openBuy(id){
     cur=ads.filter(function(a){return a.id===id})[0]; if(!cur) return;

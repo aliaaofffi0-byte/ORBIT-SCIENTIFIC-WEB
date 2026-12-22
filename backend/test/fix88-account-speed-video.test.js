@@ -118,3 +118,13 @@ test('fix88: quiet instructor status answers 200 for visitors and students', asy
   assert.equal(r2.status, 200);
   assert.equal((await r2.json()).instructor, false);
 });
+
+test('fix88b: WhatsApp numbers from any Middle East country', () => {
+  const r = require('../src/utils/signupRules');
+  assert.deepEqual(r.normalizePhone('07701234567'), { phone: '+9647701234567' });
+  assert.deepEqual(r.normalizePhone('+966 50 123 4567'), { phone: '+966501234567' });
+  assert.deepEqual(r.normalizePhone('00971501234567'), { phone: '+971501234567' });
+  assert.deepEqual(r.normalizePhone('+962 0791234567'), { phone: '+962791234567' });
+  assert.deepEqual(r.normalizePhone('+20 100 123 4567'), { phone: '+201001234567' });
+  for (const bad of ['0501234567', '+9641234', 'abc', '+96650+1234', '12345']) assert.ok(r.normalizePhone(bad).error, bad);
+});

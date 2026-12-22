@@ -36,8 +36,15 @@
     },
     phone: function (v) {
       v = String(v || '').trim(); if (!v) return null;
-      var d = v.replace(/[\s\-()]/g, '').replace(/^00/, '+');
-      return (/^\+?9647\d{9}$/.test(d) || /^07\d{9}$/.test(d)) ? null : 'رقم الواتساب لازم يكون رقم عراقي مثل 07701234567 (أو اتركه فارغًا)';
+      var bad = 'رقم الواتساب غير صحيح. اكتبه مع رمز الدولة مثل +966501234567، أو رقمًا عراقيًا مثل 07701234567 (أو اتركه فارغًا)';
+      if (!/^[+\d\s\-().]+$/.test(v)) return bad;
+      var d = v.replace(/[\s\-().]/g, '');
+      if (d.indexOf('+') > 0) return bad;
+      d = d.replace(/^\+/, '').replace(/^00/, '');
+      if (/^0?7\d{9}$/.test(d)) return null;
+      if (/^0/.test(d) || !/^[1-9]\d{7,15}$/.test(d)) return bad;
+      if (/^964/.test(d) && !/^9640?7\d{9}$/.test(d)) return bad;
+      return null;
     },
     referral: function (v) {
       v = String(v || '').trim(); if (!v) return null;

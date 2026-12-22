@@ -66,14 +66,23 @@ function nameProblem(s, label) {
   return null;
 }
 
-// Optional WhatsApp number: an Iraqi mobile 07XXXXXXXXX or +9647XXXXXXXXX, stored as +9647XXXXXXXXX.
+// Optional WhatsApp number (fix88b: any country, for the whole Middle East). Stored in international form +<code><number>.
+// Accepted: an Iraqi mobile 07XXXXXXXXX (or 7XXXXXXXXX), or any number with its country code: +966..., 00966..., 966...
 function normalizePhone(p) {
   const raw = String(p || '').trim();
   if (!raw) return { phone: null };
-  const d = raw.replace(/[\s\-()]/g, '').replace(/^00/, '+');
-  let m = d.match(/^\+?9647(\d{9})$/) || d.match(/^07(\d{9})$/);
-  if (!m) return { error: 'رقم الواتساب لازم يكون رقم عراقي مثل 07701234567 (أو اتركه فارغًا)' };
-  return { phone: '+9647' + m[1] };
+  const bad = { error: 'رقم الواتساب غير صحيح. اكتبه مع رمز الدولة مثل +966501234567، أو رقمًا عراقيًا مثل 07701234567 (أو اتركه فارغًا)' };
+  if (!/^[+\d\s\-().]+$/.test(raw)) return bad;
+  let d = raw.replace(/[\s\-().]/g, '');
+  if (/^\+.*\+/.test(d) || d.indexOf('+') > 0) return bad;
+  d = d.replace(/^\+/, '').replace(/^00/, '');
+  let m = d.match(/^07(\d{9})$/) || d.match(/^7(\d{9})$/);
+  if (m) return { phone: '+9647' + m[1] };
+  if (/^0/.test(d)) return bad;                       // other local numbers need the country code
+  d = d.replace(/^(\d{1,3}?)0(\d{6,})$/, (all, cc, rest) => (/^(964|966|971|965|974|973|968|962|963|961|970|20|212|213|216|218|249|967|90|98)$/.test(cc) ? cc + rest : all));
+  if (!/^[1-9]\d{7,14}$/.test(d)) return bad;          // international form: 8 to 15 digits
+  if (/^964/.test(d) && !/^9647\d{9}$/.test(d)) return bad;
+  return { phone: '+' + d };
 }
 
 function referralProblem(code) {

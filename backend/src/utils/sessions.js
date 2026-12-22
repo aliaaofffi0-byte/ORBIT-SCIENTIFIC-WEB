@@ -39,7 +39,7 @@ function revokeExistingSameTypeSession(userId, currentUserAgent) {
 
   const revoke = db.prepare(`
     UPDATE sessions
-    SET revoked_at = datetime('now')
+    SET revoked_at = datetime('now'), revoked_reason = 'other_device'
     WHERE id = ?
       AND revoked_at IS NULL
   `);
@@ -121,6 +121,12 @@ function validateAndTouchSession(rawToken) {
   return session;
 }
 
+// fix98: why a cookie no longer works ('other_device' when another phone/computer of the same kind signed in)
+function revokedReason(rawToken) {
+  if (!rawToken) return null;
+  try { const r = db.prepare('SELECT revoked_reason FROM sessions WHERE token_hash = ? AND revoked_at IS NOT NULL').get(hashToken(rawToken)); return r ? r.revoked_reason : null; } catch (e) { return null; }
+}
+
 function revokeSession(rawToken) {
   const tokenHash = hashToken(rawToken);
   db.prepare(`UPDATE sessions SET revoked_at = datetime('now') WHERE token_hash = ?`).run(tokenHash);
@@ -152,4 +158,5 @@ module.exports = {
   revokeAllSessionsForUser,
   cookieOptions,
   revokeOtherSessionsForUser,
+  revokedReason,
 };

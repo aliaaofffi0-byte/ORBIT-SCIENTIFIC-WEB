@@ -8,7 +8,8 @@ const { consumeTotpCode } = require('../utils/totpReplay');
 const qrcode = require('qrcode');
 const db = require('../db/connection');
 const { requireAuth } = require('../middleware/auth');
-const { createSession, revokeSession, revokeAllSessionsForUser, revokeOtherSessionsForUser, cookieOptions, COOKIE_NAME } = require('../utils/sessions');
+const sessions = require('../utils/sessions');
+const { createSession, revokeSession, revokeAllSessionsForUser, revokeOtherSessionsForUser, cookieOptions, COOKIE_NAME } = sessions;
 const { generateToken, hashToken, generateReferralCode } = require('../utils/crypto');
 const { logAction } = require('../utils/audit');
 const { sendMail } = require('../utils/mailer');
@@ -397,7 +398,16 @@ router.post('/logout-all', requireAuth, (req, res) => {
 });
 
 // ---- Current user ----
-router.get('/me', requireAuth, (req, res) => {
+// fix98: a phone replaced by another phone is told why it was signed out
+router.get('/me', (req, res, next) => {
+  if (req.user) return next();
+  const raw = req.cookies ? req.cookies[COOKIE_NAME] : null;
+  if (raw && sessions.revokedReason(raw) === 'other_device') {
+    res.clearCookie(COOKIE_NAME, { path: '/' });
+    return res.status(401).json({ error: 'signed_in_elsewhere', message: 'تم تسجيل الدخول إلى حسابك من جهاز آخر من نفس النوع، لذلك خرجت من هذا الجهاز. يسمح الحساب بموبايل واحد وحاسبة واحدة.' });
+  }
+  next();
+}, requireAuth, (req, res) => {
   res.json({ user: publicUser(req.user) });
 });
 

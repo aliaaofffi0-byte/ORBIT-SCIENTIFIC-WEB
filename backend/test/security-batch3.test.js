@@ -123,3 +123,16 @@ test('fix97b: signing in always keeps a 30-day cookie, even if the request says 
   const sc = (r.headers.getSetCookie ? r.headers.getSetCookie() : []).find((c) => c.startsWith('orbit_session='));
   assert.ok(sc && /Max-Age=2592000/i.test(sc), sc);
 });
+
+test('fix98: a second phone signs the first phone out and tells it why; a computer stays signed in', async () => {
+  const A = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Mobile', B = 'Mozilla/5.0 (Linux; Android 14) Mobile', PC = 'Mozilla/5.0 (Windows NT 10.0)';
+  const login = (ua) => call('POST', '/api/auth/login', { email: 'learner@test.local', password: 'Test-password-123' }, undefined, ua);
+  const pc = await login(PC), p1 = await login(A);
+  assert.equal((await call('GET', '/api/auth/me', undefined, p1.cookie, A)).status, 200);
+  const p2 = await login(B);
+  assert.equal((await call('GET', '/api/auth/me', undefined, p2.cookie, B)).status, 200);
+  const first = await call('GET', '/api/auth/me', undefined, p1.cookie, A);
+  assert.equal(first.status, 401);
+  assert.equal(first.json.error, 'signed_in_elsewhere');
+  assert.equal((await call('GET', '/api/auth/me', undefined, pc.cookie, PC)).status, 200, 'the computer stays');
+});

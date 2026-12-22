@@ -210,7 +210,21 @@
       var b = e.target.closest('[data-op]'); if (b) { var k = b.getAttribute('data-op'); if (k === 'consult') openConsult(); else if (k === 'library') openLibrary(); else if (k === 'trips') openTrips(); else if (k === 'support') { var s = document.querySelector('[data-ac-open="orbitSupportCenter"]'); if (s) s.click(); else location.href = '/support.html'; } return; }
       var a = e.target.closest('a[href^="#"]'); if (a) { var el = document.querySelector(a.getAttribute('href')); if (el) { e.preventDefault(); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
     };
-    hideOtherPlans();
+    hideOtherPlans(); tidy(t);
+  }
+
+  // fix101: with no referral program the wallet is just the wallet; the welcome line says the plan.
+  function tidy(t) {
+    var noref = !t || !t.referral_enabled;
+    var run = function () {
+      if (noref) {
+        var h = document.querySelector('#wallet h3'); if (h && /الإحالة/.test(h.textContent)) { h.setAttribute('data-no-translate', ''); h.setAttribute('data-ar', 'المحفظة'); h.textContent = 'المحفظة'; }
+        document.querySelectorAll('small').forEach(function (e) { if (e.children.length === 0 && /^كود الإحالة وروابط المشاركة$/.test(e.textContent.trim())) { e.setAttribute('data-no-translate', ''); e.setAttribute('data-ar', 'روابط مشاركة حسابك'); e.textContent = 'روابط مشاركة حسابك'; } });
+        document.querySelectorAll('#studentNav a[data-target="wallet"]').forEach(function (a) { [].forEach.call(a.childNodes, function (n) { if (n.nodeType === 3 && /الإحالة/.test(n.textContent)) n.textContent = n.textContent.replace(/\s*والإحالة/, ''); }); });
+      }
+      var ml = $('membershipLine'); if (ml && /جاري تحميل/.test(ml.textContent)) ml.textContent = t ? 'باقتك الحالية: ' + (THEME[t.code] ? 'الباقة ' + THEME[t.code].name : t.name_ar) : 'ابدأ بالدورات المتاحة لك من هنا.';
+    };
+    run(); setTimeout(run, 1500); setTimeout(run, 4000);
   }
 
   // A member's page names no other plan: the "plans" links lead to their own plan card.
@@ -227,6 +241,7 @@
   }
 
   function renderFree() {
+    document.documentElement.classList.add('orbit-noref'); tidy(null);
     $('orbitPlan').innerHTML = '<div class="op-free"><div><b>⭐ ارتقِ بتجربتك في أوربت</b><p>مع الباقات تحصل على خصومات على الدورات، واستشارات علمية مجانية، ومكتبة مصادر.</p></div><a class="op-btn" href="/#plans">اكتشف الباقات ←</a></div>';
   }
 

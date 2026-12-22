@@ -71,6 +71,9 @@
       '.op-item a{color:#2f5fe0;font-weight:800}.op-msg{margin-top:10px;font-weight:800}' +
       '@media(max-width:560px){.op-card{padding:20px;border-radius:24px}.op-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.op-stat{padding:10px}.op-stat b{font-size:18px}.op-stat span{font-size:11px}.op-ring{width:100%}.op-perks{grid-template-columns:1fr 1fr;gap:10px}.op-perk{padding:14px}.op-medal{font-size:38px}}' +
       /* nothing about another plan's referral program for a member whose plan has none */
+      /* fix102: the wallet card shows only the current balance (the hub keeps "رصيدي وطلباتي" for the rest) */
+      '#wallet #walletPendingAvailable,#wallet a[href="p2p-orders.html"],#wallet #walletTxList,#wallet .referral-box,#wallet a[href="partner.html"]{display:none!important}' +
+      '#wallet .op-bal-label{color:var(--muted,#617086);font-size:14px;margin:0 0 4px}' +
       'html.orbit-noref #wallet .referral-box,html.orbit-noref #wallet a[href="partner.html"],html.orbit-noref #orbitHub a[href="/partner.html"],html.orbit-noref .orbit-ac-section:has(#orbitReferralCode){display:none!important}';
     document.head.appendChild(st);
   }
@@ -215,6 +218,8 @@
 
   // fix101: with no referral program the wallet is just the wallet; the welcome line says the plan.
   function tidy(t) {
+    var w = document.querySelector('#wallet h3');
+    if (w) { w.setAttribute('data-no-translate', ''); w.setAttribute('data-ar', 'المحفظة'); w.textContent = 'المحفظة'; if (!document.querySelector('#wallet .op-bal-label')) { var lb = document.createElement('p'); lb.className = 'op-bal-label'; lb.textContent = 'رصيدك الحالي'; w.parentNode.insertBefore(lb, w.nextSibling); } }
     var noref = !t || !t.referral_enabled;
     var run = function () {
       if (noref) {

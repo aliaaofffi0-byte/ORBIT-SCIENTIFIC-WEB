@@ -84,7 +84,7 @@
       if (!list.length) { grid.innerHTML = '<div class="empty-state">لا توجد كورسات متاحة حاليًا.</div>'; return; }
       grid.innerHTML = list.map(function (c) {
         var p = c.pricing || {}, fin = p.finalPriceCents != null ? p.finalPriceCents : c.price_cents, orig = p.originalPriceCents;
-        var own = mine[c.slug];
+        var own = mine[c.slug] || (orig > 0 && fin === 0); // fix100: a plan that opens all courses
         return '<article class="orbit-cat"><div><b>' + esc(c.title_ar || c.title_en) + '</b><br><small>' + esc(c.instructor_name || '') + '</small></div>' +
           '<div class="row"><span class="p">' + (own ? '✓' : usd(fin) + (orig && orig > fin ? '<s>' + usd(orig) + '</s>' : '')) + '</span>' +
           (own ? '<a class="view" href="/course.html?slug=' + encodeURIComponent(c.slug) + '">افتح الكورس</a>'

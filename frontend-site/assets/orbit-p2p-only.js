@@ -36,14 +36,19 @@
         var tiers=(x[0]&&(x[0].tiers||x[0]))||[], tier=tiers.filter(function(t){return String(t.code)===String(tierCode)})[0]; if(!tier) return;
         // fix74 (third review, point 3): an active plan is never replaced; say so before any button.
         var act=(x[2]||{}).active;
-        if(act && (!act.expires_at || new Date(act.expires_at).getTime()>Date.now())){
+        // fix100: in the last 7 days the same plan or a higher one can be paid; the server adds the new period after the current end.
+        var utc=function(v){var t=String(v||'');return new Date(/^\d{4}-\d\d-\d\d \d/.test(t)?t.replace(' ','T')+'Z':t).getTime()};
+        var rank=function(c){var t=tiers.filter(function(x){return String(x.code)===String(c)})[0];return t?Number(t.sort_order)||0:0};
+        var left=act&&act.expires_at?utc(act.expires_at)-Date.now():Infinity, inWin=left<=7*86400000;
+        var renewing=!!act && left>0 && inWin && rank(tierCode)>=rank(act.tier_code);
+        if(act && !renewing && (!act.expires_at || left>0)){
           var w=document.createElement('div'); w.id='opBalBox'; w.style.cssText=box;
-          w.innerHTML='<b style="font-size:16px">ℹ️ عندك باقة فعالة</b><div>باقتك الحالية <b>'+String(act.name_ar||((tiers.filter(function(t){return String(t.code)===String(act.tier_code)})[0]||{}).name_ar)||act.tier_code||'').replace(/[<>&"]/g,'')+'</b> فعالة لغاية <b>'+String(act.expires_at||'').slice(0,10)+'</b>.</div><div>تكدر تشتري باقة جديدة بعد ما تنتهي، حتى ما تضيع أيامك المدفوعة.</div><a href="/student.html" style="'+btn+';background:#2ebd85;color:#fff">رجوع للوحتي ←</a>';
+          w.innerHTML='<b style="font-size:16px">ℹ️ عندك باقة فعالة</b><div>باقتك الحالية <b>'+String(act.name_ar||((tiers.filter(function(t){return String(t.code)===String(act.tier_code)})[0]||{}).name_ar)||act.tier_code||'').replace(/[<>&"]/g,'')+'</b> فعالة لغاية <b>'+String(act.expires_at||'').slice(0,10)+'</b>.</div><div>'+(inWin?'الباقة الأقل تكدر تختارها بعد ما تنتهي باقتك.':'التجديد ينفتح قبل نهاية باقتك بـ 7 أيام، حتى ما تضيع أيامك المدفوعة.')+'</div><a href="/student.html" style="'+btn+';background:#2ebd85;color:#fff">رجوع للوحتي ←</a>';
           main.appendChild(w); return;
         }
         var price=cycle==='annual'?(tier.annual_price_cents||tier.monthly_price_cents*12):tier.monthly_price_cents, bal=(x[1]||{}).balance_cents||0, ok=bal>=price;
         var d=document.createElement('div'); d.id='opBalBox'; d.style.cssText=box;
-        d.innerHTML='<b style="font-size:16px">💰 ادفع من رصيد أوربت</b><div>رصيدك: <b>'+bdi(usd(bal))+'</b> — سعر الباقة: <b>'+bdi(usd(price))+'</b></div>'+
+        d.innerHTML=(renewing?'<div style="background:#e9fbf3;border:1px solid #2ebd85;border-radius:10px;padding:10px;margin-bottom:8px;color:#0f6b47"><b>'+(String(tierCode)===String(act.tier_code)?'🔁 تجديد باقتك':'⬆️ ترقية باقتك')+'</b><div>'+(String(tierCode)===String(act.tier_code)?'المدة الجديدة تُضاف بعد نهاية باقتك الحالية، فلا يضيع أي يوم.':'مزايا الباقة الجديدة تبدأ فورًا، والمدة الجديدة تُضاف بعد نهاية الحالية.')+'</div></div>':'')+'<b style="font-size:16px">💰 ادفع من رصيد أوربت</b><div>رصيدك: <b>'+bdi(usd(bal))+'</b> — سعر الباقة: <b>'+bdi(usd(price))+'</b></div>'+
           (ok?'<button type="button" id="opPayMem" style="'+btn+';background:#2ebd85;color:#fff">ادفع '+usd(price)+' وفعّل الباقة فوراً</button>'
              :'<div style="color:#7a5b00">تحتاج '+bdi(usd(price-bal))+' بعد.</div><a href="/p2p.html?amount='+Math.ceil((price-bal)/100)+'&back='+encodeURIComponent(location.pathname+location.search)+'" style="'+btn+';background:#fcd535;color:#181a20">اشحن رصيدك من وكيل ←</a>')+
           steps+'<div id="opPayMsg" style="font-size:13px;margin-top:6px"></div>';
@@ -53,7 +58,7 @@
           b.disabled=true; b.textContent='جاري الدفع...';
           fetch('/api/content/p2p/pay-membership',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({tierCode:tierCode,billingCycle:cycle})})
             .then(function(r){return r.json().then(function(d){if(!r.ok) throw new Error(d.message||'تعذر الدفع');return d})})
-            .then(function(){el('opPayMsg').innerHTML='<b style="color:#1a8f62">✅ تفعّلت الباقة!</b>';setTimeout(function(){location.href='/student.html'},1200)})
+            .then(function(r){el('opPayMsg').innerHTML='<b style="color:#1a8f62">✅ '+(r&&r.renewed?(r.upgraded?'تمت الترقية!':'تم التجديد!'):'تفعّلت الباقة!')+'</b>';setTimeout(function(){location.href='/student.html'},1200)})
             .catch(function(e){el('opPayMsg').innerHTML='<b style="color:#c9283e">'+e.message+'</b>';b.disabled=false;b.textContent='ادفع '+usd(price)+' وفعّل الباقة فوراً';});
         };
       });

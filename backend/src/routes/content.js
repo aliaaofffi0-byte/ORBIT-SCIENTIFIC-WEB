@@ -1251,8 +1251,21 @@ router.post('/p2p/pay-membership', requireAuth, (req, res) => {
       // fix74 (third review, part 1 point 3): buying a plan used to expire the active one at once,
       // so its paid days were lost. Now an account with an active plan cannot buy another; it can
       // buy again when the plan ends. The page shows this before the button (orbit-p2p-only.js).
-      const act = db.prepare("SELECT um.expires_at, t.code, t.name_ar FROM user_memberships um JOIN membership_tiers t ON t.id = um.tier_id WHERE um.user_id = ? AND um.status = 'active' AND (um.expires_at IS NULL OR datetime(um.expires_at) > datetime('now')) ORDER BY um.id DESC LIMIT 1").get(req.user.id);
-      if (act) { const e = sp.fail(409, 'عندك باقة ' + (act.name_ar || act.code) + ' فعالة لغاية ' + String(act.expires_at || '').slice(0, 10) + '. تكدر تشتري باقة ثانية بعد ما تنتهي، حتى ما تضيع أيامك المدفوعة.', 'active_membership'); e.expiresAt = act.expires_at; throw e; }
+      const act = db.prepare("SELECT um.expires_at, t.code, t.name_ar, t.sort_order FROM user_memberships um JOIN membership_tiers t ON t.id = um.tier_id WHERE um.user_id = ? AND um.status = 'active' AND (um.expires_at IS NULL OR datetime(um.expires_at) > datetime('now')) ORDER BY um.id DESC LIMIT 1").get(req.user.id);
+      // fix100: in the last RENEW_WINDOW_DAYS days the plan can be renewed, or moved up a tier.
+      // The new period is added after the current end date, so no paid day is lost;
+      // a higher tier starts at once (its benefits begin now). A lower tier waits for the end.
+      const RENEW_DAYS = require('../utils/membershipInsights').RENEW_WINDOW_DAYS;
+      const utc = (v) => { const t = String(v || ''); return new Date(/^\d{4}-\d\d-\d\d \d/.test(t) ? t.replace(' ', 'T') + 'Z' : t).getTime(); }; // SQLite datetime() has no zone: it is UTC
+      const leftMs = act && act.expires_at ? utc(act.expires_at) - Date.now() : Infinity;
+      const renewing = !!act && leftMs <= RENEW_DAYS * 86400000 && Number(tier.sort_order) >= Number(act.sort_order);
+      if (act && !renewing) {
+        const lower = leftMs <= RENEW_DAYS * 86400000;
+        const e = sp.fail(409, lower
+          ? 'باقتك ' + (act.name_ar || act.code) + ' فعالة لغاية ' + String(act.expires_at || '').slice(0, 10) + '. الباقة الأقل تكدر تختارها بعد ما تنتهي باقتك.'
+          : 'عندك باقة ' + (act.name_ar || act.code) + ' فعالة لغاية ' + String(act.expires_at || '').slice(0, 10) + '. التجديد يفتح قبل نهايتها بـ ' + RENEW_DAYS + ' أيام، حتى ما تضيع أيامك المدفوعة.', 'active_membership');
+        e.expiresAt = act.expires_at; throw e;
+      }
       const price = cycle === 'annual' ? (tier.annual_price_cents || tier.monthly_price_cents * 12) : tier.monthly_price_cents;
       if (!(price > 0)) throw p2pFail(400, 'سعر الباقة غير صالح');
       // point 5 (platform decision): plans have a higher daily cap ($1000 by default) so the annual Diamond plan can be bought.
@@ -1261,10 +1274,17 @@ router.post('/p2p/pay-membership', requireAuth, (req, res) => {
       // Like pay-course: the money is already deducted in this transaction, so it activates at once, as the system.
       // The referral commission on it is held for an admin (membershipService, point 4).
       require('../utils/membershipService').approveMembership(id, null);
-      return { price, membershipId: id, tier: tier.code, cycle };
+      let expiresAt = null;
+      if (renewing) {
+        // approveMembership counted the period from now; count it from the old end date instead.
+        const days = cycle === 'annual' ? 365 : 30;
+        expiresAt = new Date(utc(act.expires_at) + days * 86400000).toISOString();
+        db.prepare('UPDATE user_memberships SET expires_at = ? WHERE id = ?').run(expiresAt, id);
+      }
+      return { price, membershipId: id, tier: tier.code, cycle, renewed: renewing, upgraded: renewing && tier.code !== act.code, expiresAt };
     })();
     try { logAction({ actorId: req.user.id, action: 'membership_paid_orbit_balance', targetType: 'user_membership', targetId: out.membershipId, meta: out }); } catch (e) {}
-    res.json({ ok: true, status: 'active', message: 'تم الدفع من رصيدك وتفعيل الباقة.', paid_cents: out.price, balance_cents: p2pBalance(req.user.id) });
+    res.json({ ok: true, status: 'active', message: out.renewed ? (out.upgraded ? 'تمت الترقية، ومزايا باقتك الجديدة تبدأ الآن.' : 'تم تجديد باقتك.') : 'تم الدفع من رصيدك وتفعيل الباقة.', renewed: out.renewed, upgraded: out.upgraded, expires_at: out.expiresAt, paid_cents: out.price, balance_cents: p2pBalance(req.user.id) });
   } catch (e) { p2pErr(res, e, 'pay-membership'); }
 });
 
@@ -1548,6 +1568,23 @@ function orbitCancelMembershipRow(id) {
   }
   throw new Error('no_cancel_status');
 }
+// fix100: the consultations students ask for from their plan card, for the admin.
+router.get('/admin/consultations', orbitAdminOnly, (req, res) => {
+  const rows = db.prepare(`SELECT c.*, u.email, u.first_name, u.last_name,
+      (SELECT t.name_ar FROM user_memberships um JOIN membership_tiers t ON t.id = um.tier_id WHERE um.user_id = c.user_id AND um.status = 'active' ORDER BY um.id DESC LIMIT 1) tier_name
+    FROM consultations c LEFT JOIN users u ON u.id = c.user_id ORDER BY (c.status = 'pending') DESC, c.id DESC LIMIT 300`).all();
+  res.json({ consultations: rows, pending: rows.filter((r) => r.status === 'pending').length });
+});
+router.post('/admin/consultations/:id', orbitAdminOnly, (req, res) => {
+  const b = req.body || {}; const st = String(b.status || '');
+  if (!['pending', 'scheduled', 'completed', 'cancelled'].includes(st)) return res.status(400).json({ error: 'invalid_status', message: 'حالة غير صالحة' });
+  const at = b.scheduledAt ? String(b.scheduledAt).slice(0, 40) : null;
+  const notes = b.notes != null ? String(b.notes).slice(0, 1000) : null;
+  const r = db.prepare('UPDATE consultations SET status = ?, scheduled_at = COALESCE(?, scheduled_at), notes = COALESCE(?, notes) WHERE id = ?').run(st, at, notes, Number(req.params.id));
+  if (!r.changes) return res.status(404).json({ error: 'not_found', message: 'غير موجود' });
+  logAction({ actorId: req.user.id, action: 'consultation_updated', targetType: 'consultation', targetId: Number(req.params.id), meta: { status: st } });
+  res.json({ ok: true });
+});
 router.get('/admin/memberships/active', orbitAdminOnly, (req, res) => {
   try {
     const rows = db.prepare("SELECT um.id, um.user_id, um.tier_id, um.billing_cycle, um.started_at, um.expires_at, u.email FROM user_memberships um LEFT JOIN users u ON u.id = um.user_id WHERE um.status = 'active' ORDER BY um.id DESC LIMIT 200").all();

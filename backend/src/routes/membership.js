@@ -28,6 +28,12 @@ router.get('/mine', requireAuth, (req, res) => {
   res.json({ active, history });
 });
 
+// ---- fix100: the plan as the student panel shows it (benefits, usage, renewal, next-tier offer) ----
+router.get('/insights', requireAuth, (req, res) => {
+  try { res.set('Cache-Control', 'no-store'); res.json(require('../utils/membershipInsights').insights(req.user.id)); }
+  catch (e) { console.error('[membership insights]', e.message); res.status(500).json({ error: 'insights_failed' }); }
+});
+
 // ---- Request a membership tier (manual payment, becomes 'pending') ----
 router.post('/subscribe', requireAuth, require('../utils/manualPayments').manualPaymentsGuard, uploadProof.single('proof'), proofSignatureGuard, clamavUploadGuard, (req, res) => {
   const { tierCode, billingCycle } = req.body || {};

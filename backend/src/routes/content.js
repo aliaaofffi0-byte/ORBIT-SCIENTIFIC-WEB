@@ -876,16 +876,48 @@ router.get('/p2p/ads', attachUser, (req, res) => {
     const avail = side === 'buy' ? r.max_cents : Math.max(0, r.balance_cents - r.locked_cents);
     return { id: r.id, side, agent_id: r.agent_id, agent_name: r.display_name, price_iqd: r.price_iqd, min_cents: r.min_cents, max_cents: Math.min(r.max_cents, avail), available_cents: avail,
       methods: JSON.parse(r.methods_json || '[]'), terms: r.terms || '', mine: !!(req.user && req.user.id === r.agent_user_id), stats: p2pStats(r.agent_id) };
-  }).filter(a => a.max_cents >= a.min_cents);
-  res.json({ ads, side, methods: P2P_METHODS, pay_minutes: side === 'buy' ? P2P_CASHOUT_PAY_MINUTES : P2P_PAY_MINUTES });
+  });
+  const ready = ads.filter(a => a.max_cents >= a.min_cents);
+  // fix92: agents who cannot sell right now (no balance left, or no sale ad yet) are still listed, greyed out.
+  let waiting = [];
+  if (side === 'sell') {
+    const readyAgents = new Set(ready.map(a => a.agent_id)); const seen = new Set();
+    ads.filter(a => a.max_cents < a.min_cents).forEach(a => {
+      if (readyAgents.has(a.agent_id) || seen.has(a.agent_id)) return; seen.add(a.agent_id);
+      waiting.push({ agent_id: a.agent_id, agent_name: a.agent_name, price_iqd: a.price_iqd, methods: a.methods, mine: a.mine, stats: a.stats, reason: 'no_balance' });
+    });
+    db.prepare(`SELECT a.id, a.display_name, a.methods_json, a.user_id FROM p2p_agents a WHERE a.status = 'active'
+      AND NOT EXISTS (SELECT 1 FROM p2p_ads ad WHERE ad.agent_id = a.id AND ad.active = 1 AND ad.side = 'sell') ORDER BY a.id`).all().forEach(a => {
+      if (readyAgents.has(a.id) || seen.has(a.id)) return; seen.add(a.id);
+      let m = []; try { m = [...new Set(JSON.parse(a.methods_json || '[]').map(x => (x && typeof x === 'object') ? x.type : x).filter(x => typeof x === 'string' && P2P_METHODS[x]))]; } catch (e) {} // only the method name, never the account number
+      waiting.push({ agent_id: a.id, agent_name: a.display_name, price_iqd: null, methods: m, mine: !!(req.user && req.user.id === a.user_id), stats: p2pStats(a.id), reason: 'no_ad' });
+    });
+  }
+  res.json({ ads: ready, waiting, side, methods: P2P_METHODS, pay_minutes: side === 'buy' ? P2P_CASHOUT_PAY_MINUTES : P2P_PAY_MINUTES });
+});
+// fix92: "I wanted to buy from this agent" — one mark per student, agent and day; the agent sees how many are waiting.
+router.post('/p2p/agents/:id/interest', requireAuth, (req, res) => {
+  try {
+    const a = db.prepare("SELECT id, user_id FROM p2p_agents WHERE id = ? AND status = 'active'").get(Number(req.params.id));
+    if (!a) return res.status(404).json({ error: 'not_found' });
+    if (Number(a.user_id) === Number(req.user.id)) return res.json({ ok: true, own: true });
+    db.prepare("INSERT OR IGNORE INTO p2p_agent_interest (agent_id, user_id, day) VALUES (?, ?, date('now'))").run(a.id, req.user.id);
+    res.json({ ok: true });
+  } catch (e) { console.error('[p2p interest]', e.message); res.status(500).json({ error: 'server_error' }); }
 });
 router.get('/p2p/me', requireAuth, (req, res) => {
   p2pSweep();
   const a = p2pAgentOf(req.user.id);
+  // fix92: customers who tried to buy from this agent since the last top-up (at most the last 7 days)
+  let waitingCustomers = 0;
+  if (a) { try {
+    const last = db.prepare("SELECT MAX(created_at) t FROM p2p_ledger WHERE agent_id = ? AND kind = 'topup'").get(a.id).t || '1970-01-01';
+    waitingCustomers = db.prepare("SELECT COUNT(DISTINCT user_id) c FROM p2p_agent_interest WHERE agent_id = ? AND created_at > ? AND created_at > datetime('now','-7 days')").get(a.id, last).c;
+  } catch (e) {} }
   const open = db.prepare("SELECT COUNT(*) c FROM p2p_orders WHERE (buyer_id = ? OR agent_id = ?) AND status IN ('pending_payment','paid','appeal')").get(req.user.id, a ? a.id : -1).c;
   const held = db.prepare("SELECT COALESCE(SUM(usd_cents),0) s FROM p2p_orders WHERE buyer_id = ? AND side = 'buy' AND status IN ('pending_payment','paid','appeal')").get(req.user.id).s;
   res.json({ balance_cents: p2pBalance(req.user.id), cashout_held_cents: held, cashout_daily_cap_cents: p2pCashoutCap(), open_orders: open, methods: P2P_METHODS,
-    agent: a ? { id: a.id, status: a.status, display_name: a.display_name, phone: a.phone, city: a.city, methods: JSON.parse(a.methods_json || '[]'), balance_cents: a.balance_cents, locked_cents: a.locked_cents, available_cents: a.balance_cents - a.locked_cents, admin_note: a.admin_note, has_id_doc: !!a.id_doc, stats: p2pStats(a.id) } : null });
+    agent: a ? { waiting_customers: waitingCustomers, id: a.id, status: a.status, display_name: a.display_name, phone: a.phone, city: a.city, methods: JSON.parse(a.methods_json || '[]'), balance_cents: a.balance_cents, locked_cents: a.locked_cents, available_cents: a.balance_cents - a.locked_cents, admin_note: a.admin_note, has_id_doc: !!a.id_doc, stats: p2pStats(a.id) } : null });
 });
 router.get('/p2p/ledger', requireAuth, (req, res) => {
   res.json({ items: db.prepare("SELECT kind, order_id, amount_cents, note, created_at FROM p2p_ledger WHERE user_id = ? AND kind IN ('release','spend','admin_user','referral','instructor_share','wallet_move','cashout_lock','cashout_unlock') ORDER BY id DESC LIMIT 50").all(req.user.id) });

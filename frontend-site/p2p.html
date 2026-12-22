@@ -15,6 +15,11 @@
 .op-sellbtn{background:#f6465d!important;color:#fff!important}
 .op-balance{display:inline-flex;gap:6px;align-items:center;background:#fff;border:1px solid #eaecef;border-radius:8px;padding:6px 12px;font-weight:800}
 </style>
+<style id="orbit-fix92-idle">
+.op-idle td{opacity:.45;filter:grayscale(1)}
+.op-idle td:last-child{opacity:1;filter:none}
+.op-idle-btn{background:#eaecef!important;color:#707a8a!important;cursor:not-allowed;box-shadow:none!important}
+</style>
 </head>
 <body>
 <header id="opHead"></header>
@@ -61,7 +66,7 @@
 (function(){
   var SELL=new URLSearchParams(location.search).get('side')==='buy'; // the agent BUYS = the user sells (cash-out)
   OP.header(SELL?'cashout':'market');
-  var ads=[], methods={}, cur=null, myBalance=null;
+  var ads=[], waiting=[], methods={}, cur=null, myBalance=null;
   function $(x){return document.getElementById(x)}
   $(SELL?'tSell':'tBuy').className='on'+(SELL?' sell':'');
   if(SELL){
@@ -81,17 +86,29 @@
     var amt=Number($('fAmt').value)||0, m=$('fMethod').value;
     var list=ads.filter(function(a){ if(m && a.methods.indexOf(m)<0) return false; if(amt && (amt*100<a.min_cents || amt*100>a.max_cents)) return false; return true; });
     $('fCount').textContent=list.length+' إعلان';
-    $('ads').innerHTML=list.length?list.map(function(a){
+    var wrows=SELL?'':waiting.map(function(w){ // fix92: agents with no balance right now — shown greyed out, not clickable
+      return '<tr class="op-idle" data-wait="'+w.agent_id+'" title="هذا الوكيل لا يملك رصيدًا متاحًا حاليًا"><td class="op-adv"><b><span class="op-av">'+OP.esc(w.agent_name.charAt(0))+'</span>'+OP.esc(w.agent_name)+'</b><small>'+stats(w.stats)+'</small></td>'+
+        '<td><div class="op-price">'+(w.price_iqd?w.price_iqd.toLocaleString('en-US')+' <small>د.ع / $</small>':'—')+'</div></td>'+
+        '<td class="op-lim"><div><span>المتوفر</span>$0.00</div></td>'+
+        '<td>'+(w.methods||[]).map(function(x){return '<div class="op-m">'+OP.esc(methods[x]||x)+'</div>'}).join('')+'</td>'+
+        '<td>'+(w.mine?'<span class="op-b op-muted">حسابك</span>':'<button class="op-btn op-idle-btn" type="button" data-wait-btn="'+w.agent_id+'">غير متاح حاليًا</button>')+'</td></tr>';
+    }).join('');
+    $('ads').innerHTML=(list.length||wrows)?list.map(function(a){
       return '<tr><td class="op-adv"><b><span class="op-av">'+OP.esc(a.agent_name.charAt(0))+'</span>'+OP.esc(a.agent_name)+'</b><small>'+stats(a.stats)+'</small></td>'+
         '<td><div class="op-price">'+a.price_iqd.toLocaleString('en-US')+' <small>د.ع / $</small></div></td>'+
         '<td class="op-lim">'+(SELL?'':'<div><span>المتوفر</span>'+OP.usd(a.available_cents)+'</div>')+'<div><span>الحدود</span>'+OP.usd(a.min_cents)+' - '+OP.usd(a.max_cents)+'</div></td>'+
         '<td>'+a.methods.map(function(x){return '<div class="op-m">'+OP.esc(methods[x]||x)+'</div>'}).join('')+'</td>'+
         '<td>'+(a.mine?'<span class="op-b op-muted">إعلانك</span>':'<button class="op-btn '+(SELL?'op-sellbtn':'op-buy')+'" data-id="'+a.id+'">'+(SELL?'سحب $':'شراء $')+'</button>')+'</td></tr>';
-    }).join(''):'<tr><td colspan="5" class="op-empty">'+(ads.length
+    }).join('')+wrows:'<tr><td colspan="5" class="op-empty">'+(ads.length
       ?'ماكو إعلان يطابق المبلغ أو وسيلة الدفع اللي اخترتها.<br><button type="button" id="fClear" class="op-btn op-ghost" style="margin-top:10px">اعرض كل الإعلانات</button>'
       :'<b style="display:block;color:#1e2329;margin-bottom:6px">'+(SELL?'ماكو وكيل يشتري رصيد هسه.':'ماكو وكيل متوفر هسه.')+'</b>راسلنا على واتساب ونساعدك '+(SELL?'تسحب رصيدك':'تشحن رصيدك')+' بأسرع وقت.<br><a href="https://wa.me/9647751088196?text='+encodeURIComponent(SELL?'مرحبًا، أريد أسحب رصيدي من أوربت وماكو وكيل متوفر.':'مرحبًا، أريد أشحن رصيد أوربت'+(amt?(' بمبلغ $'+amt):'')+' وماكو وكيل متوفر.')+'" target="_blank" rel="noopener" class="op-btn" style="display:inline-block;margin-top:10px;background:#25d366;color:#fff;text-decoration:none">💬 راسلنا على واتساب</a>')+'</td></tr>';
     [].forEach.call(document.querySelectorAll('[data-id]'),function(b){b.onclick=function(){openBuy(Number(b.dataset.id))}});
     var fc=$('fClear'); if(fc) fc.onclick=function(){ $('fAmt').value=''; $('fMethod').value=''; render(); }; // fix89
+    [].forEach.call(document.querySelectorAll('[data-wait-btn]'),function(b){b.onclick=function(){ // fix92: tell the agent someone is waiting
+      var id=Number(b.getAttribute('data-wait-btn'));
+      OP.req('/p2p/agents/'+id+'/interest',{method:'POST',body:{}}).catch(function(){});
+      OP.toast('هذا الوكيل لا يملك رصيدًا متاحًا الآن، وقد أبلغناه بأنك تنتظره. اختر وكيلًا آخر أو حاول لاحقًا.');
+    }});
   }
   function openBuy(id){
     cur=ads.filter(function(a){return a.id===id})[0]; if(!cur) return;
@@ -126,7 +143,7 @@
   };
   ['fAmt','fMethod'].forEach(function(id){$(id).addEventListener('input',render)});
   var qa=new URLSearchParams(location.search).get('amount'); if(qa) $('fAmt').value=Math.ceil(Number(qa));
-  function load(){ return OP.req('/p2p/ads'+(SELL?'?side=buy':'')).then(function(d){ ads=d.ads||[]; methods=d.methods||{}; var pm=$('payMin'); if(pm) pm.textContent=d.pay_minutes||(SELL?30:15);
+  function load(){ return OP.req('/p2p/ads'+(SELL?'?side=buy':'')).then(function(d){ ads=d.ads||[]; waiting=d.waiting||[]; methods=d.methods||{}; var pm=$('payMin'); if(pm) pm.textContent=d.pay_minutes||(SELL?30:15);
     var sel=$('fMethod'); if(sel.options.length<2) Object.keys(methods).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=methods[k];sel.appendChild(o)});
     render(); }).catch(function(e){$('ads').innerHTML='<tr><td colspan="5" class="op-empty">'+OP.esc(e.message)+'</td></tr>'}); }
   // the balance is shown when signed in (no login redirect for visitors)

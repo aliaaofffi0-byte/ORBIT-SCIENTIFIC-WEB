@@ -128,3 +128,25 @@ test('fix88b: WhatsApp numbers from any Middle East country', () => {
   assert.deepEqual(r.normalizePhone('+20 100 123 4567'), { phone: '+201001234567' });
   for (const bad of ['0501234567', '+9641234', 'abc', '+96650+1234', '12345']) assert.ok(r.normalizePhone(bad).error, bad);
 });
+
+test('fix92: agents with no balance are listed greyed out, and a student can tell them they are waiting', async () => {
+  const d = new Database(ctx.file);
+  const agentUser = addUser(d, { email: 'agent92@test.local' });
+  const ag = insert(d, 'p2p_agents', { user_id: agentUser, display_name: 'وكيل فارغ', methods_json: JSON.stringify([{ type: 'zaincash', account: '0770SECRET', holder: 'x' }]), status: 'active', balance_cents: 0, locked_cents: 0 });
+  d.close();
+  const r = await fetch(srv.base + '/api/content/p2p/ads'); const j = await r.json();
+  assert.equal(r.status, 200);
+  const w = (j.waiting || []).find((x) => x.agent_id === Number(ag));
+  assert.ok(w, JSON.stringify(j));
+  assert.equal(w.reason, 'no_ad'); assert.deepEqual(w.methods, ['zaincash']);
+  assert.ok(!JSON.stringify(j).includes('0770SECRET'), 'account numbers never leave the server');
+  assert.ok(!j.ads.some((x) => x.agent_id === Number(ag)), 'not in the buyable list');
+  const i1 = await api(srv.base, 'POST', '/api/content/p2p/agents/' + ag + '/interest', {}, cookie);
+  assert.equal(i1.status, 200, JSON.stringify(i1.json));
+  await api(srv.base, 'POST', '/api/content/p2p/agents/' + ag + '/interest', {}, cookie);
+  const d2 = new Database(ctx.file);
+  assert.equal(d2.prepare('SELECT COUNT(*) c FROM p2p_agent_interest WHERE agent_id = ?').get(ag).c, 1, 'once per student and day');
+  d2.close();
+  const anon = await api(srv.base, 'POST', '/api/content/p2p/agents/' + ag + '/interest', {});
+  assert.equal(anon.status, 401);
+});

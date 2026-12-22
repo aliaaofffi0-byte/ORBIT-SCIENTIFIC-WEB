@@ -41,3 +41,13 @@
   }
   setTimeout(fold,1500); setTimeout(fold,4000);
 })();
+
+/* fix91: a signed-in visitor sees "لوحة الطالب" in the cover instead of the sign-up button */
+(function(){
+  var d=document.getElementById('orbitCoverDash'); if(!d) return;
+  fetch('/api/auth/me',{credentials:'include',cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(x){
+    var u=x&&x.user; if(!u) return;
+    if(u.role==='admin'){ d.href='/admin.html'; d.textContent='لوحة الإدارة'; }
+    d.style.display='';
+  }).catch(function(){});
+})();

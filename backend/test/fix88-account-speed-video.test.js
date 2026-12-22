@@ -150,3 +150,24 @@ test('fix92: agents with no balance are listed greyed out, and a student can tel
   const anon = await api(srv.base, 'POST', '/api/content/p2p/agents/' + ag + '/interest', {});
   assert.equal(anon.status, 401);
 });
+
+test('fix95: a journal request in dialect becomes filters and subject words', async () => {
+  const d = new Database(ctx.file);
+  const uid = d.prepare('SELECT id FROM users WHERE email = ?').get('f88@test.local').id;
+  d.prepare("INSERT OR REPLACE INTO orbit_publish_access (user_id, status, starts_at, expires_at) VALUES (?, 'active', datetime('now'), datetime('now','+30 days'))").run(uid);
+  const add = (o) => insert(d, 'orbit_publish_journals', Object.assign({ open_access: 0, apc_usd: 0, scopus_active: 0 }, o));
+  add({ title: 'Iraqi Journal of Veterinary Sciences', country: 'Iraq', subjects: 'Veterinary', latest_quartile: 'Q1', apc_usd: 0, open_access: 1 });
+  add({ title: 'Veterinary World', country: 'India', subjects: 'Veterinary', latest_quartile: 'Q1', apc_usd: 500 });
+  add({ title: 'Journal of Water Pollution', country: 'Iraq', subjects: 'Environmental Science; Water', latest_quartile: 'Q3', scopus_active: 1 });
+  add({ title: 'Nature Fish', country: 'United Kingdom', subjects: 'Fisheries', latest_quartile: 'Q1' });
+  d.close();
+  const s = async (q) => (await api(srv.base, 'GET', '/api/publish/journals/search?q=' + encodeURIComponent(q), undefined, cookie)).json;
+  let r = await s('اريد مجلة Q1 بالطب البيطري بدون رسوم');
+  assert.deepEqual(r.results.map((x) => x.title), ['Iraqi Journal of Veterinary Sciences'], JSON.stringify(r));
+  assert.ok(r.understood.labels.includes('Q1') && r.understood.labels.includes('veterinary'));
+  r = await s('ابي مجله سكوبس عن تلوث المياه بالعراق');
+  assert.deepEqual(r.results.map((x) => x.title), ['Journal of Water Pollution']);
+  r = await s('Nature Fish');
+  assert.deepEqual(r.results.map((x) => x.title), ['Nature Fish'], 'a plain journal name is searched as before');
+  assert.equal(r.understood, null);
+});

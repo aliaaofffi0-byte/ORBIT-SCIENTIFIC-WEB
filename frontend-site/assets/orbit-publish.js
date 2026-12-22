@@ -482,9 +482,15 @@
       const offset = Number(out.offset || 0);
       const totalPages = Math.max(1, Math.ceil(total / limit));
 
+      // fix95: say what Orbit understood from the sentence
+      const und = out.understood;
+      const undHtml = und ? ('<div class="orbit-understood" style="margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#f2f6ff;border:1px solid rgba(77,124,255,.25);color:#1f3a7a;line-height:1.9">' +
+        (und.labels && und.labels.length ? '🧠 فهمت طلبك: ' + und.labels.map(x => '<b style="display:inline-block;margin:0 3px;padding:1px 9px;border-radius:999px;background:#fff;border:1px solid rgba(77,124,255,.3)"><bdi>' + esc(x) + '</bdi></b>').join(' ') : '🧠 لم أفهم المجال المطلوب من الجملة.') +
+        (und.unknown && und.unknown.length ? '<div style="font-size:13px;color:#617086">كلمات لم أفهمها: ' + und.unknown.map(escapeHtml).join('، ') + ' — جرّب كتابة المجال بكلمة أخرى أو بالإنكليزي.</div>' : '') + '</div>') : '';
+      const setMeta = (txt) => { $('searchMeta').innerHTML = undHtml + esc(txt); };
       if (!out.results.length) {
-        box.innerHTML = '<div class="notice">لا توجد نتائج مطابقة داخل قاعدة Orbit الحالية.</div>';
-        $('searchMeta').textContent = `${total} نتيجة`;
+        box.innerHTML = '<div class="notice">لا توجد نتائج مطابقة داخل قاعدة Orbit الحالية.' + (und ? ' جرّب حذف أحد الشروط (مثل الربع أو البلد) أو كتابة المجال بكلمة أخرى.' : '') + '</div>';
+        setMeta(`${total} نتيجة`);
 
         if (pagination) {
           pagination.classList.add('hidden');
@@ -496,8 +502,7 @@
       const firstResult = offset + 1;
       const lastResult = Math.min(offset + out.results.length, total);
 
-      $('searchMeta').textContent =
-        `${total} نتيجة · عرض ${firstResult}-${lastResult} · صفحة ${journalSearchPage} من ${totalPages}`;
+      setMeta(`${total} نتيجة · عرض ${firstResult}-${lastResult} · صفحة ${journalSearchPage} من ${totalPages}`);
 
       box.innerHTML = out.results.map(j => {
         const qClass = (j.scimago?.bestQuartile || j.latest_quartile || '').toLowerCase();

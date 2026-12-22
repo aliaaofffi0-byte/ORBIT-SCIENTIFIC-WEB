@@ -13,6 +13,7 @@ const { isActivePaymentMethod, normalizePaymentMethodCode } = require('../utils/
 const { logAction } = require('../utils/audit');
 
 const router = express.Router();
+const journalQuery = require('../utils/journalQuery'); // fix95
 
 const ACCESS_PRICE_USD_CENTS = Number(process.env.ORBIT_PUBLISH_ACCESS_USD_CENTS || 500);
 const ACCESS_DAYS = Number(process.env.ORBIT_PUBLISH_ACCESS_DAYS || 30);
@@ -265,12 +266,30 @@ router.post(
 // PAID Journal Explorer — server-side paywall
 // ---------------------------------------------------------------------
 router.get('/journals/search', requireAuth, requirePublishAccess, (req, res) => {
-  const q = String(req.query.q || '').trim();
-  const country = String(req.query.country || '').trim();
-  const quartile = validQuartile(req.query.quartile);
-  const indexing = String(req.query.indexing || '').trim().toLowerCase();
-  const noApc = String(req.query.no_apc || '') === '1';
-  const openAccess = String(req.query.open_access || '') === '1';
+  let q = String(req.query.q || '').trim().slice(0, 300);
+  let country = String(req.query.country || '').trim();
+  let quartile = validQuartile(req.query.quartile);
+  let indexing = String(req.query.indexing || '').trim().toLowerCase();
+  let noApc = String(req.query.no_apc || '') === '1';
+  let openAccess = String(req.query.open_access || '') === '1';
+  // fix95: a request written in any dialect ("اريد مجلة Q1 بالطب البيطري بدون رسوم") becomes filters + subject words.
+  // The filters chosen in the page stay as they are; the sentence only fills the empty ones.
+  let understood = null, termGroups = [];
+  if (q && journalQuery.looksNatural(q)) {
+    const p = journalQuery.parse(q);
+    if (p.understood) {
+      if (!quartile && p.quartile) quartile = p.quartile;
+      if (!indexing && p.indexing) indexing = p.indexing;
+      if (!country && p.country) country = p.country;
+      if (!noApc && p.noApc) noApc = true;
+      if (!openAccess && p.openAccess) openAccess = true;
+      termGroups = p.terms.slice(0, 6);
+      understood = { labels: p.labels, unknown: p.unknown };
+      q = '';
+    } else if (/[\u0600-\u06ff]/.test(q)) {
+      understood = { labels: [], unknown: p.unknown };
+    }
+  }
   const limit = Math.min(Math.max(Number(req.query.limit || 30), 1), 100);
   const offset = Math.max(Number(req.query.offset || 0), 0);
 
@@ -315,6 +334,14 @@ router.get('/journals/search', requireAuth, requirePublishAccess, (req, res) => 
       );
     }
   }
+  termGroups.forEach((group) => {
+    const ors = [];
+    group.slice(0, 4).forEach((w) => {
+      ors.push(`title LIKE ? OR alternative_title LIKE ? OR subjects LIKE ? OR scope LIKE ? OR COALESCE(scopus_subject_areas_json,'') LIKE ? OR COALESCE(crossref_title,'') LIKE ?`);
+      for (let i = 0; i < 6; i++) args.push(`%${w}%`);
+    });
+    if (ors.length) where.push(`(${ors.join(' OR ')})`);
+  });
   if (country) {
     where.push(`country LIKE ?`);
     args.push(`%${country}%`);
@@ -403,6 +430,7 @@ router.get('/journals/search', requireAuth, requirePublishAccess, (req, res) => 
     count,
     limit,
     offset,
+    understood,
     results: rows.map(normalizeJournal)
   });
 });

@@ -97,7 +97,7 @@
     </div>
     <div class="panel">
       <div class="searchbar">
-        <input class="input wide" id="journalQuery" placeholder="اسم المجلة، ISSN، الناشر أو التخصص">
+        <input class="input wide" id="journalQuery" maxlength="300" data-no-translate placeholder="اكتب طلبك بلهجتك، مثل: أريد مجلة Q1 بالطب البيطري بدون رسوم — أو اسم المجلة / ISSN">
         <select class="input" id="quartileFilter"><option value="">كل SCImago SJR Quartiles (2025)</option><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option></select>
         <select class="input" id="indexFilter"><option value="">كل الفهارس</option><option value="scopus">Scopus Active</option><option value="doaj">DOAJ</option></select>
         <button class="btn btn-primary" id="searchBtn">بحث</button>
@@ -210,7 +210,7 @@
 <footer><div class="container">Orbit Scientific · Orbit Publish</div></footer>
 
 <script src="/assets/api.js"></script>
-<script src="/assets/orbit-publish.js?v=2.9.1"></script>
+<script src="/assets/orbit-publish.js?v=2.9.2"></script>
 <script src="/assets/anas.js?v=1786872674"></script>
 <script src="/assets/orbit-publish-anchor.js?v=2" defer></script>
 </body>

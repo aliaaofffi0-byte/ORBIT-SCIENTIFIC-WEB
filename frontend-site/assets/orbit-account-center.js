@@ -61,7 +61,7 @@ const API = {
 
   avatar(file){
     const fd = new FormData();
-    fd.append('avatar',file);
+    fd.append('avatar',file,file.name || 'avatar.jpg');
 
     return this.request('/api/account-center/avatar',{
       method:'POST',
@@ -87,6 +87,35 @@ function esc(v){
     .replaceAll('>','&gt;')
     .replaceAll('"','&quot;')
     .replaceAll("'","&#039;");
+}
+
+/* fix88: profile photo — checked, cut square and shrunk to 512 x 512 JPEG before upload */
+const ORBIT_AVATAR_TYPES = ['image/jpeg','image/png','image/webp'];
+async function orbitPrepareAvatar(file){
+  if(!ORBIT_AVATAR_TYPES.includes(file.type)) throw new Error('نوع الصورة غير مسموح. اختر JPG أو PNG أو WebP.');
+  if(file.size > 15*1024*1024) throw new Error('الصورة كبيرة جدًا (أكثر من 15 ميغابايت).');
+  let img;
+  try {
+    img = await createImageBitmap(file);
+  } catch (_) {
+    img = await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error('الملف ليس صورة سليمة.')); i.src=URL.createObjectURL(file); });
+  }
+  const w = img.width, h = img.height;
+  if(!w || !h) throw new Error('الملف ليس صورة سليمة.');
+  if(w < 64 || h < 64) throw new Error('الصورة صغيرة جدًا (أقل من 64 بكسل).');
+  const side = Math.min(w,h), sx = (w-side)/2, sy = (h-side)/2;
+  const out = Math.min(512, side);
+  const c = document.createElement('canvas'); c.width = out; c.height = out;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,out,out);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, sx, sy, side, side, 0, 0, out, out);
+  if (img.close) try { img.close(); } catch (_) {}
+  const toBlob = (q) => new Promise(r => c.toBlob(r,'image/jpeg',q));
+  let blob = await toBlob(0.86);
+  if (blob && blob.size > 300*1024) blob = await toBlob(0.72);
+  if (!blob) throw new Error('تعذر تجهيز الصورة.');
+  return blob;
 }
 
 function closeSidebar(){
@@ -179,7 +208,6 @@ function fillUser(){
 
   if($('#orbitFirstName')) $('#orbitFirstName').value=u.first_name || '';
   if($('#orbitLastName')) $('#orbitLastName').value=u.last_name || '';
-  if($('#orbitUsername')) $('#orbitUsername').value=u.username || '';
   if($('#orbitPhone')) $('#orbitPhone').value=u.phone || '';
 
   if($('#orbitNotifyJobs')) $('#orbitNotifyJobs').checked=!!u.notify_jobs;
@@ -352,7 +380,7 @@ function buildModals(){
 
         <section class="orbit-ac-section">
           <h3>المعلومات الشخصية</h3>
-          <p>حدث صورة الحساب والاسم واسم المستخدم.</p>
+          <p>حدّث صورة الحساب والاسم. الصورة تُصغَّر تلقائيًا قبل رفعها (JPG أو PNG أو WebP).</p>
 
           <!-- ORBIT_AVATAR_DIRECT_INPUT_V3 -->
           <div
@@ -453,19 +481,15 @@ function buildModals(){
           <div class="orbit-ac-grid">
             <div class="orbit-ac-field">
               <label>الاسم الأول</label>
-              <input id="orbitFirstName" maxlength="80">
+              <input id="orbitFirstName" maxlength="40" autocomplete="given-name">
             </div>
 
             <div class="orbit-ac-field">
               <label>اسم العائلة</label>
-              <input id="orbitLastName" maxlength="80">
+              <input id="orbitLastName" maxlength="40" autocomplete="family-name">
             </div>
           </div>
 
-          <div class="orbit-ac-field">
-            <label>اسم المستخدم Username</label>
-            <input id="orbitUsername" maxlength="30" autocomplete="username">
-          </div>
 
           <button class="orbit-ac-btn primary" id="orbitSaveProfile" type="button">
             حفظ المعلومات
@@ -480,13 +504,15 @@ function buildModals(){
           <p>إدارة رقم الهاتف وكلمة المرور.</p>
 
           <div class="orbit-ac-field">
-            <label>رقم الهاتف</label>
+            <label>رقم الهاتف (واتساب)</label>
             <input
               id="orbitPhone"
               type="tel"
               dir="ltr"
-              placeholder="+964..."
-              maxlength="30">
+              inputmode="tel"
+              placeholder="07701234567"
+              maxlength="16">
+            <small style="display:block;color:#6b7a8c;margin-top:6px">رقم عراقي مثل 07701234567. نستخدمه فقط للتواصل معك بشأن طلباتك ودفعاتك.</small>
           </div>
 
           <button class="orbit-ac-btn soft" id="orbitSavePhone" type="button">
@@ -742,18 +768,26 @@ function bindActions(){
 
   if (avatarPreview && avatarFile) {
 
-    avatarFile.onchange = () => {
+    avatarFile.onchange = async () => {
       const file = avatarFile.files?.[0];
+      state.avatarBlob = null;
       if (!file) return;
 
       const msg = $('#orbitAvatarMsg');
-      message(msg,'تم اختيار الصورة — اضغط حفظ الصورة');
-
+      // fix88: check the photo, cut it square and shrink it to 512 x 512 JPEG here in the browser,
+      // so only a small clean file (no hidden location data) is sent.
       try {
-        const url = URL.createObjectURL(file);
+        message(msg,'جاري تجهيز الصورة...');
+        const blob = await orbitPrepareAvatar(file);
+        state.avatarBlob = blob;
+        const url = URL.createObjectURL(blob);
         avatarPreview.innerHTML =
           '<img src="'+url+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';
-      } catch (_) {}
+        message(msg,'الصورة جاهزة ('+Math.max(1,Math.round(blob.size/1024))+' KB) — اضغط حفظ الصورة');
+      } catch (err) {
+        avatarFile.value='';
+        message(msg,err.message || 'تعذر قراءة الصورة','error');
+      }
     };
   }
 
@@ -765,8 +799,7 @@ function bindActions(){
     try{
       await API.profile({
         firstName:$('#orbitFirstName').value.trim(),
-        lastName:$('#orbitLastName').value.trim(),
-        username:$('#orbitUsername').value.trim()
+        lastName:$('#orbitLastName').value.trim()
       });
 
       message(msg,'تم حفظ المعلومات ✓','ok');
@@ -798,23 +831,27 @@ function bindActions(){
 
 
   $('#orbitUploadAvatar').onclick=async()=>{
-    const file=$('#orbitAvatarFile').files?.[0];
     const msg=$('#orbitAvatarMsg');
+    const blob=state.avatarBlob;
 
-    if(!file){
+    if(!blob){
       return message(msg,'اختر صورة أولًا','error');
     }
 
     message(msg,'جاري رفع الصورة...');
+    const btn=$('#orbitUploadAvatar'); if(btn) btn.disabled=true;
 
     try{
-      await API.avatar(file);
+      await API.avatar(new File([blob],'avatar.jpg',{type:'image/jpeg'}));
       message(msg,'تم تحديث صورة الحساب ✓','ok');
       $('#orbitAvatarFile').value='';
+      state.avatarBlob=null;
       await refresh();
 
     }catch(err){
       message(msg,err.message,'error');
+    }finally{
+      if(btn) btn.disabled=false;
     }
   };
 
@@ -1728,6 +1765,6 @@ if(document.readyState==='loading'){
 ;(function(){ /* orbit-fix15 trainer entry */
   var known=null;
   function apply(){ ['orbitAcInstructorItem','orbitAcInstructorHub'].forEach(function(id){ var el=document.getElementById(id); if(el&&known) el.style.display=''; }); }
-  fetch('/api/content/instructor-portal/me',{credentials:'include'}).then(function(r){ if(r.ok){ return r.json().then(function(d){ known=!d.isAdmin; apply(); }); } }).catch(function(){});
+  fetch('/api/content/instructor-portal/status',{credentials:'include'}).then(function(r){ if(r.ok){ return r.json().then(function(d){ known=!!d.instructor; apply(); }); } }).catch(function(){});
   setInterval(apply,1500);
 })();

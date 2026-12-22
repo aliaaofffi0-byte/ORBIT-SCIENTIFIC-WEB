@@ -540,6 +540,15 @@ function orbitQuestions(examId) {
   return db.prepare('SELECT id, question_text_ar, question_text_en, choices_json, correct_index, sort_order FROM exam_questions WHERE exam_id = ? ORDER BY sort_order ASC, id ASC')
     .all(examId).map(q => { let ch = []; try { ch = JSON.parse(q.choices_json || '[]'); } catch (_) {} return { ...q, choices: ch }; });
 }
+// fix88: quiet role check for the account menu (always 200, no console error for students/visitors)
+router.get('/instructor-portal/status', (req, res) => {
+  attachUser(req, res, () => {
+    if (!req.user) return res.json({ signedIn: false, instructor: false, isAdmin: false });
+    if (req.user.role === 'admin') return res.json({ signedIn: true, instructor: false, isAdmin: true });
+    const link = db.prepare(`SELECT 1 FROM instructor_user_links WHERE user_id = ? AND status = 'active' LIMIT 1`).get(req.user.id);
+    res.json({ signedIn: true, instructor: !!link, isAdmin: false });
+  });
+});
 router.get('/instructor-portal/me', orbitPortalUser, (req, res) => {
   try {
     const courses = req.orbitIsAdmin

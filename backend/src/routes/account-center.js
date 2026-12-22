@@ -35,10 +35,28 @@ const avatarStorage = multer.diskStorage({
   }
 });
 
+// fix88: the page shrinks the photo to 512 x 512 (usually under 150 KB) before sending, so 2 MB is
+// plenty; one file per request, no other fields.
+const rateLimit = require('express-rate-limit');
+const rules = require('../utils/signupRules');
+const avatarImage = require('../utils/avatarImage');
+const avatarLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: (req) => 'avatar:' + (req.user ? req.user.id : req.ip),
+  message: { error: 'too_many_uploads', message: 'غيّرت الصورة مرات كثيرة. حاول بعد ساعة.' }
+});
+const profileLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: (req) => 'profile:' + (req.user ? req.user.id : req.ip),
+  message: { error: 'too_many_requests', message: 'طلبات كثيرة، انتظر قليلًا.' }
+});
+
 const avatarUpload = multer({
   storage: avatarStorage,
   limits: {
-    fileSize: 5 * 1024 * 1024
+    fileSize: 2 * 1024 * 1024,
+    files: 1,
+    fields: 0
   },
   fileFilter: (_req, file, cb) => {
     const allowed = [
@@ -118,36 +136,26 @@ router.get('/me', requireAuth, (req, res) => {
    Profile
 ------------------------------------------------------- */
 
-router.patch('/profile', requireAuth, (req, res) => {
+router.patch('/profile', requireAuth, profileLimiter, (req, res) => {
   const {
     firstName,
     lastName,
-    username,
     phone,
     avatarUrl
   } = req.body || {};
-
-  const cleanUsername =
-    typeof username === 'string'
-      ? username.trim().replace(/\s+/g, '_').slice(0, 30)
-      : null;
-
-  if (cleanUsername) {
-    const exists = db.prepare(`
-      SELECT id
-      FROM users
-      WHERE LOWER(username) = LOWER(?)
-        AND id != ?
-      LIMIT 1
-    `).get(cleanUsername, req.user.id);
-
-    if (exists) {
-      return res.status(409).json({
-        error: 'username_taken',
-        message: 'اسم المستخدم مستخدم مسبقًا'
-      });
-    }
+  // fix88: the "username" field is gone (nothing on the site used it, and it took any text).
+  // Names and phone follow the same rules as sign-up.
+  const bad = (error, field, message) => res.status(400).json({ error, field, message });
+  let p;
+  if (typeof firstName === 'string' && (p = rules.nameProblem(firstName, 'الاسم الأول'))) return bad('invalid_name', 'firstName', p);
+  if (typeof lastName === 'string' && (p = rules.nameProblem(lastName, 'اسم العائلة'))) return bad('invalid_name', 'lastName', p);
+  let cleanPhone = null;
+  if (typeof phone === 'string') {
+    const ph = rules.normalizePhone(phone);
+    if (ph.error) return bad('invalid_phone', 'phone', ph.error);
+    cleanPhone = ph.phone;
   }
+  const cleanUsername = null;
 
   db.prepare(`
     UPDATE users
@@ -160,10 +168,10 @@ router.patch('/profile', requireAuth, (req, res) => {
       updated_at = datetime('now')
     WHERE id = ?
   `).run(
-    typeof firstName === 'string' ? firstName.trim().slice(0, 80) : null,
-    typeof lastName === 'string' ? lastName.trim().slice(0, 80) : null,
+    typeof firstName === 'string' ? rules.cleanName(firstName) : null,
+    typeof lastName === 'string' ? rules.cleanName(lastName) : null,
     cleanUsername,
-    typeof phone === 'string' ? phone.trim().slice(0, 30) : null,
+    cleanPhone,
     // review M-e: a user can only point to their own uploaded picture (or nothing).
     (typeof avatarUrl === 'string' && new RegExp('^/uploads/avatars/user-' + req.user.id + '-[A-Za-z0-9.-]+$').test(avatarUrl.trim())) ? avatarUrl.trim() : null,
     req.user.id
@@ -180,11 +188,30 @@ router.patch('/profile', requireAuth, (req, res) => {
    Avatar upload
 ------------------------------------------------------- */
 
+// fix88: a too-big file or an upload error answers with a clear message instead of a crash page.
+function avatarUploadStep(req, res, next) {
+  avatarUpload.single('avatar')(req, res, (err) => {
+    if (!err) return next();
+    const msg = err.code === 'LIMIT_FILE_SIZE' ? 'حجم الصورة أكبر من 2 ميغابايت.' : err.message === 'invalid_avatar_type' ? 'نوع الصورة غير مسموح. المسموح: JPG أو PNG أو WebP.' : 'تعذر رفع الصورة.';
+    return res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'avatar_too_large' : 'invalid_avatar', message: msg });
+  });
+}
+function avatarCheckStep(req, res, next) {
+  if (!req.file) return next();
+  let r;
+  try { r = avatarImage.checkAndClean(req.file.path, req.file.mimetype); } catch (_) { r = { ok: false, message: 'تعذر فحص الصورة.' }; }
+  if (r.ok) return next();
+  try { fs.unlinkSync(req.file.path); } catch (_) {}
+  return res.status(400).json({ error: 'invalid_avatar_image', message: r.message });
+}
+
 router.post(
   '/avatar',
   requireAuth,
-  avatarUpload.single('avatar'),
+  avatarLimiter,
+  avatarUploadStep,
   avatarSignatureGuard,
+  avatarCheckStep,
   clamavUploadGuard,
   (req, res) => {
     if (!req.file) {
@@ -196,6 +223,8 @@ router.post(
 
     const avatarUrl =
       '/uploads/avatars/' + req.file.filename;
+    // fix88: the old picture file is removed, so replaced pictures do not pile up on the disk.
+    const previous = db.prepare('SELECT avatar_url FROM users WHERE id = ?').get(req.user.id);
 
     try {
       db.prepare(`
@@ -224,6 +253,14 @@ router.post(
         message: 'تعذر حفظ صورة الحساب.'
       });
     }
+
+    try {
+      const old = previous && typeof previous.avatar_url === 'string' ? path.basename(previous.avatar_url) : '';
+      if (old && old !== req.file.filename && old.startsWith('user-' + req.user.id + '-')) {
+        const oldPath = path.join(avatarDir, old);
+        if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+      }
+    } catch (_) {}
 
     return res.json({
       success: true,

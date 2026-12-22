@@ -159,6 +159,35 @@ router.get('/lectures/:lectureId/video', attachUser, (req, res) => {
   return streamVideo(req, res, lecture.video_url);
 });
 
+// fix88: a fresh signed Bunny player link at the moment a lecture is played. The links in the
+// course page are signed for 5 minutes; a student who stayed longer on the page and then opened the
+// next lecture got an expired link and a player error. Same access rules as the page itself.
+router.get('/lectures/:lectureId/embed', attachUser, (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  const lecture = db.prepare(`
+    SELECT l.*, c.id AS course_id
+    FROM lectures l JOIN courses c ON c.id = l.course_id
+    WHERE l.id = ? AND c.status = 'active'
+  `).get(Number(req.params.lectureId));
+  if (!lecture || Number(lecture.published) !== 1) return res.status(404).json({ error: 'not_found' });
+  const hasAccess = !!req.user && courseHasFullAccess(req.user.id, lecture.course_id);
+  let videoRef = null;
+  if (hasAccess) {
+    if (!isLectureUnlocked(req.user.id, lecture, { hasFullAccess: true, isPreviewLecture: false })) return res.status(423).json({ error: 'lesson_locked' });
+    videoRef = lecture.video_url;
+  } else {
+    const lessons = db.prepare('SELECT * FROM lectures WHERE course_id=? ORDER BY sort_order,id').all(lecture.course_id);
+    if (previewPolicy(lecture, lessons, false).mode !== 'preview') return res.status(403).json({ error: 'no_access', message: 'يتطلب تشغيل المحاضرة اشتراكًا مدفوعًا ومفعّلًا' });
+    videoRef = lecture.preview_video_url;
+  }
+  const id = parseBunnyVideoId(videoRef);
+  if (!id) return res.status(409).json({ error: 'not_bunny' }); // parseBunnyVideoId gives the bare id, or null for a local file
+  let signed = null;
+  try { signed = signEmbed(id); } catch (e) { console.error('[embed]', e.message); }
+  if (!signed || !signed.url) return res.status(503).json({ error: 'player_unavailable', message: 'تعذر تجهيز مشغل الفيديو، حاول بعد قليل.' });
+  res.json({ embed_url: signed.url });
+});
+
 // ---- Course detail with securely gated lecture endpoints ----
 router.get('/:slug', attachUser, (req, res) => {
   // ORBIT_COURSE_AUTH_NO_CACHE_V1

@@ -28,7 +28,7 @@ function attachUser(req, res, next) {
       req.user = user;
       req.sessionToken = rawToken;
       // fix97: renew the 30-day cookie together with the session (at most once an hour)
-      if (session._refreshCookie && res && typeof res.cookie === 'function' && !res.headersSent) { try { res.cookie(COOKIE_NAME, rawToken, cookieOptions()); } catch (e) {} }
+      if (session._refreshCookie && !(req.cookies && req.cookies.orbit_nr) && res && typeof res.cookie === 'function' && !res.headersSent) { try { res.cookie(COOKIE_NAME, rawToken, cookieOptions()); } catch (e) {} }
     }
   }
   next();

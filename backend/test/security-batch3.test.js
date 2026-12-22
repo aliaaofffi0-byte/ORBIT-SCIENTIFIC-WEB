@@ -116,3 +116,10 @@ test('fix97: a student stays signed in while visiting; only 30 days with no visi
   assert.equal((await call('GET', '/api/auth/me', undefined, login.cookie)).status, 401);
 });
 
+
+test('fix97b: signing in always keeps a 30-day cookie, even if the request says not to remember', async () => {
+  const r = await fetch(srv.base + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://orbitiraq.com', 'X-Forwarded-For': '10.8.8.1' }, body: JSON.stringify({ email: 'learner@test.local', password: 'Test-password-123', rememberMe: false }) });
+  assert.equal(r.status, 200);
+  const sc = (r.headers.getSetCookie ? r.headers.getSetCookie() : []).find((c) => c.startsWith('orbit_session='));
+  assert.ok(sc && /Max-Age=2592000/i.test(sc), sc);
+});

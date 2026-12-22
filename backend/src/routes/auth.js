@@ -273,9 +273,10 @@ router.post('/verify-email', loginLimiter, async (req, res) => {
   if (done.changes !== 1) return res.status(409).json({ error: 'verification_conflict', message: 'تغيّر الحساب أثناء التأكيد. اطلب رمزًا جديدًا.' });
   loginSecurity.clear('verify', normalized, req.ip);
   const verifiedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
-  const shouldRemember = rememberMe === true;
+  const shouldRemember = rememberMe !== false; // fix97b: remembered unless the new account unticked "تذكرني"
   const rawToken = createSession(user.id, req, shouldRemember);
   res.cookie(COOKIE_NAME, rawToken, cookieOptions(shouldRemember));
+  if (shouldRemember) res.clearCookie('orbit_nr', { path: '/' }); else res.cookie('orbit_nr', '1', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' });
   res.clearCookie('orbit_guest', { path: '/' }); // fix88
   logAction({ actorId: user.id, action: 'email_verified', targetType: 'user', targetId: user.id });
 
@@ -369,7 +370,8 @@ router.post('/login', loginLimiter, async (req, res) => {
   }
   loginSecurity.clear('login', lockKey, req.ip);
 
-  const shouldRemember = rememberMe === true || rememberMe === 'true' || rememberMe === 1 || rememberMe === '1';
+  const shouldRemember = true; // fix97b: signing in always keeps the student signed in until sign-out or 30 idle days
+  res.clearCookie('orbit_nr', { path: '/' });
 
   const rawToken = createSession(user.id, req, shouldRemember);
 

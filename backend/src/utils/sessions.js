@@ -136,15 +136,12 @@ function revokeOtherSessionsForUser(userId, currentRawToken) {
     .run(userId, hashToken(String(currentRawToken || ''))).changes;
 }
 
-function cookieOptions() {
-  // fix97: the cookie always lives 30 days and is renewed with the session, so closing the browser does not sign out.
-  return {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: IDLE_MS,
-  };
+function cookieOptions(remember = true) {
+  // fix97: the cookie lives 30 days and is renewed with the session, so closing the browser does not sign out.
+  // fix97b: only a new account whose owner unticked "تذكرني" gets a browser-session cookie.
+  const o = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' };
+  if (remember !== false) o.maxAge = IDLE_MS;
+  return o;
 }
 
 module.exports = {

@@ -89,7 +89,7 @@
     var wrows=SELL?'':waiting.map(function(w){ // fix92: agents with no balance right now — shown greyed out, not clickable
       return '<tr class="op-idle" data-wait="'+w.agent_id+'" title="هذا الوكيل لا يملك رصيدًا متاحًا حاليًا"><td class="op-adv"><b><span class="op-av">'+OP.esc(w.agent_name.charAt(0))+'</span>'+OP.esc(w.agent_name)+'</b><small>'+stats(w.stats)+'</small></td>'+
         '<td><div class="op-price">'+(w.price_iqd?w.price_iqd.toLocaleString('en-US')+' <small>د.ع / $</small>':'—')+'</div></td>'+
-        '<td class="op-lim"><div><span>المتوفر</span>$0.00</div></td>'+
+        '<td class="op-lim"><div>'+(w.reason==='no_ad'?'لم ينشر إعلان بيع بعد':'<span>المتوفر</span>$0.00')+'</div></td>'+
         '<td>'+(w.methods||[]).map(function(x){return '<div class="op-m">'+OP.esc(methods[x]||x)+'</div>'}).join('')+'</td>'+
         '<td>'+(w.mine?'<span class="op-b op-muted">حسابك</span>':'<button class="op-btn op-idle-btn" type="button" data-wait-btn="'+w.agent_id+'">غير متاح حاليًا</button>')+'</td></tr>';
     }).join('');

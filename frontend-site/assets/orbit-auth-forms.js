@@ -57,6 +57,7 @@
   function fieldError(inputId, msg) {
     var input = $(FIELD_INPUT[inputId] || inputId); if (!input) return false;
     var field = input.closest('.field'); if (!field) return false;
+    if (msg && field.classList.contains('orbit-opt')) { var fm = field.closest('form'); if (fm) fm.classList.add('show-opt'); } // fix90
     var box = field.querySelector('.field-error');
     if (!box) { box = document.createElement('div'); box.className = 'field-error'; field.appendChild(box); }
     box.textContent = msg || ''; box.style.display = msg ? 'block' : 'none';
@@ -70,7 +71,7 @@
     var box = $(boxId); if (!box) return null;
     box.innerHTML = '<label for="' + inputId + '">اكتب الأرقام الظاهرة بالصورة</label>' +
       '<div class="cap-row"><img class="cap-img" alt="صورة رمز التحقق" width="190" height="64"><button type="button" class="cap-new">صورة ثانية ↻</button></div>' +
-      '<div class="input-wrap"><input id="' + inputId + '" class="cap-input" inputmode="numeric" autocomplete="off" maxlength="5" dir="ltr" placeholder="12345"></div>' +
+      '<div class="input-wrap"><input id="' + inputId + '" class="cap-input" inputmode="numeric" autocomplete="off" maxlength="5" dir="ltr" placeholder="اكتب الأرقام هنا"></div>' +
       '<div class="hint">هذا يحمي الموقع من الحسابات الوهمية والبرامج الآلية.</div>';
     var img = box.querySelector('.cap-img'), input = $(inputId), id = null;
     function load() {
@@ -169,6 +170,7 @@
   }
 
   function init() {
+    var ot = $('regOptToggle'); if (ot) ot.onclick = function () { var f = $('registerForm'); f.classList.add('show-opt'); ot.setAttribute('aria-expanded', 'true'); var ph = $('regPhone'); if (ph) ph.focus(); }; // fix90
     if ($('registerForm') && $('regPassword2')) enhanceRegister();
     if ($('loginCaptchaBox')) enhanceLogin();
     if ($('verifyForm') && $('verifyEmailField')) enhanceVerify();

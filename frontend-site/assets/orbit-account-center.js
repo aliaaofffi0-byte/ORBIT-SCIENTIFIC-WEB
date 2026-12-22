@@ -568,7 +568,7 @@ function buildModals(){
               inputmode="tel"
               placeholder="+966501234567"
               maxlength="20">
-            <small style="display:block;color:#6b7a8c;margin-top:6px">اكتبه مع رمز الدولة مثل +966501234567 أو +971501234567، والرقم العراقي يكفي مثل 07701234567. نستخدمه فقط للتواصل معك بشأن طلباتك ودفعاتك.</small>
+            <small style="display:block;color:#6b7a8c;margin-top:6px">اكتبه مع رمز الدولة مثل <bdi dir="ltr">+966501234567</bdi> أو <bdi dir="ltr">+971501234567</bdi>، والرقم العراقي يكفي مثل <bdi dir="ltr">07701234567</bdi>. نستخدمه فقط للتواصل معك بشأن طلباتك ودفعاتك.</small>
           </div>
 
           <button class="orbit-ac-btn soft" id="orbitSavePhone" type="button">

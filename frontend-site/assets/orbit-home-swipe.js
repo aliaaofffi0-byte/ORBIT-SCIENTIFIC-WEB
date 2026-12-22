@@ -24,3 +24,20 @@
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){setTimeout(setup,600)}); else setTimeout(setup,600);
   setTimeout(setup,3000); // course cards may arrive later
 })();
+
+/* fix90: fold long sections on phones */
+(function(){
+  if(!window.matchMedia('(max-width:640px)').matches) return;
+  var FOLD=[['#orbit-publish-entry .orbit-publish-home',900],['#journal .panel',700],['#preview .video-copy',380],['.smart-contest',520],['#orbit-research-experts-entry .ore-box',560],['#orbit-agent-entry .oag-box',560]];
+  function bgOf(el){ var n=el; while(n&&n!==document.body){ var c=getComputedStyle(n).backgroundColor; if(c&&c!=='rgba(0, 0, 0, 0)'&&c!=='transparent') return c; n=n.parentElement; } return '#f4f8fb'; }
+  function fold(){
+    FOLD.forEach(function(f){
+      var el=document.querySelector(f[0]); if(!el||el.classList.contains('orbit-fold')||el.offsetHeight<f[1]+160) return;
+      el.classList.add('orbit-fold'); el.style.maxHeight=f[1]+'px'; el.style.setProperty('--orbit-fold-bg',bgOf(el.parentElement||el));
+      var b=document.createElement('button'); b.type='button'; b.className='orbit-fold-btn'; b.setAttribute('data-no-translate',''); b.textContent='عرض المزيد ▾';
+      b.onclick=function(){ var open=!el.classList.contains('open'); el.classList.toggle('open',open); el.style.maxHeight=open?(el.scrollHeight+40)+'px':f[1]+'px'; b.textContent=open?'عرض أقل ▴':'عرض المزيد ▾'; if(!open) el.scrollIntoView({block:'start',behavior:'smooth'}); };
+      el.parentNode.insertBefore(b,el.nextSibling);
+    });
+  }
+  setTimeout(fold,1500); setTimeout(fold,4000);
+})();

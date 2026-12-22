@@ -322,12 +322,13 @@ document.getElementById('togglePassword').onclick = function () {
   this.textContent = password.type === 'password' ? 'إظهار' : 'إخفاء';
 };
 
-// A page that sent the user here (?next=/course.html...) wins. Otherwise an existing account goes
-// straight to its student panel; a just-registered account (newAccount) goes to the home page.
+// fix96: after signing in or creating an account the student always lands on the student panel.
+// If a page sent them here (?next=/course.html...), the panel shows "أكمل من حيث توقفت" with that page.
 function redirectAfterLogin(user, newAccount) {
   if (user.role === 'admin') { location.href = 'https://dashboard.orbitiraq.com/login.html'; return; }
   var q = new URLSearchParams(location.search), nx = q.get('next') || q.get('redirect') || '';
-  location.href = (/^\/(?![\/\\])/.test(nx) && nx.indexOf('login.html') < 0) ? nx : (newAccount ? '/' : '/student.html');
+  var ok = /^\/(?![\/\\])/.test(nx) && !/login\.html|student\.html|^\/(index\.html)?([?#]|$)/.test(nx);
+  location.href = '/student.html' + (ok ? '?continue=' + encodeURIComponent(nx) : '') + (newAccount ? '#welcome' : '');
 }
 
 // If already logged in, skip straight to the right dashboard.

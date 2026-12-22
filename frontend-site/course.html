@@ -442,7 +442,7 @@ html.orbit-course-ready body {
 <div class="price-line" id="priceLine"></div>
 <div id="discountChip"></div>
 <div class="instructor-row" id="instructorRow" style="display:none"></div>
-<button class="cta-btn" data-ar="اشترك الآن" data-en="Subscribe Now" id="ctaBtn">اشترك الآن</button>
+<button class="cta-btn" id="ctaBtn" data-no-translate>اشترك الآن</button>
 <div id="statusNote"></div>
 </aside>
 </div>
@@ -740,8 +740,8 @@ async function boot() {
     ctaBtn.onclick = () => alert('هذه معاينة محلية. الاشتراك والدفع يعملان عند تشغيل Backend أو نشر المنصة على الاستضافة.');
     statusNote.innerHTML = '<div class="status-note pending">وضع المعاينة المحلية: المقدمة المجانية تعمل، والحلقات الكاملة مقفلة.</div>';
   } else if (!currentUser) {
-    ctaBtn.textContent = orbitCourseText('سجّل الدخول للاشتراك','Sign in to Subscribe');
-    ctaBtn.onclick = () => location.href = 'login.html?next=' + encodeURIComponent(location.pathname + location.search); // fix89: come back to this course
+    ctaBtn.textContent = orbitCourseText('أنشئ حسابك للاشتراك','Create your account to subscribe');
+    ctaBtn.onclick = () => location.href = 'login.html?next=' + encodeURIComponent(location.pathname + location.search) + '#register'; // fix96: a visitor goes to sign-up, then on to the student panel
   } else if (data.ownerPreview) {
     ctaBtn.style.display = 'none';
     statusNote.innerHTML = '<div class="status-note active">وضع المالك المحلي: جميع المحاضرات مفتوحة للتجربة ✓</div>';

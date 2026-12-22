@@ -26,7 +26,7 @@
       var main=el('checkoutMain'); if(!main) return;
       if(!me){
         var d=document.createElement('div'); d.style.cssText=box;
-        d.innerHTML='<b style="font-size:16px">💰 ادفع من رصيد أوربت</b>'+steps+'<a href="/login.html?next='+encodeURIComponent(location.pathname+location.search)+'" style="'+btn+';background:#2ebd85;color:#fff">سجّل دخول حتى تكمل ←</a>';
+        d.innerHTML='<b style="font-size:16px">💰 ادفع من رصيد أوربت</b>'+steps+'<a href="/login.html?next='+encodeURIComponent(location.pathname+location.search)+'#register" style="'+btn+';background:#2ebd85;color:#fff">أنشئ حسابك حتى تكمل ←</a><div style="margin-top:8px;font-size:13px">عندك حساب؟ <a href="/login.html?next='+encodeURIComponent(location.pathname+location.search)+'" style="color:#2f5fe0;font-weight:800">سجّل الدخول</a></div>';
         main.appendChild(d); return;
       }
       if(purpose==='course'){ var t=setInterval(function(){var b=el('opBalBox'); if(b){clearInterval(t); if(b.parentNode!==main) main.appendChild(b); if(!el('opSteps')){var s=document.createElement('div');s.id='opSteps';s.innerHTML=steps;b.appendChild(s);}}},400); setTimeout(function(){clearInterval(t)},15000); return; }

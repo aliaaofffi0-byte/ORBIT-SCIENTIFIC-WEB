@@ -208,7 +208,7 @@ html[dir="ltr"] input[type="password"]{
     <div class="field"><label for="loginPassword">كلمة المرور</label><div class="input-wrap"><input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••" required><button class="password-toggle" type="button" id="togglePassword">إظهار</button></div></div>
     <div class="field hidden" id="totpField"><label for="loginTotp">رمز التحقق (2FA)</label><div class="input-wrap"><input id="loginTotp" autocomplete="one-time-code" placeholder="123456"></div><div style="font-size:13px;color:#475569;margin-top:6px">ضاع جهازك؟ اكتب أحد رموز الاستعادة المطبوعة (مثل 7KQM-3XRP) بنفس الخانة.</div></div>
     <div class="field hidden" id="loginCaptchaBox"></div>
-    <div class="row"><label class="remember"><input type="checkbox" id="rememberMe" checked> تذكرني</label><a id="forgotLink">نسيت كلمة المرور؟</a></div>
+    <div class="row"><input type="checkbox" id="rememberMe" checked hidden><span class="remember" style="color:#617086;font-size:13px">🔒 تبقى مسجلًا حتى تسجّل الخروج</span><a id="forgotLink">نسيت كلمة المرور؟</a></div>
     <button class="btn primary" type="submit" id="loginSubmitBtn">الدخول إلى بوابة الطالب</button>
     <div class="error" id="loginError"></div>
     <div class="success" id="loginSuccess"></div>

@@ -1,9 +1,11 @@
 const db = require('../db/connection');
 const { generateToken, hashToken } = require('./crypto');
 
-const INACTIVITY_MINUTES = parseInt(process.env.SESSION_INACTIVITY_MINUTES || '60', 10);
+// fix97: a signed-in student stays signed in. A session ends only when the student signs out,
+// or after 30 days with no visit at all. Every visit pushes the 30 days forward (sliding window).
+const IDLE_DAYS = 30;
+const IDLE_MS = IDLE_DAYS * 24 * 60 * 60 * 1000;
 const COOKIE_NAME = 'orbit_session';
-const MAX_SESSION_DAYS = parseInt(process.env.SESSION_MAX_DAYS || '30', 10);
 
 // ORBIT_DEVICE_SESSION_LIMIT_V1
 // Student accounts: maximum 1 mobile session + 1 computer session.
@@ -91,8 +93,7 @@ function createSession(userId, req, rememberMe = false) {
 
   const rawToken = generateToken(32);
   const tokenHash = hashToken(rawToken);
-  const sessionMinutes = rememberMe ? 30 * 24 * 60 : INACTIVITY_MINUTES;
-  const expiresAt = new Date(Date.now() + sessionMinutes * 60 * 1000).toISOString();
+  const expiresAt = new Date(Date.now() + IDLE_MS).toISOString(); // fix97: always 30 days from the last visit
 
   db.prepare(`
     INSERT INTO sessions (user_id, token_hash, device_info, ip_address, expires_at)
@@ -110,15 +111,13 @@ function validateAndTouchSession(rawToken) {
   if (!session) return null;
   if (session.revoked_at) return null;
   if (new Date(session.expires_at).getTime() < Date.now()) return null;
-  // ORBIT_SESSION_MAX_AGE_V1 (review M-h): a session ends after 30 days even if it stays active.
-  const createdMs = new Date(String(session.created_at || '').replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(String(session.created_at || '')) ? '' : 'Z')).getTime();
-  if (Number.isFinite(createdMs) && Date.now() - createdMs > MAX_SESSION_DAYS * 24 * 60 * 60 * 1000) return null;
-
-  const remainingMs = new Date(session.expires_at).getTime() - Date.now();
-  const rememberedSession = remainingMs > (INACTIVITY_MINUTES + 5) * 60 * 1000;
-  const extensionMinutes = rememberedSession ? 30 * 24 * 60 : INACTIVITY_MINUTES;
-  const newExpiry = new Date(Date.now() + extensionMinutes * 60 * 1000).toISOString();
-  db.prepare(`UPDATE sessions SET expires_at = ? WHERE id = ?`).run(newExpiry, session.id);
+  // fix97: no cap on the total age; only 30 days without any visit ends it.
+  // The new expiry is written at most once an hour, so normal browsing does not write on every request.
+  const expMs = new Date(session.expires_at).getTime();
+  if (IDLE_MS - (expMs - Date.now()) > 60 * 60 * 1000) {
+    db.prepare(`UPDATE sessions SET expires_at = ? WHERE id = ?`).run(new Date(Date.now() + IDLE_MS).toISOString(), session.id);
+    session._refreshCookie = true;
+  }
   return session;
 }
 
@@ -137,19 +136,15 @@ function revokeOtherSessionsForUser(userId, currentRawToken) {
     .run(userId, hashToken(String(currentRawToken || ''))).changes;
 }
 
-function cookieOptions(rememberMe = false) {
-  const options = {
+function cookieOptions() {
+  // fix97: the cookie always lives 30 days and is renewed with the session, so closing the browser does not sign out.
+  return {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
+    maxAge: IDLE_MS,
   };
-
-  if (rememberMe) {
-    options.maxAge = 30 * 24 * 60 * 60 * 1000;
-  }
-
-  return options;
 }
 
 module.exports = {

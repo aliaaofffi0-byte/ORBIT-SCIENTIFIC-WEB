@@ -99,9 +99,20 @@ test('M-h: changing the password signs out the other devices, not this one', asy
   assert.equal((await call('GET', '/api/auth/me', undefined, phone.cookie, 'Mozilla/5.0 (iPhone; Mobile)')).status, 401, 'other device signed out');
 });
 
-test('M-h: a session older than 30 days is refused even if it was kept active', async () => {
+test('fix97: a student stays signed in while visiting; only 30 days with no visit end the session', async () => {
   const login = await call('POST', '/api/auth/login', { email: 'learner@test.local', password: 'Test-password-123' });
   assert.equal(login.status, 200);
-  ctx.db.prepare("UPDATE sessions SET created_at = datetime('now', '-31 days') WHERE user_id = (SELECT id FROM users WHERE email = 'learner@test.local')").run();
+  const uid = "(SELECT id FROM users WHERE email = 'learner@test.local')";
+  // signed in long ago but visiting regularly: still signed in
+  ctx.db.prepare(`UPDATE sessions SET created_at = datetime('now', '-200 days') WHERE user_id = ${uid}`).run();
+  assert.equal((await call('GET', '/api/auth/me', undefined, login.cookie)).status, 200);
+  // 29 days with no visit: still signed in, and the visit gives 30 new days
+  ctx.db.prepare(`UPDATE sessions SET expires_at = ? WHERE user_id = ${uid}`).run(new Date(Date.now() + 24 * 3600 * 1000).toISOString());
+  assert.equal((await call('GET', '/api/auth/me', undefined, login.cookie)).status, 200);
+  const exp = ctx.db.prepare(`SELECT expires_at e FROM sessions WHERE user_id = ${uid} AND revoked_at IS NULL ORDER BY id DESC LIMIT 1`).get().e;
+  assert.ok(new Date(exp).getTime() - Date.now() > 29 * 24 * 3600 * 1000, 'pushed 30 days forward');
+  // more than 30 days with no visit: signed out
+  ctx.db.prepare(`UPDATE sessions SET expires_at = ? WHERE user_id = ${uid}`).run(new Date(Date.now() - 60000).toISOString());
   assert.equal((await call('GET', '/api/auth/me', undefined, login.cookie)).status, 401);
 });
+

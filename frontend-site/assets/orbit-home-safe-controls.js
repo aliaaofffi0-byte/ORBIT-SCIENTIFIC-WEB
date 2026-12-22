@@ -162,6 +162,7 @@
         );
 
       if (login) {
+        login.className = 'btn btn-primary'; // fix89: the dashboard button stays visible on phones
         login.href = dashboard;
         login.textContent =
           user.role === 'admin'

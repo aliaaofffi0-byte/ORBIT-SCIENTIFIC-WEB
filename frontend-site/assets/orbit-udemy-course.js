@@ -266,6 +266,7 @@
     var p = state.progress; $('ouProg').style.display = '';
     $('ouRing').style.setProperty('--p', p.percent || 0);
     $('ouProgTxt').textContent = L('تقدمك: ', 'Progress: ') + (p.completed || 0) + ' / ' + (p.total || 0);
+    if (Number(p.percent) >= 100 && window.OrbitMMRelated) window.OrbitMMRelated(slug, document.querySelector('.ou-tabs')); // fix104
   }
 
   function load() {
@@ -281,6 +282,7 @@
       var ins = $('ouInstructor'); if (ins) { var n = instructorSection(); ins.parentNode.replaceChild(n, ins); }
       fillMeta();
     }).catch(function () {});
+    if (!state.full && window.OrbitMMSales) { window.OrbitMMSales(state, openLecture); return; } // fix104: the Medmastery-style page
     document.body.classList.add('ou');
     buildHero();
     if (state.full) learnLayout(); else salesLayout();

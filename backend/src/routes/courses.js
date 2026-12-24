@@ -216,6 +216,10 @@ router.get('/:slug', attachUser, (req, res) => {
   const ownerPreview = ownerPreviewEnabled && localRequest;
   const hasAccess = courseHasFullAccess(req.user ? req.user.id : null, course.id);
 
+  const modTitles = {};
+  try { db.prepare('SELECT id, title_ar, title_en FROM course_modules WHERE course_id = ?').all(course.id).forEach((m) => { modTitles[m.id] = m; }); } catch (e) {}
+  const quizLectures = new Set();
+  try { db.prepare('SELECT q.lecture_id FROM lesson_quizzes q JOIN lectures l ON l.id = q.lecture_id WHERE l.course_id = ? AND q.active = 1').all(course.id).forEach((r) => quizLectures.add(r.lecture_id)); } catch (e) {}
   const gatedLectures = lectures.filter(l => Number(l.published) === 1).map(lecture => {
     const policy = previewPolicy(lecture, lectures, hasAccess);
     const common = {
@@ -224,6 +228,11 @@ router.get('/:slug', attachUser, (req, res) => {
       title_en: lecture.title_en,
       duration_seconds: lecture.duration_seconds,
       sort_order: lecture.sort_order,
+      // fix104: chapters and quizzes for the course contents list
+      module_id: lecture.module_id || null,
+      module_title_ar: (lecture.module_id && modTitles[lecture.module_id] ? modTitles[lecture.module_id].title_ar : lecture.module_title_ar) || null,
+      module_title_en: (lecture.module_id && modTitles[lecture.module_id] ? modTitles[lecture.module_id].title_en : lecture.module_title_en) || null,
+      has_quiz: quizLectures.has(lecture.id),
     };
 
     if (hasAccess && isLectureUnlocked(
@@ -274,7 +283,26 @@ router.get('/:slug', attachUser, (req, res) => {
     subscriptionStatus = sub ? sub.status : null;
   }
 
-  res.json({ course, lectures: gatedLectures, hasAccess, ownerPreview, pricing, subscriptionStatus });
+  // fix104: other courses of the same specialty (shown when the student finishes this one)
+  let related = [];
+  try {
+    related = db.prepare(`SELECT c.slug, c.title_ar, c.title_en, c.category, c.price_cents, c.cover_image_url, i.name instructor_name,
+        (SELECT COUNT(*) FROM lectures l WHERE l.course_id = c.id AND l.published = 1) lectures_count
+      FROM courses c LEFT JOIN instructors i ON i.id = c.instructor_id
+      WHERE c.status = 'active' AND c.id != ? AND c.category IS NOT NULL AND c.category = ? ORDER BY c.sort_order ASC, c.id DESC LIMIT 6`).all(course.id, course.category || '');
+    if (related.length < 3) {
+      const more = db.prepare(`SELECT c.slug, c.title_ar, c.title_en, c.category, c.price_cents, c.cover_image_url, i.name instructor_name,
+          (SELECT COUNT(*) FROM lectures l WHERE l.course_id = c.id AND l.published = 1) lectures_count
+        FROM courses c LEFT JOIN instructors i ON i.id = c.instructor_id
+        WHERE c.status = 'active' AND c.id != ? AND (c.category IS NULL OR c.category != ?) ORDER BY c.sort_order ASC, c.id DESC LIMIT ?`).all(course.id, course.category || '', 3 - related.length);
+      related = related.concat(more.map((m) => ({ ...m, other_specialty: true })));
+    }
+    if (req.user) {
+      const own = new Set(db.prepare("SELECT c.slug FROM subscriptions s JOIN courses c ON c.id = s.course_id WHERE s.user_id = ? AND s.status = 'active'").all(req.user.id).map((r) => r.slug));
+      related = related.map((r) => ({ ...r, owned: own.has(r.slug) }));
+    }
+  } catch (e) { related = []; }
+  res.json({ course, lectures: gatedLectures, hasAccess, ownerPreview, pricing, subscriptionStatus, related });
 });
 
 module.exports = router;

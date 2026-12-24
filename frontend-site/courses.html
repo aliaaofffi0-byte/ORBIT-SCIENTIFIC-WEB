@@ -53,6 +53,7 @@
   function dur(s){s=Number(s)||0;if(!s)return '';var h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?h+' س '+(m?m+' د':''):m+' د'}
   var all=[],cat='',q=document.getElementById('q');
   var pq=new URLSearchParams(location.search).get('q'); if(pq) q.value=pq;
+  var pc=new URLSearchParams(location.search).get('category'); if(pc) cat=pc; // fix104: the specialty chip on a course page
   function render(){
     var t=q.value.trim().toLowerCase();
     var list=all.filter(function(c){
@@ -72,7 +73,7 @@
   }
   function chips(){
     var cats=[]; all.forEach(function(c){ if(c.category && cats.indexOf(c.category)<0) cats.push(c.category); });
-    var h='<button class="chip on" data-c="">الكل</button>'+cats.map(function(c){return '<button class="chip" data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join('');
+    var h='<button class="chip'+(cat?'':' on')+'" data-c="">الكل</button>'+cats.map(function(c){return '<button class="chip'+(c===cat?' on':'')+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join('');
     var el=document.getElementById('chips'); el.innerHTML=cats.length>1?h:'';
     [].forEach.call(el.querySelectorAll('.chip'),function(b){b.onclick=function(){cat=b.dataset.c;[].forEach.call(el.querySelectorAll('.chip'),function(x){x.classList.toggle('on',x===b)});render();}});
   }

@@ -1,0 +1,96 @@
+/* fix105: the Medmastery look on the whole site (colours and button shapes only).
+   Every page, feature and text stays as it is. Loaded last on each page, so it wins.
+   Palette taken from their course page:
+   yellow #ffc666 (main buttons) · navy #243b53 (text, outline buttons) · navy-2 #334f68 ·
+   grey-blue #86a7bc (small labels) · cyan #33b0de (chips, links) · sky #b0e2f3 (big sections) ·
+   ice #e8f6fb (soft rows) · green #5dbd78 (free / play) */
+:root {
+  --mm-yellow: #ffc666; --mm-yellow-h: #ffb847; --mm-navy: #243b53; --mm-navy2: #334f68;
+  --mm-muted: #86a7bc; --mm-cyan: #33b0de; --mm-sky: #b0e2f3; --mm-ice: #e8f6fb; --mm-green: #5dbd78;
+  --mm-font: "Segoe UI", "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+}
+
+/* one clean sans font, navy text */
+body { font-family: var(--mm-font) !important; color: var(--mm-navy); }
+button, input, select, textarea { font-family: inherit; }
+
+/* ---------- main buttons: yellow pill, navy bold text ---------- */
+.btn-primary, .btn.primary, .cta-btn, #ctaBtn, .mm-btn, #osGo, .cover-btn-primary, .orbit-publish-main-btn,
+.ore-primary, .oag-primary, .cta, #submitBtn, a.buy, #orbitStickyBtn, .btn-confirm, #orbitHomeBtn,
+.op-btn.main, .op-free .op-btn, .op-up .op-btn, .continue-btn, .comp-card button, #opSend,
+.op-btn.op-buy, a.btn:not(.btn-outline):not(.btn2):not(.btn-success):not(.red):not(.gray),
+button.btn:not(.btn-outline):not(.secondary):not(.red):not(.gray):not(.green):not(.orbit-safe-language-toggle),
+.course-action button, a.view {
+  background: var(--mm-yellow) !important; background-image: none !important;
+  color: var(--mm-navy) !important; border: 0 !important; border-radius: 999px !important;
+  font-weight: 800 !important; box-shadow: none !important; text-shadow: none !important;
+}
+.btn-primary:hover, .btn.primary:hover, .cta-btn:hover, #ctaBtn:hover, .mm-btn:hover, #osGo:hover,
+.cover-btn-primary:hover, .orbit-publish-main-btn:hover, .ore-primary:hover, .oag-primary:hover, .cta:hover,
+a.buy:hover, #orbitStickyBtn:hover, .op-btn.op-buy:hover, .op-btn.main:hover, a.btn:hover, button.btn:hover,
+.course-action button:hover, a.view:hover { background: var(--mm-yellow-h) !important; }
+#osGo small, .op-btn.main bdi { color: var(--mm-navy) !important; }
+
+/* ---------- second buttons: white pill, navy outline ---------- */
+.btn-outline, .cover-btn-outline, .orbit-publish-secondary-btn, .ore-secondary, .oag-secondary,
+.op-btn.op-ghost, .btn2, .op-btn.soft, .mm-t a, .btn.secondary, #annualBtn, .compare-plan-btn {
+  background: #fff !important; background-image: none !important; color: var(--mm-navy) !important;
+  border: 2px solid var(--mm-navy) !important; border-radius: 999px !important; font-weight: 800 !important; box-shadow: none !important;
+}
+.btn-outline:hover, .cover-btn-outline:hover, .orbit-publish-secondary-btn:hover, .op-btn.op-ghost:hover, .btn2:hover { background: var(--mm-ice) !important; }
+/* the dark plan section keeps light outline buttons */
+.compare-plan-btn { background: transparent !important; color: #fff !important; border-color: rgba(255,255,255,.7) !important; }
+
+/* switches (monthly / annual, tabs): navy when chosen */
+.billing-option.active, #monthlyBtn.active, #annualBtn.active, .orbit-main-tab.active {
+  background: var(--mm-navy) !important; background-image: none !important; color: #fff !important; border-color: var(--mm-navy) !important;
+}
+
+/* ---------- chips: cyan outline pill, filled when chosen ---------- */
+.chip, .mm-chip.sp, .orbit-publish-tag, .program-badge {
+  background: #fff !important; color: var(--mm-cyan) !important; border: 1.5px solid var(--mm-cyan) !important;
+  border-radius: 999px !important; font-weight: 800 !important; letter-spacing: .3px;
+}
+.chip.on { background: var(--mm-cyan) !important; color: #fff !important; }
+.mm-chip { border-color: var(--mm-navy) !important; color: var(--mm-navy) !important; }
+
+/* ---------- page tops: white with a thin line, like their header ---------- */
+body > .top, .topbar { background: #fff !important; border-bottom: 1px solid #d6e2ea !important; box-shadow: none !important; }
+/* dark page tops (agents market, journal, support) keep their light text on the site navy */
+#opHead { background: var(--mm-navy) !important; }
+#opHead nav a.on, #opHead nav a:hover { color: var(--mm-yellow) !important; }
+a#tBuy.on, a#tSell.on { background: var(--mm-yellow) !important; color: var(--mm-navy) !important; }
+.ou-hero { background: var(--mm-navy) !important; }
+body > .hero { background: #fff !important; color: var(--mm-navy) !important; border-bottom: 1px solid #e3ebf2; }
+body > .hero h1 { color: var(--mm-navy) !important; }
+body > .hero p { color: #4f6880 !important; }
+
+/* student panel: the welcome card turns light, like their sections */
+.welcome { background: var(--mm-sky) !important; background-image: none !important; color: var(--mm-navy) !important; }
+.welcome h1 { color: var(--mm-navy) !important; }
+.welcome p, .welcome #membershipLine { color: var(--mm-navy2) !important; }
+.welcome:after { border-color: rgba(255,255,255,.6) !important; box-shadow: 0 0 0 50px rgba(255,255,255,.18) !important; }
+.sidebar { background: var(--mm-navy) !important; background-image: none !important; }
+
+/* small labels: grey-blue capitals, like "COURSE LIBRARY" */
+.mm-lib, .mm-label, .mm-ch small.k, .section-head small { color: var(--mm-muted) !important; }
+.section-head a, .empty-state a { color: var(--mm-cyan) !important; }
+
+/* soft rows and big sections */
+.mm-out div { background: var(--mm-ice) !important; }
+.mm-out div:before { background: #8dd8ef !important; color: var(--mm-navy) !important; }
+.mm-inside { background: var(--mm-sky) !important; }
+.mm-tog { background: var(--mm-navy2) !important; }
+.mm-row .ic, .mm-free { background: var(--mm-green) !important; }
+
+/* cards: white, soft shadow, navy titles */
+.course, .card, .panel, .stat, .op-perk, .orbit-hub a, .orbit-hub button, .side-card {
+  border-color: #dbe6ee !important;
+}
+.course-body h3, .card h3, .panel h3, .section-head h2 { color: var(--mm-navy) !important; }
+
+/* the course page while studying: no purple left from the old style */
+body.ou .ou-row.cur { background: var(--mm-ice) !important; box-shadow: inset 4px 0 0 var(--mm-cyan) !important; }
+body.ou .ou-by a, body.ou .ou-crumb a { color: var(--mm-cyan) !important; }
+body.ou .ou-ins h3 { color: var(--mm-navy) !important; text-decoration: none !important; }
+body.ou .ou-tabs button.on { color: var(--mm-navy) !important; border-color: var(--mm-navy) !important; }

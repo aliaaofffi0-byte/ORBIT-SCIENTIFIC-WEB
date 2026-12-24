@@ -1,5 +1,5 @@
 const db = require('../db/connection');
-const { validateAndTouchSession, COOKIE_NAME, cookieOptions } = require('../utils/sessions');
+const { validateAndTouchSession, COOKIE_NAME, PERSIST_MARK, cookieOptions } = require('../utils/sessions');
 
 /** Attaches req.user if a valid session cookie is present. Never blocks the request. */
 function adminHosts() {
@@ -28,7 +28,12 @@ function attachUser(req, res, next) {
       req.user = user;
       req.sessionToken = rawToken;
       // fix97: renew the 30-day cookie together with the session (at most once an hour)
-      if (session._refreshCookie && !(req.cookies && req.cookies.orbit_nr) && res && typeof res.cookie === 'function' && !res.headersSent) { try { res.cookie(COOKIE_NAME, rawToken, cookieOptions()); } catch (e) {} }
+      // fix112: also renewed at once when the browser holds an older browser-only cookie (no PERSIST_MARK),
+      // so closing the browser never signs anyone out. Only signing out, or 30 days with no visit, ends it.
+      const needsPersist = !(req.cookies && req.cookies[PERSIST_MARK]);
+      if ((session._refreshCookie || needsPersist) && res && typeof res.cookie === 'function' && !res.headersSent) {
+        try { res.cookie(COOKIE_NAME, rawToken, cookieOptions(true)); res.cookie(PERSIST_MARK, '1', cookieOptions(true)); if (req.cookies && req.cookies.orbit_nr) res.clearCookie('orbit_nr', { path: '/' }); } catch (e) {}
+      }
     }
   }
   next();

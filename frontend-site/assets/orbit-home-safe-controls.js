@@ -175,38 +175,12 @@
         qs('#floatingLoginBtn');
 
       if (floating) {
-        floating.href = '#';
-        floating.title = 'تسجيل الخروج';
-        floating.setAttribute(
-          'aria-label',
-          'تسجيل الخروج'
-        );
-
-        floating.onclick = async function(e) {
-          e.preventDefault();
-
-          try {
-            const r = await fetch('/api/auth/logout', {
-              method: 'POST',
-              credentials: 'include',
-              cache: 'no-store',
-              headers: {
-                'Accept': 'application/json'
-              }
-            });
-
-            if (!r.ok && r.status !== 401) {
-              throw new Error('logout_failed');
-            }
-
-            window.location.replace('/login.html');
-          } catch (err) {
-            console.error(
-              '[ORBIT FLOATING LOGOUT]',
-              err
-            );
-          }
-        };
+        // fix112: this round button never signs out with one tap; it opens the student's (or admin's) panel.
+        // Signing out stays in the account menu and the student panel, where it is asked on purpose.
+        floating.href = (typeof user !== 'undefined' && user && user.role === 'admin') ? 'https://dashboard.orbitiraq.com/admin.html' : '/student.html';
+        floating.title = 'لوحتي';
+        floating.setAttribute('aria-label', 'لوحتي');
+        floating.onclick = null;
       }
     })
     .catch(function(){});
@@ -509,38 +483,12 @@
         document.getElementById('floatingLoginBtn');
 
       if (floating) {
-        floating.href = '#';
-        floating.title = 'تسجيل الخروج';
-        floating.setAttribute(
-          'aria-label',
-          'تسجيل الخروج'
-        );
-
-        floating.onclick = async function(e) {
-          e.preventDefault();
-
-          try {
-            const r = await fetch('/api/auth/logout', {
-              method: 'POST',
-              credentials: 'include',
-              cache: 'no-store',
-              headers: {
-                'Accept': 'application/json'
-              }
-            });
-
-            if (!r.ok && r.status !== 401) {
-              throw new Error('logout_failed');
-            }
-
-            window.location.replace('/login.html');
-          } catch (err) {
-            console.error(
-              '[ORBIT FLOATING LOGOUT]',
-              err
-            );
-          }
-        };
+        // fix112: this round button never signs out with one tap; it opens the student's (or admin's) panel.
+        // Signing out stays in the account menu and the student panel, where it is asked on purpose.
+        floating.href = (typeof user !== 'undefined' && user && user.role === 'admin') ? 'https://dashboard.orbitiraq.com/admin.html' : '/student.html';
+        floating.title = 'لوحتي';
+        floating.setAttribute('aria-label', 'لوحتي');
+        floating.onclick = null;
       }
     /* Any remaining direct login button in header only */
     document

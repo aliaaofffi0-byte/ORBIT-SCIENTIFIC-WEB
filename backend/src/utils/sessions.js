@@ -6,6 +6,9 @@ const { generateToken, hashToken } = require('./crypto');
 const IDLE_DAYS = 30;
 const IDLE_MS = IDLE_DAYS * 24 * 60 * 60 * 1000;
 const COOKIE_NAME = 'orbit_session';
+// fix112: set beside the session cookie once it is a 30-day cookie. A browser that still holds an older
+// browser-only cookie (from before the 30-day rule) has no mark, so its cookie is renewed on its next visit.
+const PERSIST_MARK = 'orbit_p';
 
 // ORBIT_DEVICE_SESSION_LIMIT_V1
 // Student accounts: maximum 1 mobile session + 1 computer session.
@@ -110,10 +113,11 @@ function validateAndTouchSession(rawToken) {
   const session = db.prepare(`SELECT * FROM sessions WHERE token_hash = ?`).get(tokenHash);
   if (!session) return null;
   if (session.revoked_at) return null;
-  if (new Date(session.expires_at).getTime() < Date.now()) return null;
+  const utc = (v) => { const t = String(v || ''); return new Date(/^\d{4}-\d\d-\d\d \d/.test(t) ? t.replace(' ', 'T') + 'Z' : t).getTime(); }; // fix112: SQLite datetime() is UTC
+  if (utc(session.expires_at) < Date.now()) return null;
   // fix97: no cap on the total age; only 30 days without any visit ends it.
   // The new expiry is written at most once an hour, so normal browsing does not write on every request.
-  const expMs = new Date(session.expires_at).getTime();
+  const expMs = utc(session.expires_at);
   if (IDLE_MS - (expMs - Date.now()) > 60 * 60 * 1000) {
     db.prepare(`UPDATE sessions SET expires_at = ? WHERE id = ?`).run(new Date(Date.now() + IDLE_MS).toISOString(), session.id);
     session._refreshCookie = true;
@@ -151,6 +155,7 @@ function cookieOptions(remember = true) {
 }
 
 module.exports = {
+  PERSIST_MARK,
   COOKIE_NAME,
   createSession,
   validateAndTouchSession,

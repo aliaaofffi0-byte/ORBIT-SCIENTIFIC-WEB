@@ -136,3 +136,20 @@ test('fix98: a second phone signs the first phone out and tells it why; a comput
   assert.equal(first.json.error, 'signed_in_elsewhere');
   assert.equal((await call('GET', '/api/auth/me', undefined, pc.cookie, PC)).status, 200, 'the computer stays');
 });
+
+test('fix112: a browser with an older browser-only cookie (no orbit_p mark) gets a 30-day cookie on its next visit', async () => {
+  const r = await fetch(srv.base + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://orbitiraq.com', 'X-Forwarded-For': '10.8.8.2' }, body: JSON.stringify({ email: 'learner@test.local', password: 'Test-password-123' }) });
+  const all = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
+  assert.ok(all.some((c) => /^orbit_p=1/.test(c) && /Max-Age=2592000/i.test(c)), 'sign-in sets the mark');
+  const session = all.find((c) => c.startsWith('orbit_session=')).split(';')[0];
+  // the old browser sends only the session cookie (no mark), as before the 30-day rule
+  const v = await fetch(srv.base + '/api/auth/me', { headers: { Cookie: session, Origin: 'https://orbitiraq.com' } });
+  assert.equal(v.status, 200);
+  const back = v.headers.getSetCookie ? v.headers.getSetCookie() : [];
+  assert.ok(back.some((c) => c.startsWith('orbit_session=') && /Max-Age=2592000/i.test(c)), 'session cookie renewed as a 30-day cookie');
+  assert.ok(back.some((c) => /^orbit_p=1/.test(c)), 'mark set');
+  // with the mark, a normal visit writes nothing
+  const w = await fetch(srv.base + '/api/auth/me', { headers: { Cookie: session + '; orbit_p=1', Origin: 'https://orbitiraq.com' } });
+  assert.equal(w.status, 200);
+  assert.ok(!(w.headers.getSetCookie ? w.headers.getSetCookie() : []).some((c) => c.startsWith('orbit_session=')), 'no rewrite on every visit');
+});

@@ -9,7 +9,7 @@ const qrcode = require('qrcode');
 const db = require('../db/connection');
 const { requireAuth } = require('../middleware/auth');
 const sessions = require('../utils/sessions');
-const { createSession, revokeSession, revokeAllSessionsForUser, revokeOtherSessionsForUser, cookieOptions, COOKIE_NAME } = sessions;
+const { createSession, revokeSession, revokeAllSessionsForUser, revokeOtherSessionsForUser, cookieOptions, COOKIE_NAME, PERSIST_MARK } = sessions;
 const { generateToken, hashToken, generateReferralCode } = require('../utils/crypto');
 const { logAction } = require('../utils/audit');
 const { sendMail } = require('../utils/mailer');
@@ -274,10 +274,11 @@ router.post('/verify-email', loginLimiter, async (req, res) => {
   if (done.changes !== 1) return res.status(409).json({ error: 'verification_conflict', message: 'تغيّر الحساب أثناء التأكيد. اطلب رمزًا جديدًا.' });
   loginSecurity.clear('verify', normalized, req.ip);
   const verifiedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
-  const shouldRemember = rememberMe !== false; // fix97b: remembered unless the new account unticked "تذكرني"
-  const rawToken = createSession(user.id, req, shouldRemember);
-  res.cookie(COOKIE_NAME, rawToken, cookieOptions(shouldRemember));
-  if (shouldRemember) res.clearCookie('orbit_nr', { path: '/' }); else res.cookie('orbit_nr', '1', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' });
+  // fix112: a new account always stays signed in (30 days from the last visit), like every sign-in.
+  const rawToken = createSession(user.id, req, true);
+  res.cookie(COOKIE_NAME, rawToken, cookieOptions(true));
+  res.cookie(PERSIST_MARK, '1', cookieOptions(true));
+  res.clearCookie('orbit_nr', { path: '/' });
   res.clearCookie('orbit_guest', { path: '/' }); // fix88
   logAction({ actorId: user.id, action: 'email_verified', targetType: 'user', targetId: user.id });
 
@@ -377,6 +378,7 @@ router.post('/login', loginLimiter, async (req, res) => {
   const rawToken = createSession(user.id, req, shouldRemember);
 
   res.cookie(COOKIE_NAME, rawToken, cookieOptions(shouldRemember));
+  res.cookie(PERSIST_MARK, '1', cookieOptions(true));
   res.clearCookie('orbit_guest', { path: '/' }); // fix88
   logAction({ actorId: user.id, action: 'user_login', targetType: 'user', targetId: user.id });
   res.json({ user: publicUser(user) });
@@ -385,7 +387,7 @@ router.post('/login', loginLimiter, async (req, res) => {
 // ---- Logout (current device) ----
 router.post('/logout', requireAuth, (req, res) => {
   revokeSession(req.sessionToken);
-  res.clearCookie(COOKIE_NAME, { path: '/' });
+  res.clearCookie(COOKIE_NAME, { path: '/' }); res.clearCookie(PERSIST_MARK, { path: '/' });
   res.json({ ok: true });
 });
 

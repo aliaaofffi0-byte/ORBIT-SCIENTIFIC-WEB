@@ -1,0 +1,60 @@
+/* fix115: dark mode on the home page. The boxes take the colours of the agency box (navy, teal,
+   a gold, green or cyan glow), in four different mixes, and the colours drift slowly.
+   Plan cards keep their own bronze / gold / diamond colours. Light mode is not touched. */
+@keyframes ogDrift { 0% { background-position: 0% 30%; } 50% { background-position: 100% 70%; } 100% { background-position: 0% 30%; } }
+
+html[data-theme="dark"] :is(.service-card, .course-card, .trainer, .contest-step, .orbit-publish-demo-card, .compare-wrap, .smart-contest, article.panel, .ore-box, .oag-box, .orbit-journal-feature > div, .container.cta, .oag-feature, .ore-box li) {
+  background-color: #071a2f !important;
+  background-size: 220% 220% !important;
+  border: 1px solid rgba(252, 213, 53, .18) !important;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .28) !important;
+  animation: ogDrift 18s ease-in-out infinite !important;
+  transition: border-color .4s ease, box-shadow .4s ease, transform .4s ease !important;
+}
+/* mix A: navy to teal, gold glow (the agency box) */
+html[data-theme="dark"] :is(.service-card, .course-card, .trainer, .contest-step, .orbit-publish-demo-card, .oag-feature):nth-child(4n+1),
+html[data-theme="dark"] .oag-box, html[data-theme="dark"] .smart-contest {
+  background-image: radial-gradient(circle at 15% 20%, rgba(252, 213, 53, .20), transparent 34%), radial-gradient(circle at 85% 85%, rgba(46, 189, 133, .14), transparent 38%), linear-gradient(135deg, #071a2f 0%, #0b2545 50%, #0f3a52 100%) !important;
+}
+/* mix B: deep navy to blue, cyan glow */
+html[data-theme="dark"] :is(.service-card, .course-card, .trainer, .contest-step, .orbit-publish-demo-card, .oag-feature):nth-child(4n+2),
+html[data-theme="dark"] .ore-box, html[data-theme="dark"] .compare-wrap {
+  background-image: radial-gradient(circle at 85% 18%, rgba(51, 176, 222, .22), transparent 36%), radial-gradient(circle at 10% 90%, rgba(252, 213, 53, .10), transparent 40%), linear-gradient(150deg, #061629 0%, #0a2a4d 55%, #0d3557 100%) !important;
+  animation-duration: 22s !important; animation-delay: -6s !important;
+}
+/* mix C: navy to sea green, green glow */
+html[data-theme="dark"] :is(.service-card, .course-card, .trainer, .contest-step, .orbit-publish-demo-card, .oag-feature):nth-child(4n+3),
+html[data-theme="dark"] .orbit-journal-feature > div:first-child, html[data-theme="dark"] article.panel {
+  background-image: radial-gradient(circle at 20% 80%, rgba(46, 189, 133, .20), transparent 38%), radial-gradient(circle at 80% 15%, rgba(252, 213, 53, .12), transparent 34%), linear-gradient(125deg, #071a2f 0%, #0c2f45 50%, #10424a 100%) !important;
+  animation-duration: 20s !important; animation-delay: -11s !important;
+}
+/* mix D: dark indigo navy, soft gold and cyan */
+html[data-theme="dark"] :is(.service-card, .course-card, .trainer, .contest-step, .orbit-publish-demo-card, .oag-feature):nth-child(4n),
+html[data-theme="dark"] .orbit-journal-feature > div:last-child, html[data-theme="dark"] .container.cta {
+  background-image: radial-gradient(circle at 50% 0%, rgba(252, 213, 53, .16), transparent 40%), radial-gradient(circle at 90% 90%, rgba(51, 176, 222, .14), transparent 36%), linear-gradient(160deg, #08182c 0%, #0e2440 55%, #123a55 100%) !important;
+  animation-duration: 24s !important; animation-delay: -3s !important;
+}
+html[data-theme="dark"] :is(.service-card, .course-card, .trainer, .orbit-publish-demo-card, .contest-step):hover {
+  border-color: rgba(252, 213, 53, .42) !important; box-shadow: 0 26px 70px rgba(0, 0, 0, .34), 0 0 0 1px rgba(252, 213, 53, .12) !important; transform: translateY(-3px);
+}
+/* small boxes inside a box: lighter, so the box itself stays the main colour */
+html[data-theme="dark"] :is(.oag-feature, .ore-box li) { box-shadow: none !important; animation: none !important; }
+
+/* the light theme makes the page text navy; on dark it is light again */
+html[data-theme="dark"] body { color: #eaf4fb; }
+html[data-theme="dark"] :is(.plans-intro h2, .comparison-table th, .comparison-table td) { color: #eaf4fb !important; }
+
+/* text on these boxes: clear on dark (the light theme gives some headings navy) */
+html[data-theme="dark"] :is(.service-card, .course-card, .trainer, .contest-step, .orbit-publish-demo-card, .compare-wrap, .smart-contest, article.panel, .orbit-journal-feature > div, .container.cta) :is(h2, h3, h4, strong) { color: #ffffff !important; }
+html[data-theme="dark"] :is(.service-card, .course-card, .trainer, .contest-step, .orbit-publish-demo-card, .smart-contest, article.panel, .orbit-journal-feature > div, .container.cta) :is(p, li, small) { color: #d3e3f1 !important; opacity: 1 !important; }
+html[data-theme="dark"] :is(.course-body h3, .card h3, .panel h3, .section-head h2) { color: #ffffff !important; }
+html[data-theme="dark"] .section-head p { color: #c6d8e8 !important; }
+html[data-theme="dark"] .orbit-journal-feature > div:first-child > span:first-child { background: rgba(51, 176, 222, .14) !important; border-color: rgba(51, 176, 222, .45) !important; color: #8fdcf5 !important; }
+html[data-theme="dark"] .orbit-journal-feature > div:first-child :is(div, p) { color: #d3e3f1 !important; }
+html[data-theme="dark"] .orbit-journal-feature > div:last-child * { color: #eaf4fb !important; }
+html[data-theme="dark"] .orbit-journal-feature > div:last-child > div:first-child { border-color: rgba(255, 255, 255, .25) !important; }
+html[data-theme="dark"] .orbit-journal-feature .mini-item { background: rgba(255, 255, 255, .07) !important; color: #eaf4fb !important; border: 1px solid rgba(252, 213, 53, .2) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="dark"] :is(.service-card, .course-card, .trainer, .contest-step, .orbit-publish-demo-card, .compare-wrap, .smart-contest, article.panel, .ore-box, .oag-box, .orbit-journal-feature > div, .container.cta, .oag-feature, .ore-box li) { animation: none !important; }
+}

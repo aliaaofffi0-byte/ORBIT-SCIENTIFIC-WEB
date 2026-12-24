@@ -1259,6 +1259,22 @@ router.post('/p2p/pay-membership', requireAuth, (req, res) => {
       const utc = (v) => { const t = String(v || ''); return new Date(/^\d{4}-\d\d-\d\d \d/.test(t) ? t.replace(' ', 'T') + 'Z' : t).getTime(); }; // SQLite datetime() has no zone: it is UTC
       const leftMs = act && act.expires_at ? utc(act.expires_at) - Date.now() : Infinity;
       const renewing = !!act && leftMs <= RENEW_DAYS * 86400000 && Number(tier.sort_order) >= Number(act.sort_order);
+      // fix114: before the window, a higher tier is an upgrade: pay the difference for the days left,
+      // the new tier starts now and keeps the current end date (and the current billing cycle).
+      if (act && !renewing && Number(tier.sort_order) > Number(act.sort_order)) {
+        const ins = require('../utils/membershipInsights');
+        const cur = db.prepare('SELECT um.*, t.id tid FROM user_memberships um JOIN membership_tiers t ON t.id = um.tier_id WHERE um.user_id = ? AND um.status = ? ORDER BY um.id DESC LIMIT 1').get(req.user.id, 'active');
+        const fromTier = db.prepare('SELECT * FROM membership_tiers WHERE id = ?').get(cur.tid);
+        const q = ins.upgradeQuote(cur, fromTier, tier);
+        if (!(q.diff_cents > 0)) throw p2pFail(400, 'سعر الترقية غير صالح');
+        const led = sp.spend(req.user.id, q.diff_cents, 'membership-upgrade:' + act.code + '>' + tier.code + ':' + q.cycle, { dedupe: 'membership', cap: sp.membershipCap() });
+        const id = Number(db.prepare("INSERT INTO user_memberships (user_id, tier_id, status, payment_method, billing_cycle, proof_image_url) VALUES (?, ?, 'pending', 'orbit_balance', ?, ?)").run(req.user.id, tier.id, q.cycle, 'orbit-balance:' + led).lastInsertRowid);
+        require('../utils/membershipService').approveMembership(id, null);
+        db.prepare('UPDATE user_memberships SET expires_at = ? WHERE id = ?').run(cur.expires_at, id);
+        // the referral commission (held for an admin) is on what was paid now, not the plan's full price
+        db.prepare("UPDATE p2p_held_commissions SET amount_paid_cents = ? WHERE source_type = 'membership' AND source_id = ?").run(q.diff_cents, id);
+        return { price: q.diff_cents, membershipId: id, tier: tier.code, cycle: q.cycle, renewed: true, upgraded: true, difference: true, expiresAt: cur.expires_at };
+      }
       if (act && !renewing) {
         const lower = leftMs <= RENEW_DAYS * 86400000;
         const e = sp.fail(409, lower
@@ -1284,7 +1300,7 @@ router.post('/p2p/pay-membership', requireAuth, (req, res) => {
       return { price, membershipId: id, tier: tier.code, cycle, renewed: renewing, upgraded: renewing && tier.code !== act.code, expiresAt };
     })();
     try { logAction({ actorId: req.user.id, action: 'membership_paid_orbit_balance', targetType: 'user_membership', targetId: out.membershipId, meta: out }); } catch (e) {}
-    res.json({ ok: true, status: 'active', message: out.renewed ? (out.upgraded ? 'تمت الترقية، ومزايا باقتك الجديدة تبدأ الآن.' : 'تم تجديد باقتك.') : 'تم الدفع من رصيدك وتفعيل الباقة.', renewed: out.renewed, upgraded: out.upgraded, expires_at: out.expiresAt, paid_cents: out.price, balance_cents: p2pBalance(req.user.id) });
+    res.json({ ok: true, status: 'active', difference: !!out.difference, message: out.renewed ? (out.upgraded ? 'تمت الترقية، ومزايا باقتك الجديدة تبدأ الآن.' : 'تم تجديد باقتك.') : 'تم الدفع من رصيدك وتفعيل الباقة.', renewed: out.renewed, upgraded: out.upgraded, expires_at: out.expiresAt, paid_cents: out.price, balance_cents: p2pBalance(req.user.id) });
   } catch (e) { p2pErr(res, e, 'pay-membership'); }
 });
 

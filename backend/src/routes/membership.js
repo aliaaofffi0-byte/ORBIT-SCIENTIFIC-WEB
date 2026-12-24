@@ -34,6 +34,12 @@ router.get('/insights', requireAuth, (req, res) => {
   catch (e) { console.error('[membership insights]', e.message); res.status(500).json({ error: 'insights_failed' }); }
 });
 
+// ---- fix114: the plan cards on the site: the member's own plan, and the difference to pay for each higher one ----
+router.get('/plan-state', requireAuth, (req, res) => {
+  try { res.set('Cache-Control', 'no-store'); res.json(require('../utils/membershipInsights').planState(req.user.id)); }
+  catch (e) { console.error('[membership plan-state]', e.message); res.status(500).json({ error: 'plan_state_failed' }); }
+});
+
 // ---- Request a membership tier (manual payment, becomes 'pending') ----
 router.post('/subscribe', requireAuth, require('../utils/manualPayments').manualPaymentsGuard, uploadProof.single('proof'), proofSignatureGuard, clamavUploadGuard, (req, res) => {
   const { tierCode, billingCycle } = req.body || {};

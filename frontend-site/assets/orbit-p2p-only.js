@@ -32,7 +32,7 @@
       if(purpose==='course'){ var t=setInterval(function(){var b=el('opBalBox'); if(b){clearInterval(t); if(b.parentNode!==main) main.appendChild(b); if(!el('opSteps')){var s=document.createElement('div');s.id='opSteps';s.innerHTML=steps;b.appendChild(s);}}},400); setTimeout(function(){clearInterval(t)},15000); return; }
       if(purpose!=='membership') return;
       var tierCode=q.get('tier'), cycle=q.get('cycle')==='annual'?'annual':'monthly';
-      Promise.all([fetch('/api/membership/tiers').then(function(r){return r.json()}),fetch('/api/content/p2p/me',{credentials:'include'}).then(function(r){return r.ok?r.json():{}}),fetch('/api/membership/mine',{credentials:'include'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}})]).then(function(x){
+      Promise.all([fetch('/api/membership/tiers').then(function(r){return r.json()}),fetch('/api/content/p2p/me',{credentials:'include'}).then(function(r){return r.ok?r.json():{}}),fetch('/api/membership/mine',{credentials:'include'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}}),fetch('/api/membership/plan-state',{credentials:'include',cache:'no-store'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}})]).then(function(x){
         var tiers=(x[0]&&(x[0].tiers||x[0]))||[], tier=tiers.filter(function(t){return String(t.code)===String(tierCode)})[0]; if(!tier) return;
         // fix74 (third review, point 3): an active plan is never replaced; say so before any button.
         var act=(x[2]||{}).active;
@@ -41,6 +41,29 @@
         var rank=function(c){var t=tiers.filter(function(x){return String(x.code)===String(c)})[0];return t?Number(t.sort_order)||0:0};
         var left=act&&act.expires_at?utc(act.expires_at)-Date.now():Infinity, inWin=left<=7*86400000;
         var renewing=!!act && left>0 && inWin && rank(tierCode)>=rank(act.tier_code);
+        // fix114: a higher plan before the window: pay only the difference for the days left.
+        var up=((x[3]||{}).options||[]).filter(function(o){return String(o.code)===String(tierCode)&&o.mode==='difference'})[0];
+        if(act && up){
+          var esc=function(v){return String(v||'').replace(/[<>&"]/g,'')}, fromName=esc((x[3].active||{}).name_ar||act.tier_code), toName=esc(up.name_ar||tier.name_ar||tierCode);
+          var bal2=(x[1]||{}).balance_cents||0, ok2=bal2>=up.price_cents;
+          var u=document.createElement('div'); u.id='opBalBox'; u.style.cssText=box; u.setAttribute('data-no-translate','');
+          u.innerHTML='<b style="font-size:17px">⬆️ طوّر باقتك من '+fromName+' إلى '+toName+'</b>'+
+            '<div style="margin:6px 0">تدفع <b>الفرق بس</b> بين الباقتين للأيام الباقية من اشتراكك: <b style="font-size:20px">'+bdi(usd(up.price_cents))+'</b></div>'+
+            '<div style="font-size:14px;color:#5b4a00">مزايا '+toName+' تبدأ هسه، وباقتك تنتهي بنفس موعدها: <b>'+bdi(String(act.expires_at||'').slice(0,10))+'</b>.</div>'+
+            (ok2?'<button type="button" id="opPayUp" style="'+btn+';background:#2ebd85;color:#fff">ادفع الفرق '+usd(up.price_cents)+' وطوّر باقتك</button>'
+               :'<div style="color:#7a5b00">تحتاج '+bdi(usd(up.price_cents-bal2))+' بعد.</div><a href="/p2p.html?amount='+Math.ceil((up.price_cents-bal2)/100)+'&back='+encodeURIComponent(location.pathname+location.search)+'" style="'+btn+';background:#fcd535;color:#181a20">اشحن رصيدك من وكيل ←</a>')+
+            '<div id="opPayMsg" style="font-size:13px;margin-top:6px"></div>';
+          main.appendChild(u);
+          var ub=el('opPayUp'), ukey=idemKey(); if(ub) ub.onclick=function(){
+            if(!confirm('راح ينخصم '+usd(up.price_cents)+' من رصيدك وتتطور باقتك إلى '+toName+'. متابعة؟')) return;
+            ub.disabled=true; ub.textContent='جاري الدفع...';
+            fetch('/api/content/p2p/pay-membership',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','Idempotency-Key':ukey},body:JSON.stringify({tierCode:tierCode,billingCycle:up.cycle})})
+              .then(function(r){return r.json().then(function(d){if(!r.ok) throw new Error(d.message||'تعذر الدفع');return d})})
+              .then(function(){el('opPayMsg').innerHTML='<b style="color:#1a8f62">✅ تطورت باقتك إلى '+toName+'!</b>';setTimeout(function(){location.href='/student.html'},1200)})
+              .catch(function(e){el('opPayMsg').innerHTML='<b style="color:#c9283e">'+esc(e.message)+'</b>';ub.disabled=false;ub.textContent='ادفع الفرق '+usd(up.price_cents)+' وطوّر باقتك';});
+          };
+          return;
+        }
         if(act && !renewing && (!act.expires_at || left>0)){
           var w=document.createElement('div'); w.id='opBalBox'; w.style.cssText=box;
           w.innerHTML='<b style="font-size:16px">ℹ️ عندك باقة فعالة</b><div>باقتك الحالية <b>'+String(act.name_ar||((tiers.filter(function(t){return String(t.code)===String(act.tier_code)})[0]||{}).name_ar)||act.tier_code||'').replace(/[<>&"]/g,'')+'</b> فعالة لغاية <b>'+String(act.expires_at||'').slice(0,10)+'</b>.</div><div>'+(inWin?'الباقة الأقل تكدر تختارها بعد ما تنتهي باقتك.':'التجديد ينفتح قبل نهاية باقتك بـ 7 أيام، حتى ما تضيع أيامك المدفوعة.')+'</div><a href="/student.html" style="'+btn+';background:#2ebd85;color:#fff">رجوع للوحتي ←</a>';

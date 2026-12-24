@@ -91,4 +91,38 @@ function insights(userId) {
   return out;
 }
 
-module.exports = { insights, RENEW_WINDOW_DAYS };
+// fix114: moving up a tier before the renewal window: the member pays only the difference between
+// the two plans for the days left, the new tier starts now and ends on the same day as the old one.
+// Used by pay-membership (the price charged) and by the plan cards on the site (the price shown).
+const DAY = 86400000;
+const utcMs = (v) => { const t = String(v || ''); return new Date(/^\d{4}-\d\d-\d\d \d/.test(t) ? t.replace(' ', 'T') + 'Z' : t).getTime(); };
+function upgradeQuote(act, from, to) {
+  const cycle = act.billing_cycle === 'annual' ? 'annual' : 'monthly';
+  const periodMs = (cycle === 'annual' ? 365 : 30) * DAY;
+  const leftMs = act.expires_at ? Math.max(0, utcMs(act.expires_at) - Date.now()) : periodMs;
+  const full = Math.max(0, priceOf(to, cycle) - priceOf(from, cycle));
+  const diff = full > 0 ? Math.max(100, Math.ceil(full * Math.min(leftMs, periodMs) / periodMs)) : 0;
+  return { cycle, diff_cents: Math.min(diff, full || diff), full_diff_cents: full, days_left: Math.ceil(leftMs / DAY), expires_at: act.expires_at };
+}
+
+// What the plan cards show a signed-in member: which plan is theirs, and for each higher plan
+// the difference they would pay now. Nothing for someone without a plan.
+function planState(userId) {
+  const m = getActiveMembership(userId);
+  if (!m) return { active: null, options: [] };
+  const tier = db.prepare('SELECT * FROM membership_tiers WHERE id = ?').get(m.tier_id);
+  const leftMs = m.expires_at ? utcMs(m.expires_at) - Date.now() : Infinity;
+  const renewal = leftMs <= RENEW_WINDOW_DAYS * DAY;
+  const higher = db.prepare('SELECT * FROM membership_tiers WHERE sort_order > ? ORDER BY sort_order ASC').all(tier.sort_order);
+  return {
+    active: { code: tier.code, name_ar: tier.name_ar, name_en: tier.name_en, sort_order: n(tier.sort_order), billing_cycle: m.billing_cycle, expires_at: m.expires_at, renewal_window: renewal },
+    options: higher.map((t) => {
+      const q = upgradeQuote(m, tier, t);
+      // in the renewal window the higher plan is bought for a new full period instead (fix100)
+      return { code: t.code, name_ar: t.name_ar, name_en: t.name_en, mode: renewal ? 'renew_up' : 'difference', price_cents: renewal ? priceOf(t, m.billing_cycle) : q.diff_cents, full_diff_cents: q.full_diff_cents, cycle: q.cycle };
+    }),
+    lower: db.prepare('SELECT code FROM membership_tiers WHERE sort_order < ?').all(tier.sort_order).map((r) => r.code),
+  };
+}
+
+module.exports = { insights, planState, upgradeQuote, RENEW_WINDOW_DAYS };

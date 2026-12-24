@@ -49,6 +49,6 @@
   P.header = function (active) {
     var h = document.getElementById('opHead'); if (!h) return;
     var tabs = [['/p2p.html', 'شراء رصيد', 'market'], ['/p2p.html?side=buy', 'سحب رصيد', 'cashout'], ['/p2p-orders.html', 'طلباتي ورصيدي', 'orders'], ['/p2p-agent.html', 'لوحة الوكيل', 'agent']];
-    h.innerHTML = '<a class="op-brand" href="/">ORB<span>I</span>T <small>P2P</small></a><nav>' + tabs.map(function (t) { return '<a href="' + t[0] + '"' + (t[2] === active ? ' class="on"' : '') + '>' + t[1] + '</a>'; }).join('') + '</nav><a class="op-home" href="/">← الرئيسية</a>';
+    h.innerHTML = '<a class="op-brand" href="/" data-no-translate>ORB<span>I</span>T <small>P2P</small></a><nav>' + tabs.map(function (t) { return '<a href="' + t[0] + '"' + (t[2] === active ? ' class="on"' : '') + '>' + t[1] + '</a>'; }).join('') + '</nav><a class="op-home" href="/">← الرئيسية</a>';
   };
 })();

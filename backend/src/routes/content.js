@@ -1201,6 +1201,21 @@ router.patch('/p2p/agent/ads/:id', requireAuth, (req, res) => {
   } catch (e) { p2pErr(res, e, 'ad-edit'); }
 });
 
+// ---- fix118: today's occasion (site decoration) and the new-year offer ----
+router.get('/occasions/current', (req, res) => {
+  try {
+    const pr = require('../utils/promo');
+    const uid = req.user && req.user.id;
+    res.set('Cache-Control', 'no-store');
+    res.json({ occasion: require('../utils/occasions').current(), promo: { active: pr.active(), percent: pr.OFFER.percent, ends_at: pr.OFFER.endsAt, eligible: uid ? pr.eligible(uid) : null } });
+  } catch (e) { res.json({ occasion: null, promo: null }); }
+});
+router.get('/occasions/unsubscribe', (req, res) => {
+  const uid = Number(req.query.u), ok = uid > 0 && require('../utils/occasionMailer').checkOptout(uid, req.query.t);
+  if (ok) db.prepare('INSERT OR IGNORE INTO mail_optout (user_id) VALUES (?)').run(uid);
+  res.set('Content-Type', 'text/html; charset=utf-8').status(ok ? 200 : 400).send('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbit</title><div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:480px;margin:60px auto;padding:28px;border-radius:18px;background:#0b2545;color:#fff;text-align:center;line-height:2"><h2 style="margin:0 0 8px">' + (ok ? 'تم إيقاف رسائل المناسبات' : 'الرابط غير صالح') + '</h2><p style="margin:0;color:#cfe0ee">' + (ok ? 'ما راح توصلك رسائل التهنئة بعد. رسائل حسابك المهمة (مثل رمز التحقق) تبقى توصلك.' : 'افتح الرابط من الرسالة نفسها.') + '</p><p><a href="https://orbitiraq.com" style="color:#fcd535">رجوع لأوربت</a></p></div>');
+});
+
 // ---- spend Orbit balance on a course ----
 router.post('/p2p/pay-course', requireAuth, (req, res) => {
   try {
@@ -1266,11 +1281,12 @@ router.post('/p2p/pay-membership', requireAuth, (req, res) => {
         const cur = db.prepare('SELECT um.*, t.id tid FROM user_memberships um JOIN membership_tiers t ON t.id = um.tier_id WHERE um.user_id = ? AND um.status = ? ORDER BY um.id DESC LIMIT 1').get(req.user.id, 'active');
         const fromTier = db.prepare('SELECT * FROM membership_tiers WHERE id = ?').get(cur.tid);
         const q = ins.upgradeQuote(cur, fromTier, tier);
+        q.diff_cents = require('../utils/promo').apply(req.user.id, q.diff_cents); // fix118: the new-year offer
         if (!(q.diff_cents > 0)) throw p2pFail(400, 'سعر الترقية غير صالح');
         const led = sp.spend(req.user.id, q.diff_cents, 'membership-upgrade:' + act.code + '>' + tier.code + ':' + q.cycle, { dedupe: 'membership', cap: sp.membershipCap() });
         const id = Number(db.prepare("INSERT INTO user_memberships (user_id, tier_id, status, payment_method, billing_cycle, proof_image_url) VALUES (?, ?, 'pending', 'orbit_balance', ?, ?)").run(req.user.id, tier.id, q.cycle, 'orbit-balance:' + led).lastInsertRowid);
         require('../utils/membershipService').approveMembership(id, null);
-        db.prepare('UPDATE user_memberships SET expires_at = ? WHERE id = ?').run(cur.expires_at, id);
+        db.prepare('UPDATE user_memberships SET expires_at = ?, price_paid_cents = ? WHERE id = ?').run(cur.expires_at, q.diff_cents, id);
         // the referral commission (held for an admin) is on what was paid now, not the plan's full price
         db.prepare("UPDATE p2p_held_commissions SET amount_paid_cents = ? WHERE source_type = 'membership' AND source_id = ?").run(q.diff_cents, id);
         return { price: q.diff_cents, membershipId: id, tier: tier.code, cycle: q.cycle, renewed: true, upgraded: true, difference: true, expiresAt: cur.expires_at };
@@ -1282,7 +1298,7 @@ router.post('/p2p/pay-membership', requireAuth, (req, res) => {
           : 'عندك باقة ' + (act.name_ar || act.code) + ' فعالة لغاية ' + String(act.expires_at || '').slice(0, 10) + '. التجديد يفتح قبل نهايتها بـ ' + RENEW_DAYS + ' أيام، حتى ما تضيع أيامك المدفوعة.', 'active_membership');
         e.expiresAt = act.expires_at; throw e;
       }
-      const price = cycle === 'annual' ? (tier.annual_price_cents || tier.monthly_price_cents * 12) : tier.monthly_price_cents;
+      const price = require('../utils/promo').apply(req.user.id, cycle === 'annual' ? (tier.annual_price_cents || tier.monthly_price_cents * 12) : tier.monthly_price_cents); // fix118: the new-year offer
       if (!(price > 0)) throw p2pFail(400, 'سعر الباقة غير صالح');
       // point 5 (platform decision): plans have a higher daily cap ($1000 by default) so the annual Diamond plan can be bought.
       const led = sp.spend(req.user.id, price, 'membership:' + tier.code + ':' + cycle, { dedupe: 'membership:', cap: sp.membershipCap() });
@@ -1290,6 +1306,10 @@ router.post('/p2p/pay-membership', requireAuth, (req, res) => {
       // Like pay-course: the money is already deducted in this transaction, so it activates at once, as the system.
       // The referral commission on it is held for an admin (membershipService, point 4).
       require('../utils/membershipService').approveMembership(id, null);
+      // fix118: what was charged (the offer can lower it) is kept on the plan, and the held referral
+      // commission is on that amount, not on the list price
+      db.prepare('UPDATE user_memberships SET price_paid_cents = ? WHERE id = ?').run(price, id);
+      db.prepare("UPDATE p2p_held_commissions SET amount_paid_cents = ? WHERE source_type = 'membership' AND source_id = ?").run(price, id);
       let expiresAt = null;
       if (renewing) {
         // approveMembership counted the period from now; count it from the old end date instead.

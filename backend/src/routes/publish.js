@@ -587,6 +587,8 @@ router.post(
     }
 
     const maxApc = req.body?.maxApcUsd !== undefined && req.body?.maxApcUsd !== '' ? Number(req.body.maxApcUsd) : null;
+    // fix118: the price kept on the case is what is charged (the new-year offer for new accounts)
+    const casePrice = fromBalance ? require('../utils/promo').apply(req.user.id, SUPPORT_PRICE_USD_CENTS) : SUPPORT_PRICE_USD_CENTS;
     const insertCase = (proofForCase) => db.prepare(`
       INSERT INTO orbit_publish_cases (
         case_code,user_id,researcher_name,email,phone,country,university,college,
@@ -623,7 +625,7 @@ router.post(
       String(req.body?.priorDecision || '').trim() || null,
       paymentMethod,
       proofForCase,
-      SUPPORT_PRICE_USD_CENTS,
+      casePrice,
       fromBalance ? 'preparing' : 'payment_pending',
       fromBalance ? 'approved' : 'pending'
     );
@@ -645,7 +647,7 @@ router.post(
         let proofForCase = proofUrl;
         if (fromBalance) {
           sp.claimKey(req.user.id, key, 'publish-case');
-          proofForCase = 'orbit-balance:' + sp.spend(req.user.id, SUPPORT_PRICE_USD_CENTS, 'publish-case:' + caseCode, { dedupe: 'publish-case:' });
+          proofForCase = 'orbit-balance:' + sp.spend(req.user.id, casePrice, 'publish-case:' + caseCode, { dedupe: 'publish-case:' });
         }
         const r = insertCase(proofForCase);
         insertEvent(r.lastInsertRowid);

@@ -37,7 +37,7 @@ function reconcile(day) {
     const inRange = (col) => `${col} LIKE 'orbit-balance:%' AND CAST(substr(${col}, 15) AS INTEGER) BETWEEN ${lo} AND ${hi}`;
     items.push(...linked(`SELECT 'course' kind, s.id ref_id, s.user_id, s.proof_image_url proof, s.price_paid_cents amount_cents, c.slug label FROM subscriptions s JOIN courses c ON c.id = s.course_id WHERE ${inRange('s.proof_image_url')}`));
     items.push(...linked(`SELECT 'membership' kind, um.id ref_id, um.user_id, um.proof_image_url proof,
-        CASE um.billing_cycle WHEN 'annual' THEN COALESCE(t.annual_price_cents, t.monthly_price_cents * 12) ELSE t.monthly_price_cents END amount_cents, t.code label
+        COALESCE(um.price_paid_cents, CASE um.billing_cycle WHEN 'annual' THEN COALESCE(t.annual_price_cents, t.monthly_price_cents * 12) ELSE t.monthly_price_cents END) amount_cents, t.code label
       FROM user_memberships um JOIN membership_tiers t ON t.id = um.tier_id WHERE ${inRange('um.proof_image_url')}`));
     items.push(...linked(`SELECT 'publish_access' kind, id ref_id, user_id, proof_image_url proof, price_usd_cents amount_cents, 'journal-explorer' label FROM orbit_publish_access_requests WHERE ${inRange('proof_image_url')}`));
     items.push(...linked(`SELECT 'publish_case' kind, id ref_id, user_id, proof_image_url proof, support_price_usd_cents amount_cents, case_code label FROM orbit_publish_cases WHERE ${inRange('proof_image_url')}`));

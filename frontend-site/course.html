@@ -728,7 +728,7 @@ async function boot() {
   const priceLine = document.getElementById('priceLine');
   if (p.discountPercent > 0) {
     priceLine.innerHTML = `<span class="price-final">${money(p.finalPriceCents)}</span><span class="price-original">${money(p.originalPriceCents)}</span>`;
-    document.getElementById('discountChip').innerHTML = `<span class="discount-chip">خصم ${p.discountPercent}% (${p.membershipTierCode})</span>`;
+    document.getElementById('discountChip').innerHTML = `<span class="discount-chip">خصم ${p.discountPercent}% (${p.promoApplied ? 'عرض رأس السنة' : (p.membershipTierCode || '')})</span>`;
   } else {
     priceLine.innerHTML = `<span class="price-final">${money(p.originalPriceCents)}</span>`;
   }
@@ -2053,4 +2053,5 @@ if(document.readyState === 'loading'){
 <div id="orbitStickyBuy" aria-hidden="true"><div class="p"><small>سعر الكورس</small><span id="orbitStickyPrice"></span></div><button type="button" id="orbitStickyBtn">اشترك الآن</button></div>
 <script src="/assets/orbit-course-sticky.js?v=1" defer></script>
 <link rel="stylesheet" href="/assets/orbit-mm-theme.css?v=2">
+<script src="/assets/orbit-festive.js?v=1" defer></script>
 </body></html>

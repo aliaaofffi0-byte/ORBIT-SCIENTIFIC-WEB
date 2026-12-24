@@ -119,7 +119,8 @@ function planState(userId) {
     options: higher.map((t) => {
       const q = upgradeQuote(m, tier, t);
       // in the renewal window the higher plan is bought for a new full period instead (fix100)
-      return { code: t.code, name_ar: t.name_ar, name_en: t.name_en, mode: renewal ? 'renew_up' : 'difference', price_cents: renewal ? priceOf(t, m.billing_cycle) : q.diff_cents, full_diff_cents: q.full_diff_cents, cycle: q.cycle };
+      const pr = require('./promo');
+      return { code: t.code, name_ar: t.name_ar, name_en: t.name_en, mode: renewal ? 'renew_up' : 'difference', price_cents: pr.apply(userId, renewal ? priceOf(t, m.billing_cycle) : q.diff_cents), full_diff_cents: q.full_diff_cents, cycle: q.cycle };
     }),
     lower: db.prepare('SELECT code FROM membership_tiers WHERE sort_order < ?').all(tier.sort_order).map((r) => r.code),
   };

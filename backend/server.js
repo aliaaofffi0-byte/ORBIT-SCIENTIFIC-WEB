@@ -250,4 +250,6 @@ app.use('/api', function (req, res, next) { /* orbit-fix21-api-404 */ if (res.he
 
 app.listen(PORT, '127.0.0.1', () => {
   console.log(`[orbit] backend listening on 127.0.0.1:${PORT}`);
+  // fix118: greeting e-mails for occasions and the new-year welcome offer (live backend only)
+  try { if (require('./src/utils/occasionMailer').start()) console.log('[occasions] mailer on'); } catch (e) { console.error('[occasions] not started:', e.message); }
 });

@@ -26,10 +26,8 @@ function getActiveMembership(userId) {
  *   discount_percent = membership.all_courses_open ? 100 : (membership ? membership.discount_percent : 0)
  *   final_price_cents = round(course.price_cents * (1 - discount_percent / 100))
  *
- * Only ONE discount source exists in this system (the active membership tier).
- * If/when other discount sources are added later (e.g. coupons), this function
- * must be updated explicitly to take the MAX of all applicable discounts,
- * never the sum - discounts never stack.
+ * Two discount sources: the active membership tier and (fix118) the new-year offer for
+ * new accounts. The MAX of the two applies, never the sum - discounts never stack.
  */
 function calculateCoursePrice(userId, course) {
   const membership = getActiveMembership(userId);
@@ -37,12 +35,17 @@ function calculateCoursePrice(userId, course) {
   if (membership) {
     discountPercent = membership.all_courses_open ? 100 : membership.discount_percent;
   }
+  // fix118: the new-year offer for new accounts; the higher discount counts, never both.
+  const promo = require('./promo').percentFor(userId);
+  const promoApplied = promo > Number(discountPercent || 0);
+  if (promoApplied) discountPercent = promo;
   const finalPriceCents = Math.round(course.price_cents * (1 - discountPercent / 100));
   return {
     originalPriceCents: course.price_cents,
     discountPercent,
     finalPriceCents,
     membershipTierCode: membership ? membership.tier_code : null,
+    promoApplied,
   };
 }
 

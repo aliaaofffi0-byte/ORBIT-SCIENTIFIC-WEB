@@ -94,3 +94,13 @@ body.ou .ou-row.cur { background: var(--mm-ice) !important; box-shadow: inset 4p
 body.ou .ou-by a, body.ou .ou-crumb a { color: var(--mm-cyan) !important; }
 body.ou .ou-ins h3 { color: var(--mm-navy) !important; text-decoration: none !important; }
 body.ou .ou-tabs button.on { color: var(--mm-navy) !important; border-color: var(--mm-navy) !important; }
+
+/* fix108: home page weekly-journal cards turn light, so the navy text is clear */
+.orbit-journal-feature > div:first-child { background: var(--mm-ice) !important; border-color: #cfe6f0 !important; color: var(--mm-navy) !important; }
+.orbit-journal-feature > div:first-child > span:first-child { background: #fff !important; border-color: var(--mm-cyan) !important; color: #1f8fb8 !important; }
+.orbit-journal-feature > div:first-child h2 { color: var(--mm-navy) !important; }
+.orbit-journal-feature > div:first-child div, .orbit-journal-feature > div:first-child p { color: #3d5670 !important; opacity: 1 !important; }
+.orbit-journal-feature .mini-item { background: #fff !important; color: var(--mm-navy) !important; border: 1px solid #cfe6f0 !important; }
+.orbit-journal-feature > div:last-child { background: radial-gradient(circle at 70% 20%, rgba(255,255,255,.6), transparent 35%), linear-gradient(160deg, var(--mm-sky), #dff2f9) !important; border-color: #cfe6f0 !important; }
+.orbit-journal-feature > div:last-child * { color: var(--mm-navy) !important; }
+.orbit-journal-feature > div:last-child > div:first-child { border-color: rgba(36,59,83,.25) !important; }

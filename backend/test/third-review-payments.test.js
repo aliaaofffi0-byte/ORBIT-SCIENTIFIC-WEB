@@ -154,7 +154,7 @@ test('3: an active plan is not replaced: a second purchase is refused and the pa
 test('4: the referral commission on a plan paid from balance is held for an admin, not paid at once', () => {
   const u = U['plan@t.local'];
   const held = ro().prepare("SELECT * FROM p2p_held_commissions WHERE source_type = 'membership' AND buyer_user_id = ? ORDER BY id").all(u.id);
-  assert.equal(held.length, 2); assert.ok(held.every((h) => h.status === 'pending'));
+  assert.equal(held.length, 1, 'fix116: only the first payment earns the referrer'); assert.ok(held.every((h) => h.status === 'pending'));
   assert.equal(held[0].amount_paid_cents, 5000);
   assert.equal(one("SELECT COUNT(*) n FROM referral_commissions WHERE source_type = 'membership'").n, 0, 'nothing paid out');
 });

@@ -41,7 +41,11 @@ function approveSubscription(subscriptionId, adminId) {
   if (sub.price_paid_cents && sub.price_paid_cents > 0 && adminId == null && sub.purchase_source === 'orbit_balance') {
     // Second review, P2P instant activation: the course opens at once, but the referral
     // commission on it waits for an admin (p2p_held_commissions).
-    db.prepare("INSERT OR IGNORE INTO p2p_held_commissions (source_type, source_id, subscription_id, buyer_user_id, amount_paid_cents) VALUES ('subscription', ?, ?, ?, ?)").run(subscriptionId, subscriptionId, sub.user_id, sub.price_paid_cents);
+    // fix116: a commission is held only for the buyer's first payment, and only if someone referred them.
+    const rf = require('./referral');
+    if (rf.isFirstPayment(sub.user_id, 'subscription', subscriptionId) && rf.hasReferrer(sub.user_id)) {
+      db.prepare("INSERT OR IGNORE INTO p2p_held_commissions (source_type, source_id, subscription_id, buyer_user_id, amount_paid_cents) VALUES ('subscription', ?, ?, ?, ?)").run(subscriptionId, subscriptionId, sub.user_id, sub.price_paid_cents);
+    }
   } else if (sub.price_paid_cents && sub.price_paid_cents > 0) {
     creditReferralCommissionIfEligible({
       buyerUserId: sub.user_id,

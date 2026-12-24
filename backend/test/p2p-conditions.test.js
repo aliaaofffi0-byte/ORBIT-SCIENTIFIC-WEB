@@ -10,6 +10,9 @@ test.before(async () => {
   uid = addUser(ctx.db, { email: 'p2p-student@test.local' });
   for (const s of ['p2p-a', 'p2p-b']) insert(ctx.db, 'courses', { slug: s, status: 'active', price_cents: 1000 });
   ctx.db.prepare('INSERT INTO p2p_balances (user_id, balance_cents) VALUES (?, 5000)').run(uid);
+  // fix116: a commission is held only for a buyer someone referred
+  const refId = addUser(ctx.db, { email: 'p2p-referrer@test.local' });
+  ctx.db.prepare("INSERT INTO referrals (referrer_id, referred_id, expires_at) VALUES (?, ?, datetime('now','+30 days'))").run(refId, uid);
   ctx.db.close();
   srv = await startServer(ctx.file, { ORBIT_P2P_DAILY_SPEND_CAP_CENTS: '1500' });
   const r = await api(srv.base, 'POST', '/api/auth/login', { email: 'p2p-student@test.local', password: 'Test-password-123' });

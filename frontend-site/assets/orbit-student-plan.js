@@ -158,7 +158,7 @@
     if (up.trips > 0) reasons.push(cnt(up.trips, 'سفرة علمية قادمة', 'سفرتان علميتان قادمتان', 'سفرات علمية قادمة') + ' بانتظارك.');
     else if (nx.includes_trips && !act.tier.includes_trips) reasons.push('السفرات العلمية المنظّمة للمؤتمرات.');
     if (up.extra_library_items > 0) reasons.push(cnt(up.extra_library_items, 'مصدر علمي إضافي', 'مصدران علميان إضافيان', 'مصادر علمية إضافية') + ' في المكتبة.');
-    if (nx.referral_enabled && !act.tier.referral_enabled) reasons.push('برنامج الإحالة: تربح عمولة من كل صديق يشترك عن طريقك.');
+    if (nx.referral_enabled && !act.tier.referral_enabled) reasons.push('برنامج الإحالة: تربح 10% من أول دفعة لكل صديق يسجّل برابطك.');
     reasons.push('تبدأ مزاياها فورًا، والأيام المتبقية من باقتك لا تضيع.');
     var pays = up.would_have_saved_cents >= up.price_diff_cents && up.price_diff_cents > 0;
     return '<div class="op-up" style="--up-bg:' + th.bg + ';--up-glow:' + th.glow + ';--up-ink:' + th.ink + '"><span class="tag">' + th.icon + ' عرض خاص بك قبل التجديد</span>' +
@@ -176,7 +176,7 @@
     if (t.includes_consultations) perks.push(['🧑‍🔬', 'استشارة علمية مجانية', u.consultations ? 'أرسلت ' + cnt(u.consultations, 'طلبًا واحدًا', 'طلبين', 'طلبات') + ' حتى الآن' : 'اسأل الفريق الأكاديمي عن بحثك', 'اطلب استشارة ←', 'consult']);
     if (t.open_access_level && t.open_access_level !== 'none') perks.push(['📚', 'مكتبة المصادر العلمية', u.library_items ? cnt(u.library_items, 'مصدر واحد', 'مصدران', 'مصادر') + ' متاحة لك' : 'مراجع ومصادر مختارة', 'افتح المكتبة ←', 'library']);
     if (t.includes_trips) perks.push(['✈️', 'السفرات العلمية', u.trips ? cnt(u.trips, 'سفرة قادمة', 'سفرتان قادمتان', 'سفرات قادمة') : 'سفرات منظّمة لمؤتمرات علمية', 'عرض السفرات ←', 'trips']);
-    if (t.referral_enabled) perks.push(['🔗', 'برنامج الإحالة', 'عمولتك تبدأ من ' + (t.referral_percent || 1) + '% على كل اشتراك عن طريقك', 'كود الإحالة ←', '/partner.html']);
+    if (t.referral_enabled) perks.push(['🔗', 'برنامج الإحالة', 'عمولتك 10% من أول دفعة لكل شخص يسجّل برابطك', 'كود الإحالة ←', '/partner.html']);
     perks.push(['💬', 'دعم فني لمشتركي الباقة', 'نجيبك بسرعة على أي سؤال', 'تواصل معنا ←', 'support']);
 
     var renew = '';

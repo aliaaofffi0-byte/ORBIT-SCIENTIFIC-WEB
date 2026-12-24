@@ -106,6 +106,9 @@ test('the admin keeps the instructor payout account and sees the earnings', asyn
 test('the Diamond referral is a flat 10% and lands in the Orbit balance once the admin releases it', async () => {
   const held = one("SELECT * FROM p2p_held_commissions WHERE buyer_user_id = ? ORDER BY id LIMIT 1", U.student.id);
   assert.ok(held, 'held for the admin (paid from balance)');
+  // fix116: only the first payment of the referred student earns the referrer (the second course does not)
+  assert.equal(one('SELECT COUNT(*) n FROM p2p_held_commissions WHERE buyer_user_id = ?', U.student.id).n, 1, 'one commission: the first payment');
+  assert.equal(held.amount_paid_cents, 15000, 'the first course');
   const r = await adminReq('POST', `/api/content/admin/p2p/held-commissions/${held.id}/release`, { note: 'ok' });
   assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.equal(bal(U.referrer.id), 1500, '10% of $150');

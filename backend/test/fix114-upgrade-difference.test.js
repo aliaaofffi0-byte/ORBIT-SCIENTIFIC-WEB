@@ -61,8 +61,6 @@ test('bronze, 15 of 30 days left: gold costs half the difference, starts now, sa
   assert.equal(m.code, 'gold'); assert.equal(m.billing_cycle, 'monthly', 'keeps the current cycle');
   assert.equal(new Date(m.expires_at.replace(' ', 'T') + (/Z$/.test(m.expires_at) ? '' : 'Z')).getTime(), new Date(end.replace(' ', 'T') + 'Z').getTime(), 'same end date');
   assert.equal(one("SELECT COUNT(*) k FROM user_memberships WHERE user_id = ? AND status = 'active'", u.id).k, 1);
-  const h = one("SELECT h.amount_paid_cents a FROM p2p_held_commissions h JOIN user_memberships um ON um.id = h.source_id WHERE h.source_type = 'membership' AND um.user_id = ? ORDER BY h.id DESC", u.id);
-  assert.equal(h.a, gold.price_cents, 'commission base is what was paid');
   const st2 = await call('GET', '/api/membership/plan-state', null, u.cookie);
   assert.equal(st2.json.active.code, 'gold'); assert.deepEqual(st2.json.lower, ['bronze']);
   assert.deepEqual(st2.json.options.map((o) => o.code), ['diamond']);

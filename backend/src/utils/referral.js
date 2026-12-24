@@ -82,6 +82,19 @@ function getReferralProgramStatus(userId) {
   };
 }
 
+// fix116: the referrer earns only on the first payment (a course or a plan) of the person they
+// brought. The first payment a buyer makes is recorded once; any later one returns false.
+function isFirstPayment(buyerUserId, sourceType, sourceId) {
+  const u = Number(buyerUserId), t = String(sourceType || ''), i = String(sourceId ?? '');
+  if (!u || !t || !i) return false;
+  db.prepare('INSERT OR IGNORE INTO referral_first_payment (buyer_user_id, source_type, source_id) VALUES (?, ?, ?)').run(u, t, i);
+  const r = db.prepare('SELECT source_type, source_id FROM referral_first_payment WHERE buyer_user_id = ?').get(u);
+  return !!r && r.source_type === t && String(r.source_id) === i;
+}
+function hasReferrer(buyerUserId) {
+  return !!db.prepare('SELECT 1 FROM referrals WHERE referred_id = ? AND referrer_id IS NOT NULL AND referrer_id != referred_id').get(Number(buyerUserId));
+}
+
 function creditReferralCommissionIfEligible({
   buyerUserId,
   amountPaidCents,
@@ -103,6 +116,10 @@ function creditReferralCommissionIfEligible({
     !normalizedSourceType ||
     !normalizedSourceId
   ) {
+    return null;
+  }
+
+  if (!isFirstPayment(buyerId, normalizedSourceType, normalizedSourceId)) {
     return null;
   }
 
@@ -270,5 +287,7 @@ module.exports = {
   getReferralProfile,
   getReferralProgramStatus,
   isActiveDiamond,
+  isFirstPayment,
+  hasReferrer,
   creditReferralCommissionIfEligible
 };

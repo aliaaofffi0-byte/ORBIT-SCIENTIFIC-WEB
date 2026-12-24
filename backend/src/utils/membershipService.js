@@ -104,7 +104,11 @@ function approveMembership(membershipId, adminId) {
   if (adminId == null && um.payment_method === 'orbit_balance' && amountPaidCents > 0) {
     // fix74 (third review, part 1 point 4): like a course paid from balance, the plan opens at
     // once but the referral commission on it waits for an admin (p2p_held_commissions).
-    db.prepare("INSERT OR IGNORE INTO p2p_held_commissions (source_type, source_id, buyer_user_id, amount_paid_cents) VALUES ('membership', ?, ?, ?)").run(membershipId, um.user_id, amountPaidCents);
+    // fix116: a commission is held only for the buyer's first payment, and only if someone referred them.
+    const rf = require('./referral');
+    if (rf.isFirstPayment(um.user_id, 'membership', membershipId) && rf.hasReferrer(um.user_id)) {
+      db.prepare("INSERT OR IGNORE INTO p2p_held_commissions (source_type, source_id, buyer_user_id, amount_paid_cents) VALUES ('membership', ?, ?, ?)").run(membershipId, um.user_id, amountPaidCents);
+    }
   } else {
     creditReferralCommissionIfEligible({
       buyerUserId: um.user_id,

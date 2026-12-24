@@ -1,7 +1,7 @@
 /* fix99: discourage recording of paid lectures.
  * No website can make screen recording impossible (a second phone can always film the screen), so this does
  * what can be done on our side:
- *  - a moving watermark with the student's name, e-mail and account number over the video, so any recording
+ *  - a moving watermark with the platform's name (and, fainter, the account number) over the video, so any recording
  *    shows who leaked it;
  *  - the video's own full-screen button is replaced by ours, which keeps the watermark in full screen;
  *  - the watermark comes back if someone removes it in the browser tools, and the video is covered if the
@@ -12,11 +12,11 @@
   'use strict';
   var me = null, timer = null;
 
-  function label() {
+  // fix107: the mark shows the platform's name. The second, fainter mark keeps only the account
+  // number (no name or e-mail), so a leaked recording can still be traced to an account.
+  function label(faint) {
     if (!me) return '';
-    var name = ((me.firstName || me.first_name || '') + ' ' + (me.lastName || me.last_name || '')).trim();
-    var d = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
-    return (name ? name + ' · ' : '') + (me.email || '') + ' · #' + me.id + ' · ' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    return faint ? 'orbitiraq.com · #' + me.id : 'ORBIT · منصة أوربت العلمية';
   }
 
   function css() {
@@ -49,12 +49,11 @@
     // the player's own full screen would leave the watermark behind: use ours instead
     ['allowfullscreen', 'webkitallowfullscreen', 'mozallowfullscreen'].forEach(function (a) { iframe.removeAttribute(a); });
     iframe.setAttribute('allow', (iframe.getAttribute('allow') || '').replace(/fullscreen;?/g, '').replace(/picture-in-picture;?/g, ''));
-    var text = label();
     var a = wrap.querySelector('.orbit-wm:not(.faint)');
     if (!a) { a = document.createElement('div'); a.className = 'orbit-wm'; a.setAttribute('aria-hidden', 'true'); a.setAttribute('data-no-translate', ''); wrap.appendChild(a); }
     var b = wrap.querySelector('.orbit-wm.faint');
     if (!b) { b = document.createElement('div'); b.className = 'orbit-wm faint'; b.setAttribute('aria-hidden', 'true'); b.setAttribute('data-no-translate', ''); wrap.appendChild(b); }
-    a.textContent = text; b.textContent = text;
+    a.textContent = label(false); b.textContent = label(true);
     place(a, wrap); place(b, wrap);
     if (!wrap.querySelector('.orbit-fs')) {
       var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'orbit-fs'; btn.title = 'ملء الشاشة'; btn.setAttribute('aria-label', 'ملء الشاشة'); btn.textContent = '⛶';
@@ -89,7 +88,7 @@
         var c = document.createElement('div'); c.className = 'orbit-cover'; c.textContent = 'تم إيقاف العرض. حدّث الصفحة لمتابعة المشاهدة.';
         wrap.appendChild(c); return;
       }
-      [].forEach.call(marks, function (m) { m.textContent = label(); place(m, wrap); });
+      [].forEach.call(marks, function (m) { m.textContent = label(m.classList.contains('faint')); place(m, wrap); });
     });
   }
 

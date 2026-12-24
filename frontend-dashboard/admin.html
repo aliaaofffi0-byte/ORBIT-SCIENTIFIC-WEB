@@ -5260,7 +5260,7 @@ document.querySelectorAll('.nav a[data-section]').forEach(function(a){
           acts='<span style="color:var(--muted)">بانتظار دفع الخبير</span>';
         }
         return '<tr><td><b>'+e(a.full_name_ar)+'</b><br><small style="color:var(--muted)">'+e(a.full_name_en||'')+'</small></td>'+
-          '<td>'+e(a.academic_title)+' — '+e(a.highest_degree)+'<br><small>'+e(a.general_specialty)+' / '+e(a.precise_specialty)+'</small></td>'+
+          '<td>'+e(a.academic_title)+' — '+e(a.highest_degree)+'<br><small>'+e(a.general_specialty)+' / '+e(a.precise_specialty)+'</small>'+(a.other_services?'<br><small><b>خدمة أخرى:</b> '+e(a.other_services)+'</small>':'')+'</td>'+
           '<td>'+e(a.email)+'<br><small>'+e(a.phone)+(a.whatsapp?' · واتساب '+e(a.whatsapp):'')+'</small></td>'+
           '<td><small>بحوث: '+e(a.publication_files)+' · نماذج: '+e(a.portfolio_files)+'</small></td>'+
           '<td><span class="badge badge-pending">'+e(L[st]||st)+'</span>'+(a.reviewer_notes?'<br><small>'+e(a.reviewer_notes)+'</small>':'')+'</td>'+

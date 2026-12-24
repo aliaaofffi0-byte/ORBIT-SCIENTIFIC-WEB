@@ -304,7 +304,8 @@ router.post('/apply', requireAuth, (req,res,next)=>applicationUpload(req,res,e=>
     const missing=required.filter(k=>!text(req.body[k]));
     if(missing.length) return res.status(400).json({error:'missing_fields',fields:missing});
     const services=json(req.body.services,[]).filter(x=>int(x.service_id)>0);
-    if(!services.length) return res.status(400).json({error:'services_required'});
+    const otherServices=text(req.body.other_services,600)||null; // fix110: a service not in the list
+    if(!services.length&&!otherServices) return res.status(400).json({error:'services_required'});
     if(String(req.body.terms_accepted)!=='1'||String(req.body.truth_declaration_accepted)!=='1'||String(req.body.non_circumvention_accepted)!=='1')
       return res.status(400).json({error:'declarations_required'});
     const tx=db.transaction(()=>{
@@ -330,6 +331,7 @@ router.post('/apply', requireAuth, (req,res,next)=>applicationUpload(req,res,e=>
         rel(f.cv[0]),rel(f.degree_certificate[0]),Math.min(100,60+Math.min(20,(publications.length-5)*2)+Math.min(10,(portfolio.length-3)*2)+Math.min(10,int(req.body.years_experience,0,80))),ACTIVATION_FEE
       );
       const appId=Number(result.lastInsertRowid);
+      if(otherServices) db.prepare('UPDATE research_expert_applications SET other_services=? WHERE id=?').run(otherServices,appId);
       const is=db.prepare(`INSERT INTO research_application_services(application_id,service_id,years_experience,tools_used,
         completed_project_types,estimated_delivery,starting_price_iqd,price_after_review,urgent_available) VALUES(?,?,?,?,?,?,?,?,?)`);
       for(const s of services) is.run(appId,int(s.service_id),int(s.years_experience,0,80),text(s.tools_used,1000)||null,

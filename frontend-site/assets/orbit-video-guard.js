@@ -16,7 +16,8 @@
   // number (no name or e-mail), so a leaked recording can still be traced to an account.
   function label(faint) {
     if (!me) return '';
-    return faint ? 'orbitiraq.com · #' + me.id : 'Orbit platform';
+    var name = ((me.firstName || me.first_name || '') + ' ' + (me.lastName || me.last_name || '')).trim() || me.email || '';
+    return faint ? 'orbitiraq.com · #' + me.id : 'Orbit platform' + (name ? ' · ' + name : ''); // fix109: platform + student name
   }
 
   function css() {

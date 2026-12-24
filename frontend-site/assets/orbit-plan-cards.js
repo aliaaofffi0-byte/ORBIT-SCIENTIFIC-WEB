@@ -8,7 +8,7 @@
   function day(v) { return String(v || '').slice(0, 10); }
   var CSS = '.opc-badge{display:inline-block;margin:0 0 10px;padding:5px 12px;border-radius:999px;background:#5dbd78;color:#fff;font-weight:800;font-size:13px}' +
     '.opc-note{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(51,176,222,.12);border:1px solid rgba(51,176,222,.35);font-size:13.5px;line-height:1.8}' +
-    '.opc-note b{font-size:16px}.opc-low{opacity:.55}.opc-cur{box-shadow:0 0 0 3px #5dbd78 inset!important}' +
+    '.opc-note b{font-size:16px}.opc-low{opacity:.75}.opc-cur{box-shadow:0 0 0 3px #5dbd78 inset!important}' +
     '.tier .opc-tag{margin-top:6px;font-size:12px;font-weight:800;color:#1a8f62}.tier .opc-tag.up{color:#0b6e99}.tier .opc-tag.low{color:#8a8f98}';
 
   function checkoutUrl(o) { return '/checkout-v3.html?purpose=membership&tier=' + encodeURIComponent(o.code) + '&cycle=' + (o.cycle || 'monthly'); }
@@ -34,7 +34,7 @@
           : 'طوّرها ويه التجديد: <b dir="ltr">' + usd(o.price_cents) + '</b> لمدة كاملة جديدة.');
       } else {
         card.classList.add('opc-low');
-        link.textContent = 'باقتك أعلى من هذه'; link.removeAttribute('href'); link.style.pointerEvents = 'none';
+        link.textContent = '✨ باقتك الحالية تتمتع بميزات أفضل'; link.removeAttribute('href'); link.style.pointerEvents = 'none';
       }
       btn.parentNode.replaceChild(link, btn);
     });
@@ -54,7 +54,7 @@
         var code = t.getAttribute('data-tier'), tag = document.createElement('div'); tag.setAttribute('data-no-translate', '');
         if (code === st.active.code) { tag.className = 'opc-tag'; tag.textContent = '✓ باقتك الحالية'; }
         else if (opt[code]) { tag.className = 'opc-tag up'; tag.textContent = (opt[code].mode === 'difference' ? 'ادفع الفرق ' : 'طوّرها بـ ') + usd(opt[code].price_cents) + ' وطوّر باقتك'; }
-        else { tag.className = 'opc-tag low'; tag.textContent = 'باقتك أعلى من هذه'; t.classList.add('opc-low'); }
+        else { tag.className = 'opc-tag low'; tag.textContent = '✨ باقتك الحالية تتمتع بميزات أفضل'; t.classList.add('opc-low'); }
         t.appendChild(tag);
       });
     }

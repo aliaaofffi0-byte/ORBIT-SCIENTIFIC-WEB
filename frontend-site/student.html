@@ -1610,5 +1610,5 @@ var b=document.createElement('button');b.id='opCancelPlan';b.type='button';b.tex
 b.onclick=function(){if(!confirm('متأكد تريد تلغي باقتك؟ مزايا الباقة راح تتوقف فورًا، والمبلغ المدفوع ما يرجع حسب سياسة الاسترداد.'))return;b.disabled=true;b.textContent='جاري الإلغاء...';fetch('/api/content/membership/cancel-mine',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.message||'تعذر الإلغاء');})}).then(function(){location.reload()}).catch(function(e){alert(e.message);b.disabled=false;b.textContent='إلغاء الباقة';});};l.appendChild(b);},300);})();</script>
 <script src="/assets/orbit-course-covers.js?v=1" defer></script>
 <link rel="stylesheet" href="/assets/orbit-mm-theme.css?v=2">
-<script src="/assets/orbit-festive.js?v=2" defer></script>
+<script src="/assets/orbit-festive.js?v=3" defer></script>
 </body></html>

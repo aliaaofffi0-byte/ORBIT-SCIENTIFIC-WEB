@@ -262,6 +262,6 @@ var p=(d.history||[]).filter(function(h){return h.status==='pending'})[0];var a=
 var go=function(){var cm=document.getElementById('checkoutMain');if(!cm)return setTimeout(go,300);
 cm.innerHTML='<div style="padding:24px;text-align:center;line-height:1.9;font-family:Tahoma,Arial,sans-serif"><div style="font-size:40px">'+(p?'⏳':'✅')+'</div><b style="font-size:18px">'+(p?'عندك طلب اشتراك قيد المراجعة':'هذه باقتك الحالية وهي فعالة')+'</b><p>'+(p?'طلبك ('+(p.name_ar||'')+') وصل للإدارة. ما تحتاج ترسل مرة ثانية، راح نبلغك بعد المراجعة.':'ما تحتاج تدفع مرة ثانية.')+'</p><a href="/student.html" style="display:inline-block;margin-top:8px;padding:12px 22px;border-radius:10px;background:#6b4bd1;color:#fff;font-weight:900;text-decoration:none">لوحتي</a></div>';};go();}).catch(function(){});})();</script>
 <link rel="stylesheet" href="/assets/orbit-mm-theme.css?v=2">
-<script src="/assets/orbit-festive.js?v=1" defer></script>
+<script src="/assets/orbit-festive.js?v=2" defer></script>
 </body>
 </html>

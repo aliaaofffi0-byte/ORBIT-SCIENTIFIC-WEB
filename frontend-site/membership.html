@@ -593,7 +593,7 @@ submitBtn.addEventListener("click",async function(){
 <script id="orbit-mem-pending-v1">(function(){fetch('/api/membership/mine',{credentials:'include'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d)return;var p=(d.history||[]).filter(function(h){return h.status==='pending'})[0];var b=document.getElementById('submitBtn'),m=document.getElementById('okMsg');if(d.active&&b){b.disabled=true;b.textContent='عندك اشتراك فعّال';}else if(p&&b){b.disabled=true;b.textContent='طلبك قيد المراجعة';if(m){m.textContent='عندك طلب اشتراك ('+(p.name_ar||'')+') قيد المراجعة من الإدارة. راح نبلغك بعد الموافقة.';m.style.display='block';}}}).catch(function(){})})();</script>
 <script src="/assets/orbit-membership-p2p.js?v=20261221b" defer></script>
 <script src="/assets/orbit-plan-cards.js?v=2" defer></script>
-<link rel="stylesheet" href="/assets/orbit-mm-theme.css?v=2">
+<link rel="stylesheet" href="/assets/orbit-mm-theme.css?v=3">
 <script src="/assets/orbit-festive.js?v=3" defer></script>
 </body>
 </html>

@@ -104,3 +104,18 @@ body.ou .ou-tabs button.on { color: var(--mm-navy) !important; border-color: var
 .orbit-journal-feature > div:last-child { background: radial-gradient(circle at 70% 20%, rgba(255,255,255,.6), transparent 35%), linear-gradient(160deg, var(--mm-sky), #dff2f9) !important; border-color: #cfe6f0 !important; }
 .orbit-journal-feature > div:last-child * { color: var(--mm-navy) !important; }
 .orbit-journal-feature > div:last-child > div:first-child { border-color: rgba(36,59,83,.25) !important; }
+
+/* fix122: the two round corner buttons (sign in / chat) match each other and the yellow
+   "لوحة الطالب" button: same round shape and size, yellow with a navy icon. */
+html body #floatingLoginBtn, html body #anas-fab {
+  width: 56px !important; height: 56px !important; min-width: 56px !important; padding: 0 !important;
+  border-radius: 50% !important; border: 0 !important;
+  background: var(--mm-yellow, #ffc666) !important; color: var(--mm-navy, #243b53) !important;
+  box-shadow: 0 10px 24px rgba(36, 59, 83, .22), 0 0 0 4px rgba(255, 198, 102, .18) !important;
+  display: grid !important; place-items: center !important;
+  transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease !important;
+}
+html body #floatingLoginBtn:hover, html body #anas-fab:hover { background: #ffb84d !important; transform: translateY(-2px) !important; }
+html body #floatingLoginBtn svg, html body #anas-fab svg { width: 25px !important; height: 25px !important; color: var(--mm-navy, #243b53) !important; }
+html body #floatingLoginBtn svg *, html body #anas-fab svg * { stroke: var(--mm-navy, #243b53) !important; fill: none !important; stroke-width: 2 !important; }
+@media (max-width: 640px) { html body #floatingLoginBtn, html body #anas-fab { width: 50px !important; height: 50px !important; min-width: 50px !important; } }

@@ -182,6 +182,7 @@ html[dir="ltr"] input[type="password"]{
 </style>
 
 <meta name="description" content="تسجيل الدخول إلى منصة Orbit.">
+<style id="orbit-login-compact-v1">@media(max-width:520px){.visual{min-height:0!important;padding:16px 20px 64px!important}.visual .hero-copy span{display:none}.visual .hero-copy h1{font-size:26px!important;margin:12px 0 0!important}.card{margin-top:-44px!important}}</style>
 <style id="orbit-mobile-fix-v1">@media (max-width:820px){#anas-fab{bottom:20px!important;transform:scale(.85);transform-origin:bottom left}#floatingLoginBtn{display:none!important}}</style>
 <style id="orbit-fix90-register">
 .orbit-opt{display:none}
@@ -329,7 +330,9 @@ function redirectAfterLogin(user, newAccount) {
   if (user.role === 'admin') { location.href = 'https://dashboard.orbitiraq.com/login.html'; return; }
   var q = new URLSearchParams(location.search), nx = q.get('next') || q.get('redirect') || '';
   var ok = /^\/(?![\/\\])/.test(nx) && !/login\.html|student\.html|^\/(index\.html)?([?#]|$)/.test(nx);
-  location.href = '/student.html' + (ok ? '?continue=' + encodeURIComponent(nx) : '') + (newAccount ? '#welcome' : '');
+  // fix119: straight back to where the person was (a course they wanted, say); the panel otherwise
+  if (ok) { location.href = nx; return; }
+  location.href = '/student.html' + (newAccount ? '#welcome' : '');
 }
 
 // If already logged in, skip straight to the right dashboard.
@@ -436,9 +439,10 @@ verifyForm.addEventListener('submit', async (e) => {
       password: document.getElementById('verifyPassword').value,
       rememberMe: (function () { try { return sessionStorage.getItem('orbit_reg_remember') !== '0'; } catch (e) { return true; } })(), // fix97b
     });
-    successBox.innerHTML = `${result.message || 'تم تفعيل الحساب بنجاح.'}<br><a class="whatsapp-link" href="${result.whatsappContactUrl}" target="_blank" rel="noopener">تواصل معنا عبر واتساب</a>`;
+    successBox.innerHTML = '<b style="font-size:17px">✅ تم تفعيل حسابك!</b><br>جاري فتح حسابك...';
     successBox.style.display = 'block';
-    setTimeout(() => redirectAfterLogin(result.user, true), 3500);
+    try { document.getElementById('resendCodeBtn').style.display = 'none'; } catch (e2) {}
+    setTimeout(() => redirectAfterLogin(result.user, true), 1200);
   } catch (err) {
     OrbitAuthForms.verifyFailed(err);
     errorBox.textContent = err.message || 'تعذر تأكيد الحساب';

@@ -16,9 +16,12 @@
       if(!me) return;
       var price=(c.pricing&&c.pricing.finalPriceCents!=null)?c.pricing.finalPriceCents:(c.course||{}).price_cents;
       var bal=me.balance_cents||0, enough=bal>=price;
+      // fix119: say plainly when a discount is already in the price (plan or new-year offer)
+      var pr=c.pricing||{}, orig=Number(pr.originalPriceCents)||0, pct=Number(pr.discountPercent)||0;
+      var priceHtml=(pct>0&&orig>price)?'<s style="color:#8a8f98;font-weight:400">'+bdi(usd(orig))+'</s> <b>'+bdi(usd(price))+'</b> <span style="display:inline-block;background:#2ebd85;color:#fff;border-radius:999px;padding:0 9px;font-size:12px;font-weight:800">خصم '+pct+'%'+(pr.promoApplied?' · عرض رأس السنة':'')+'</span>':'<b>'+bdi(usd(price))+'</b>';
       var box=document.createElement('div'); box.id='opBalBox';
       box.style.cssText='margin:14px 0;padding:16px;border-radius:14px;border:2px solid #fcd535;background:#fffbea;line-height:1.9;font-family:Tahoma,Arial,sans-serif';
-      box.innerHTML='<b style="font-size:16px">💰 ادفع من رصيد أوربت</b><div>رصيدك: <b>'+bdi(usd(bal))+'</b> — سعر الكورس: <b>'+bdi(usd(price))+'</b></div>'+
+      box.innerHTML='<b style="font-size:16px">💰 ادفع من رصيد أوربت</b><div>رصيدك: <b>'+bdi(usd(bal))+'</b> — سعر الكورس: '+priceHtml+'</div>'+
         (enough?'<button type="button" id="opPayBal" style="margin-top:8px;width:100%;border:0;border-radius:10px;padding:13px;background:#2ebd85;color:#fff;font-weight:900;font-size:16px;cursor:pointer">ادفع '+usd(price)+' وفعّل الكورس فورًا</button>'
         :'<div style="color:#7a5b00">تحتاج '+bdi(usd(price-bal))+' بعد.</div><a href="/p2p.html?amount='+Math.ceil((price-bal)/100)+'&back='+encodeURIComponent(location.pathname+location.search)+'" style="display:block;text-align:center;margin-top:8px;border-radius:10px;padding:12px;background:#fcd535;color:#181a20;font-weight:900;text-decoration:none">اشحن رصيدك من وكيل ←</a>')+
         '<div id="opPayMsg" style="font-size:13px;margin-top:6px"></div>';
